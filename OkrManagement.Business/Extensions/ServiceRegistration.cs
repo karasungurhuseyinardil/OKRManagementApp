@@ -10,7 +10,7 @@ using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Concrete;
 using OkrManagement.Business.MappingProfiles;
 using OkrManagement.Business.Options;
-using OkrManagement.Business.ValidationRules.FluentValidation.Authentication;
+using OkrManagement.Business.Validators.Authentication;
 
 namespace OkrManagement.Business.Extensions
 {

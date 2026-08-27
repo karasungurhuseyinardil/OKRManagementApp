@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using OkrManagement.ViewModel.Authentication;
 
-namespace OkrManagement.Business.ValidationRules.FluentValidation.Authentication
+namespace OkrManagement.Business.Validators.Authentication
 {
     public class UserLoginViewModelValidator : AbstractValidator<UserLoginViewModel>
     {
@@ -12,7 +12,7 @@ namespace OkrManagement.Business.ValidationRules.FluentValidation.Authentication
                 .EmailAddress().WithMessage("Geçersiz e-posta adresi.");
 
             RuleFor(x => x.Password)
-                .NotEmpty().WithMessage("Şifre boş girilimez.");
+                .NotEmpty().WithMessage("Şifre boş girilemez.");
         }
     }
 }

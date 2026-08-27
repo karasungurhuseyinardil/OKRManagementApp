@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using OkrManagement.ViewModel.KeyResultTransaction;
 
-namespace OkrManagement.ViewModel.KeyResultTransaction
+namespace OkrManagement.Business.Validators.KeyResultTransaction
 {
     public class AddKeyResultTransactionViewModelValidator : AbstractValidator<AddKeyResultTransactionViewModel>
     {

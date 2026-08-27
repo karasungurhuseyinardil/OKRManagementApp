@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
+using OkrManagement.ViewModel.User;
 
-namespace OkrManagement.ViewModel.User
+namespace OkrManagement.Business.Validators.User
 {
     public class UpdateUserViewModelValidator : AbstractValidator<UpdateUserViewModel>
     {

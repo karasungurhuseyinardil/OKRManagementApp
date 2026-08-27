@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
+using OkrManagement.ViewModel.OkrObjectiveTransaction;
 
-namespace OkrManagement.ViewModel.OkrObjectiveTransaction
+namespace OkrManagement.Business.Validators.OkrObjectiveTransaction
 {
     public class AddOkrObjectiveTransactionViewModelValidator : AbstractValidator<AddOkrObjectiveTransactionViewModel>
     {

@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using OkrManagement.ViewModel.Role;
 
-namespace OkrManagement.Business.ValidationRules.FluentValidation.Role
+namespace OkrManagement.Business.Validators.Role
 {
     public class RoleViewModelValidator : AbstractValidator<RoleViewModel>
     {

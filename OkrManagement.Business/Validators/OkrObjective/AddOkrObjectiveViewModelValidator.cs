@@ -1,11 +1,11 @@
 ﻿using FluentValidation;
 using OkrManagement.ViewModel.Objective;
 
-namespace OkrManagement.Business.ValidationRules.FluentValidation.OkrObjective
+namespace OkrManagement.Business.Validators.OkrObjective
 {
-    public class AddOkrObjectiveViewModelValidatorValidator : AbstractValidator<AddOkrObjectiveViewModel>
+    public class AddOkrObjectiveViewModelValidator : AbstractValidator<AddOkrObjectiveViewModel>
     {
-        public AddOkrObjectiveViewModelValidatorValidator()
+        public AddOkrObjectiveViewModelValidator()
         {
             RuleFor(x => x.Title)
                 .NotEmpty().WithMessage("Başlık alanı boş geçilemez.");

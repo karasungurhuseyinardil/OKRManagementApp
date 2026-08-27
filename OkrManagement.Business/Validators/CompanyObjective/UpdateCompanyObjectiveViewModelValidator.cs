@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using OkrManagement.ViewModel.CompanyObjective;
 
-namespace OkrManagement.Business.ValidationRules.FluentValidation
+namespace OkrManagement.Business.Validators.CompanyObjective
 {
     public class UpdateCompanyObjectiveViewModelValidator : AbstractValidator<UpdateCompanyObjectiveViewModel>
     {

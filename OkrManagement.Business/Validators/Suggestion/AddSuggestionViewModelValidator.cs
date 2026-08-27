@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
+using OkrManagement.ViewModel.Suggestion;
 
-namespace OkrManagement.ViewModel.Suggestion
+namespace OkrManagement.Business.Validators.Suggestion
 {
     public class AddSuggestionViewModelValidator : AbstractValidator<AddSuggestionViewModel>
     {
