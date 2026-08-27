@@ -1,0 +1,462 @@
+/* ==========================================================================
+   OKR Card Component Styles
+   ========================================================================== */
+
+.okr-card {
+    margin-bottom: var(--space-4);
+    transition: all var(--transition-base);
+}
+
+.okr-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-xl), var(--shadow-glow);
+}
+
+.okr-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.okr-card-info {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    flex: 1;
+}
+
+.okr-icon {
+    width: 44px;
+    height: 44px;
+    background: var(--gradient-primary);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    flex-shrink: 0;
+}
+
+.okr-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.okr-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+    line-height: 1.3;
+}
+
+.okr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.okr-meta-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.okr-card-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.action-buttons {
+    display: flex;
+    gap: var(--space-1);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+}
+
+.okr-card:hover .action-buttons {
+    opacity: 1;
+}
+
+.expand-btn {
+    margin-left: var(--space-2);
+}
+
+/* Progress Section */
+.okr-card-progress {
+    padding: var(--space-4) var(--space-5);
+}
+
+/* Key Results Section */
+.key-results-section {
+    padding: var(--space-4) var(--space-5);
+    background: rgba(0, 0, 0, 0.2);
+    border-top: 1px solid var(--glass-border);
+    animation: slideDown var(--transition-base) ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    to {
+        opacity: 1;
+        max-height: 500px;
+    }
+}
+
+.key-results-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--space-4);
+}
+
+.key-results-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.key-result-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-elevated);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+}
+
+.kr-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.kr-title {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    flex: 1;
+}
+
+.kr-date {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.kr-progress {
+    margin-top: var(--space-1);
+}
+
+/* =====================
+   Progress Edit Styles
+   ===================== */
+
+/* Editable Progress Display */
+.progress-display {
+    position: relative;
+}
+
+.progress-display.editable {
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    padding: var(--space-2);
+    margin: calc(-1 * var(--space-2));
+    border-radius: var(--radius-md);
+}
+
+.progress-display.editable:hover {
+    background: rgba(var(--primary-rgb), 0.1);
+}
+
+.progress-display.editable:hover .edit-hint {
+    opacity: 1;
+}
+
+.edit-hint {
+    position: absolute;
+    right: var(--space-2);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    background: var(--surface-elevated);
+    padding: var(--space-1);
+    border-radius: var(--radius-sm);
+}
+
+/* Progress Edit Container */
+.progress-edit-container {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+}
+
+.progress-slider-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: 1;
+}
+
+.progress-slider {
+    flex: 1;
+    height: 8px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--surface-elevated);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+}
+
+.progress-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--gradient-primary);
+    border-radius: var(--radius-full);
+    cursor: grab;
+    border: 2px solid white;
+    box-shadow: var(--shadow-md);
+    transition: transform var(--transition-fast);
+}
+
+.progress-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+}
+
+.progress-slider::-webkit-slider-thumb:active {
+    cursor: grabbing;
+    transform: scale(1.2);
+}
+
+.progress-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: var(--gradient-primary);
+    border-radius: var(--radius-full);
+    cursor: grab;
+    border: 2px solid white;
+    box-shadow: var(--shadow-md);
+}
+
+.progress-value-label {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--primary);
+    min-width: 50px;
+    text-align: right;
+}
+
+.progress-edit-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+/* Key Result Progress Edit */
+.kr-progress-display {
+    position: relative;
+}
+
+.kr-progress-display.editable {
+    cursor: pointer;
+    padding: var(--space-1);
+    margin: calc(-1 * var(--space-1));
+    border-radius: var(--radius-sm);
+    transition: all var(--transition-fast);
+}
+
+.kr-progress-display.editable:hover {
+    background: rgba(var(--primary-rgb), 0.1);
+}
+
+.kr-progress-display.editable:hover .edit-hint-sm {
+    opacity: 1;
+}
+
+.edit-hint-sm {
+    position: absolute;
+    right: var(--space-1);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+}
+
+.kr-progress-edit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.progress-slider-sm {
+    flex: 1;
+    height: 6px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--surface-elevated);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    min-width: 100px;
+}
+
+.progress-slider-sm::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--gradient-primary);
+    border-radius: var(--radius-full);
+    cursor: grab;
+    border: 2px solid white;
+    box-shadow: var(--shadow-sm);
+}
+
+.progress-slider-sm::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: var(--gradient-primary);
+    border-radius: var(--radius-full);
+    cursor: grab;
+    border: 2px solid white;
+}
+
+.kr-progress-value {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+    min-width: 35px;
+    text-align: right;
+}
+
+/* Button Extensions */
+.btn-xs {
+    padding: var(--space-1);
+    font-size: 0.7rem;
+}
+
+.btn-success {
+    background: var(--success);
+    color: white;
+}
+
+.btn-success:hover {
+    background: var(--success-dark, #16a34a);
+}
+
+/* =====================
+   Weight Edit Styles
+   ===================== */
+
+.weight-editable {
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    transition: all var(--transition-fast);
+    position: relative;
+}
+
+.weight-editable:hover {
+    background: rgba(var(--primary-rgb), 0.15);
+    color: var(--primary);
+}
+
+.weight-editable:hover .weight-edit-icon {
+    opacity: 1;
+}
+
+.weight-edit-icon {
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    color: var(--primary);
+    margin-left: 4px;
+}
+
+.weight-edit-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(var(--primary-rgb), 0.1);
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(var(--primary-rgb), 0.3);
+}
+
+.weight-input-inline {
+    width: 55px;
+    padding: 2px 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    outline: none;
+    transition: border-color var(--transition-fast);
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.weight-input-inline::-webkit-outer-spin-button,
+.weight-input-inline::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.weight-input-inline:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.2);
+}
+
+.weight-action-btn {
+    padding: 2px 4px !important;
+    min-width: unset;
+    line-height: 1;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .okr-card-header {
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    .okr-card-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .action-buttons {
+        opacity: 1;
+    }
+
+    .okr-meta {
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .kr-info {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

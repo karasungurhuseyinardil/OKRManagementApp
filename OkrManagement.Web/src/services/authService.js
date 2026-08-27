@@ -1,0 +1,341 @@
+/**
+ * Authentication Service
+ * 
+ * Handles all authentication-related operations:
+ * - Login/Logout
+ * - Token storage and retrieval
+ * - Token validation
+ * - User session management
+ * 
+ * Supports MOCK_MODE for testing without API
+ */
+
+import axios from 'axios';
+import { jwtDecode } from 'jwt-decode';
+import { 
+  API_BASE_URL, 
+  TOKEN_KEY, 
+  USER_KEY, 
+  MOCK_MODE, 
+  DEMO_USERS 
+} from '../config/api';
+
+class AuthService {
+  /**
+   * Login user with email and password
+   * @param {string} email - User's email
+   * @param {string} password - User's password
+   * @returns {Promise<{success: boolean, message: string, data?: any}>}
+   */
+  async login(email, password) {
+    // ==========================================
+    // MOCK MODE - For testing without API
+    // ==========================================
+    if (MOCK_MODE) {
+      return this.mockLogin(email, password);
+    }
+
+    // ==========================================
+    // REAL API MODE
+    // ==========================================
+    try {
+      const response = await axios.post(`${API_BASE_URL}/Auth/login`, {
+        email,
+        password
+      });
+      
+      const { token, message } = response.data;
+      
+      if (token) {
+        this.setToken(token);
+        const decodedToken = this.decodeToken(token);
+        
+        if (decodedToken) {
+          this.setUserData(decodedToken);
+        }
+        
+        return {
+          success: true,
+          message: message || 'Login successful',
+          data: decodedToken
+        };
+      }
+      
+      return {
+        success: false,
+        message: 'Login failed - no token received'
+      };
+    } catch (error) {
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data || 
+                          error.message || 
+                          'Login failed';
+      
+      return {
+        success: false,
+        message: errorMessage
+      };
+    }
+  }
+
+  /**
+   * Mock login for testing without API
+   */
+  mockLogin(email, password) {
+    const user = DEMO_USERS.find(
+      u => u.email.toLowerCase() === email.toLowerCase() && u.password === password
+    );
+
+    if (user) {
+      // Create a mock JWT-like user data
+      const mockUserData = {
+        sub: user.id.toString(),
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': user.id.toString(),
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress': user.email,
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name': `${user.firstName} ${user.lastName}`,
+        'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': user.roles,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        departmentName: user.departmentName,
+        managerId: user.managerId,
+        exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60) // 7 days
+      };
+
+      // Create a fake token (just for storage purposes in mock mode)
+      const mockToken = btoa(JSON.stringify(mockUserData));
+      
+      this.setToken(mockToken);
+      this.setUserData(mockUserData);
+
+      return {
+        success: true,
+        message: 'Login successful. (MOCK MODE)',
+        data: mockUserData
+      };
+    }
+
+    return {
+      success: false,
+      message: 'Invalid email or password.'
+    };
+  }
+
+  /**
+   * Logout user - clear all stored authentication data
+   */
+  logout() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  }
+
+  /**
+   * Store JWT token
+   * @param {string} token - JWT token
+   */
+  setToken(token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+
+  /**
+   * Retrieve stored JWT token
+   * @returns {string|null} - JWT token or null
+   */
+  getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
+  /**
+   * Store user data extracted from token
+   * @param {object} userData - User data
+   */
+  setUserData(userData) {
+    localStorage.setItem(USER_KEY, JSON.stringify(userData));
+  }
+
+  /**
+   * Retrieve stored user data
+   * @returns {object|null} - User data or null
+   */
+  getUserData() {
+    const userData = localStorage.getItem(USER_KEY);
+    return userData ? JSON.parse(userData) : null;
+  }
+
+  /**
+   * Decode JWT token to extract payload
+   * @param {string} token - JWT token
+   * @returns {object|null} - Decoded token payload
+   */
+  decodeToken(token) {
+    try {
+      // In mock mode, token is base64 encoded JSON
+      if (MOCK_MODE) {
+        return JSON.parse(atob(token));
+      }
+      return jwtDecode(token);
+    } catch (error) {
+      console.error('Error decoding token:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Check if token is expired
+   * @param {string} token - JWT token
+   * @returns {boolean} - True if expired
+   */
+  isTokenExpired(token) {
+    try {
+      let decoded;
+      if (MOCK_MODE) {
+        decoded = JSON.parse(atob(token));
+      } else {
+        decoded = jwtDecode(token);
+      }
+      
+      if (!decoded.exp) return true;
+      
+      const expirationBuffer = 5 * 60; // 5 minutes in seconds
+      const currentTime = Date.now() / 1000;
+      
+      return decoded.exp < (currentTime + expirationBuffer);
+    } catch {
+      return true;
+    }
+  }
+
+  /**
+   * Check if user is authenticated
+   * @returns {boolean} - True if authenticated
+   */
+  isAuthenticated() {
+    const token = this.getToken();
+    if (!token) return false;
+    
+    return !this.isTokenExpired(token);
+  }
+
+  /**
+   * Get user roles from token
+   * @returns {string[]} - Array of user roles
+   */
+  getUserRoles() {
+    const userData = this.getUserData();
+    if (!userData) return [];
+    
+    const roles = userData['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+                  userData.role || 
+                  userData.roles || 
+                  [];
+    
+    // Roles can come as an array or a comma-separated string
+    if (Array.isArray(roles)) {
+      // Check every element in the array - might be comma-separated
+      return roles.flatMap(role => 
+        typeof role === 'string' ? role.split(',').map(r => r.trim()) : [role]
+      );
+    }
+    
+    // If it is a single string, split by comma
+    if (typeof roles === 'string') {
+      return roles.split(',').map(r => r.trim());
+    }
+    
+    return [roles];
+  }
+
+  /**
+   * Check if user has specific role
+   * @param {string} role - Role to check
+   * @returns {boolean} - True if user has role
+   */
+  hasRole(role) {
+    const roles = this.getUserRoles();
+    const roleList = Array.isArray(roles) ? roles : [roles];
+    const roleToCheck = role.toLowerCase();
+    return roleList.some(r => r && typeof r === 'string' && r.toLowerCase() === roleToCheck);
+  }
+
+  /**
+   * Get user permissions from token
+   * @returns {string[]} - Array of user permissions
+   */
+  getUserPermissions() {
+    const userData = this.getUserData();
+    if (!userData) return [];
+
+    const permissions = userData.Permission || 
+                        userData.permission || 
+                        userData.permissions || 
+                        [];
+
+    if (Array.isArray(permissions)) {
+        return permissions;
+    }
+
+    if (typeof permissions === 'string') {
+        return permissions.split(',').map(p => p.trim());
+    }
+
+    return [permissions];
+  }
+
+  /**
+   * Check if user has specific permission
+   * @param {string} permission - Permission to check
+   * @returns {boolean} - True if user has permission
+   */
+  hasPermission(permission) {
+    // Admin always has all permissions
+    if (this.hasRole('Admin')) return true;
+
+    const permissions = this.getUserPermissions();
+    return permissions.includes(permission);
+  }
+
+  /**
+   * Get user ID from token
+   * @returns {string|null} - User ID or null
+   */
+  getUserId() {
+    const userData = this.getUserData();
+    if (!userData) return null;
+    
+    return userData['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ||
+           userData.sub || 
+           userData.userId || 
+           userData.id ||
+           null;
+  }
+
+  /**
+   * Get user email from token
+   * @returns {string|null} - User email or null
+   */
+  getUserEmail() {
+    const userData = this.getUserData();
+    if (!userData) return null;
+    
+    return userData['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ||
+           userData.email ||
+           null;
+  }
+
+  /**
+   * Get user name from token
+   * @returns {string|null} - User name or null
+   */
+  getUserName() {
+    const userData = this.getUserData();
+    if (!userData) return null;
+    
+    return userData['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ||
+           userData.name ||
+           userData.unique_name ||
+           (userData.firstName && userData.lastName ? `${userData.firstName} ${userData.lastName}` : null) ||
+           null;
+  }
+}
+
+// Export singleton instance
+export const authService = new AuthService();

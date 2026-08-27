@@ -1,0 +1,12 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.EntityFrameworkCore.Database.Command": "Warning"
+    }
+  },
+  "JWTAuth": {
+    "SecretKey": "REPLACE-ME-with-at-least-32-random-characters-for-local-dev"
+  }
+}

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OkrManagement.Common\OkrManagement.Common.csproj" />
+    <ProjectReference Include="..\OkrManagement.Core\OkrManagement.Core.csproj" />
+  </ItemGroup>
+
+</Project>

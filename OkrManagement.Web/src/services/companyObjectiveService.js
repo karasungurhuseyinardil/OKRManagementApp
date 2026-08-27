@@ -1,0 +1,106 @@
+/**
+ * Company Objective API Service
+ * 
+ * Handles all API calls related to Company Objectives
+ * Supports MOCK_MODE for testing
+ */
+
+import axiosInstance from './axiosInstance';
+import { 
+  MOCK_MODE, 
+  DEMO_COMPANY_OBJECTIVES 
+} from '../config/api';
+
+// Local mock data storage
+let mockCompanyObjectives = [...DEMO_COMPANY_OBJECTIVES];
+let nextId = 100;
+
+export const companyObjectiveService = {
+  /**
+   * Get all company objectives
+   */
+  async getAll() {
+    if (MOCK_MODE) {
+      return [...mockCompanyObjectives];
+    }
+    const response = await axiosInstance.get('/CompanyObjective');
+    return response.data;
+  },
+
+  /**
+   * Get company objective by ID with OKR objectives
+   */
+  async getById(id) {
+    if (MOCK_MODE) {
+      const objective = mockCompanyObjectives.find(o => o.id === id);
+      if (!objective) throw new Error('Objective not found');
+      return { ...objective };
+    }
+    const response = await axiosInstance.get(`/CompanyObjective/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Create a new company objective
+   */
+  async create(data) {
+    if (MOCK_MODE) {
+      const newObjective = {
+        id: nextId++,
+        title: data.title,
+        weight: data.weight,
+        progress: 0,
+        statusId: 1,
+        createdDate: new Date().toISOString(),
+        totalWeight: 100,
+        okrObjectives: []
+      };
+      mockCompanyObjectives.push(newObjective);
+      return { message: 'Şirket hedefi başarıyla eklendi.' };
+    }
+    const response = await axiosInstance.post('/CompanyObjective/add', data);
+    return response.data;
+  },
+
+  /**
+   * Update an existing company objective
+   */
+  async update(id, data) {
+    if (MOCK_MODE) {
+      const index = mockCompanyObjectives.findIndex(o => o.id === id);
+      if (index === -1) throw new Error('Objective not found');
+      mockCompanyObjectives[index] = { ...mockCompanyObjectives[index], ...data };
+      return { message: 'Şirket hedefi başarıyla güncellendi.' };
+    }
+    const response = await axiosInstance.put(`/CompanyObjective/${id}`, data);
+    return response.data;
+  },
+
+  /**
+   * Update progress for a company objective
+   */
+  async updateProgress(id, progress) {
+    if (MOCK_MODE) {
+      const index = mockCompanyObjectives.findIndex(o => o.id === id);
+      if (index === -1) throw new Error('Objective not found');
+      mockCompanyObjectives[index] = { ...mockCompanyObjectives[index], progress };
+      return { message: 'Şirket hedefi ilerlemesi başarıyla güncellendi.' };
+    }
+    const response = await axiosInstance.put(`/CompanyObjective/${id}`, { progress });
+    return response.data;
+  },
+
+  /**
+   * Delete a company objective
+   */
+  async delete(id) {
+    if (MOCK_MODE) {
+      const index = mockCompanyObjectives.findIndex(o => o.id === id);
+      if (index === -1) throw new Error('Objective not found');
+      mockCompanyObjectives.splice(index, 1);
+      return { message: 'Şirket hedefi başarıyla silindi.' };
+    }
+    const response = await axiosInstance.delete(`/CompanyObjective/${id}`);
+    return response.data;
+  }
+};

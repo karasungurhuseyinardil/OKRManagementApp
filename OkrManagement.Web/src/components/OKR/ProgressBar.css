@@ -1,0 +1,56 @@
+/* ==========================================================================
+   Progress Bar Component Styles
+   ========================================================================== */
+
+.progress-wrapper {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+}
+
+.progress-wrapper.sm .progress-bar {
+    height: 6px;
+}
+
+.progress-wrapper.md .progress-bar {
+    height: 8px;
+}
+
+.progress-wrapper.lg .progress-bar {
+    height: 12px;
+}
+
+.progress-wrapper .progress-bar {
+    flex: 1;
+}
+
+.progress-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    min-width: 45px;
+    text-align: right;
+}
+
+.progress-label.progress-success {
+    color: var(--success-400);
+}
+
+.progress-label.progress-warning {
+    color: var(--warning-400);
+}
+
+.progress-label.progress-danger {
+    color: var(--danger-400);
+}
+
+/* Animation */
+.progress-bar-fill.animate {
+    animation: progressFill 1s ease-out forwards;
+}
+
+@keyframes progressFill {
+    from {
+        width: 0;
+    }
+}

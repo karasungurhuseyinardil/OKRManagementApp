@@ -1,0 +1,61 @@
+/**
+ * Key Result API Service
+ * 
+ * Handles all API calls related to Key Results
+ * Supports MOCK_MODE for testing
+ */
+
+import axiosInstance from './axiosInstance';
+import { MOCK_MODE } from '../config/api';
+
+let nextKrId = 200;
+
+export const keyResultService = {
+  /**
+   * Create a new key result
+   */
+  async create(data) {
+    if (MOCK_MODE) {
+      const newId = nextKrId++;
+      return { 
+        data: newId, 
+        message: 'Key Result başarılı bir şekilde kaydedildi.' 
+      };
+    }
+    const response = await axiosInstance.post('/KeyResult/create', data);
+    return response.data;
+  },
+
+  /**
+   * Update a key result
+   */
+  async update(id, data) {
+    if (MOCK_MODE) {
+      return { message: 'Key Result başarılı bir şekilde güncellendi.' };
+    }
+    const response = await axiosInstance.put(`/KeyResult/${id}`, data);
+    return response.data;
+  },
+
+  /**
+   * Update progress for a key result
+   */
+  async updateProgress(id, progress) {
+    if (MOCK_MODE) {
+      return { message: 'Key Result ilerlemesi başarılı bir şekilde güncellendi.' };
+    }
+    const response = await axiosInstance.put(`/KeyResult/${id}`, { progress });
+    return response.data;
+  },
+
+  /**
+   * Delete a key result
+   */
+  async delete(id) {
+    if (MOCK_MODE) {
+      return { message: 'Key Result başarılı bir şekilde silindi.' };
+    }
+    const response = await axiosInstance.delete(`/KeyResult/${id}`);
+    return response.data;
+  }
+};

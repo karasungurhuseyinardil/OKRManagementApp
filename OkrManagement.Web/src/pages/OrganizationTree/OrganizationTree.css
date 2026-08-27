@@ -1,0 +1,387 @@
+/**
+ * Organization Tree Styles
+ * 
+ * Premium styles for hierarchical organization view
+ */
+
+.org-tree-page {
+    padding: var(--space-6);
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Stats Section */
+.org-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+}
+
+.stat-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    background: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+}
+
+.stat-card svg {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.stat-label {
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+}
+
+/* Header Actions */
+.header-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+/* Tree Container */
+.org-tree-container {
+    padding: var(--space-6);
+    overflow-x: auto;
+}
+
+.tree-wrapper {
+    min-width: fit-content;
+}
+
+/* Tree Node */
+.tree-node-wrapper {
+    position: relative;
+}
+
+.tree-node {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-2);
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-primary);
+    transition: all 0.2s ease;
+    margin-left: calc(var(--node-level, 0) * 40px);
+}
+
+.tree-node.clickable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.tree-node:hover {
+    background: var(--bg-secondary);
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.15);
+    transform: translateX(4px);
+}
+
+.tree-node.clickable:active {
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.1);
+}
+
+.tree-node.current-user {
+    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.1) 0%, rgba(var(--primary-rgb), 0.05) 100%);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.1);
+}
+
+.tree-node.expanded {
+    border-color: var(--primary);
+}
+
+/* Tree Toggle Button */
+.tree-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+.tree-toggle:hover:not(:disabled) {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.tree-toggle.no-children {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.toggle-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+}
+
+/* Tree Connector Lines */
+.tree-connector {
+    position: absolute;
+    left: calc(var(--node-level, 0) * 40px - 20px);
+    top: 0;
+    bottom: 0;
+    width: 20px;
+}
+
+.connector-line {
+    position: absolute;
+    left: 10px;
+    width: 2px;
+    background: var(--border-secondary);
+    top: -10px;
+    bottom: 50%;
+}
+
+.connector-line::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 10px;
+    height: 2px;
+    background: var(--border-secondary);
+}
+
+.connector-line.last {
+    bottom: 50%;
+}
+
+/* Node Content */
+.tree-node-content {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: 1;
+    min-width: 0;
+}
+
+.node-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+    color: white;
+}
+
+.node-avatar.role-admin {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.node-avatar.role-manager {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+}
+
+.node-avatar.role-user {
+    background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+}
+
+.node-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.node-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: var(--text-base);
+}
+
+.you-badge {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: var(--primary);
+    color: white;
+}
+
+.node-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+}
+
+.node-department,
+.node-subordinate-count {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+}
+
+.node-department svg,
+.node-subordinate-count svg {
+    color: var(--text-quaternary);
+}
+
+/* Role Badges */
+.node-roles {
+    display: flex;
+    gap: var(--space-1);
+    flex-shrink: 0;
+}
+
+.role-badge {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    text-transform: capitalize;
+}
+
+.role-badge.role-admin {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.2) 100%);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.role-badge.role-manager {
+    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.15) 0%, rgba(var(--primary-rgb), 0.1) 100%);
+    color: var(--primary);
+    border: 1px solid rgba(var(--primary-rgb), 0.3);
+}
+
+.role-badge.role-user {
+    background: rgba(100, 116, 139, 0.15);
+    color: #64748b;
+    border: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+/* Expand Indicator (right side arrow) */
+.expand-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    margin-left: var(--space-2);
+    transition: all 0.2s ease;
+}
+
+.tree-node:hover .expand-indicator {
+    background: var(--primary);
+    color: white;
+}
+
+.tree-node.expanded .expand-indicator {
+    background: var(--primary);
+    color: white;
+}
+
+/* Tree Children */
+.tree-children {
+    position: relative;
+    padding-left: 0;
+}
+
+.tree-children::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--node-level, 0) * 40px + 14px);
+    top: 0;
+    bottom: var(--space-4);
+    width: 2px;
+    background: linear-gradient(to bottom, var(--border-secondary) 0%, transparent 100%);
+}
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-16);
+    text-align: center;
+    color: var(--text-tertiary);
+}
+
+.empty-state svg {
+    margin-bottom: var(--space-4);
+    opacity: 0.5;
+}
+
+.empty-state h3 {
+    font-size: var(--text-xl);
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+}
+
+.empty-state p {
+    max-width: 400px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .org-tree-page {
+        padding: var(--space-4);
+    }
+
+    .org-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .header-actions {
+        flex-wrap: wrap;
+    }
+
+    .tree-node {
+        margin-left: calc(var(--node-level, 0) * 24px);
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .node-avatar {
+        width: 32px;
+        height: 32px;
+    }
+
+    .node-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-1);
+    }
+
+    .node-roles {
+        display: none;
+    }
+}

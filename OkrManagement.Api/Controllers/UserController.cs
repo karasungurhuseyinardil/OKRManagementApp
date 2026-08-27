@@ -1,0 +1,121 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using OkrManagement.Business.Abstract;
+using OkrManagement.ViewModel.User;
+using OkrManagement.Core.Utilities.Results;
+
+namespace OkrManagement.Api.Controllers
+{
+    [ApiController]
+    public class UserController : BaseController
+    {
+        private readonly IUserService _userService;
+
+        public UserController(IUserService userService)
+        {
+            _userService = userService;
+        }
+
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserViewModel))]
+        [HttpGet("all")]
+        public async Task<IActionResult> GetAllUsers()
+        {
+            var result = await _userService.GetAllDetailUsersAsync();
+
+            return HandleResult(result);
+        }
+
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserDetailViewModel))]
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetUserDetail([FromRoute] int id)
+        {
+            var result = await _userService.GetUserDetailByIdAsync(id);
+
+            return HandleResult(result);
+        }
+
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ManagerViewModel))]
+        [HttpGet("subordinates/{id}")]
+        public async Task<IActionResult> GetSubordinates([FromRoute] int id)
+        {
+            var result = await _userService.GetSubordinatesAsync(id);
+            
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// Create a new user (requires ManageUsers permission)
+        /// </summary>
+        /// <summary>
+        /// Create a new user (requires ManageUsers permission)
+        /// </summary>
+        [HttpPost("create")]
+        [Authorize(Policy = "ManageUsers")]
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserViewModel userViewModel)
+        {
+            var result = await _userService.CreateUserAsync(userViewModel);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// Update user (role and active status)
+        /// </summary>
+        /// <summary>
+        /// Update user (role and active status)
+        /// </summary>
+        [HttpPut("{id}")]
+        [Authorize(Policy = "ManageUsers")]
+        public async Task<IActionResult> UpdateUser([FromRoute] int id, [FromBody] UpdateUserViewModel userViewModel)
+        {
+            var result = await _userService.UpdateUserAsync(id, userViewModel);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// Delete user (soft delete)
+        /// </summary>
+        /// <summary>
+        /// Delete user (soft delete)
+        /// </summary>
+        [HttpDelete("{id}")]
+        [Authorize(Policy = "ManageUsers")]
+        public async Task<IActionResult> DeleteUser([FromRoute] int id)
+        {
+            var result = await _userService.DeleteUserAsync(id);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// Assign a role to a user
+        /// </summary>
+        /// <summary>
+        /// Assign a role to a user
+        /// </summary>
+        [HttpPost("{userId}/roles/{roleId}")]
+        [Authorize(Policy = "ManageUsers")]
+        public async Task<IActionResult> AssignRole([FromRoute] int userId, [FromRoute] int roleId)
+        {
+            var result = await _userService.AssignRoleAsync(userId, roleId);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// Remove a role from a user
+        /// </summary>
+        /// <summary>
+        /// Remove a role from a user
+        /// </summary>
+        [HttpDelete("{userId}/roles/{roleId}")]
+        [Authorize(Policy = "ManageUsers")]
+        public async Task<IActionResult> RemoveRole([FromRoute] int userId, [FromRoute] int roleId)
+        {
+            var result = await _userService.RemoveRoleAsync(userId, roleId);
+
+            return HandleResult(result);
+        }
+    }
+}

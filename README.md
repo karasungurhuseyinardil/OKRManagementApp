@@ -1,0 +1,179 @@
+# OKR Management
+
+Kurumsal OKR (Objectives and Key Results) yönetim sistemi. Şirket hedeflerinden
+departman ve bireysel hedeflere inen bir hiyerarşi, key result takibi, ilerleme
+geçmişi, öneri akışı ve rol/izin tabanlı yetkilendirme içerir.
+
+**Backend:** ASP.NET Core 9 · Entity Framework Core 9 · SQLite · JWT
+**Frontend:** React 19 · Vite 7 · React Router 7 · Axios
+
+---
+
+## Hızlı başlangıç
+
+### Gereksinimler
+
+- .NET 9 SDK
+- Node.js 18+
+
+### 1. Backend
+
+JWT imzalama anahtarı repoda tutulmaz. İlk çalıştırmadan önce bir tane
+tanımlayın — anahtar yoksa uygulama açılışta anlaşılır bir hatayla durur.
+
+Depo kökünden:
+
+```bash
+# Seçenek A - user-secrets (önerilen)
+dotnet user-secrets init --project OkrManagement.Api
+dotnet user-secrets set "JWTAuth:SecretKey" "en-az-32-karakterlik-rastgele-bir-deger" --project OkrManagement.Api
+
+# Seçenek B - yerel ayar dosyası (git tarafından yok sayılır)
+cp OkrManagement.Api/appsettings.Development.json.example    OkrManagement.Api/appsettings.Development.json
+# ardından dosyadaki SecretKey alanını doldurun
+```
+
+Sonra çalıştırın:
+
+```bash
+dotnet run --project OkrManagement.Api
+```
+
+İlk açılışta EF Core migration'ları uygulanır, veritabanı (`OkrManagement.db`)
+oluşturulur ve seed verisi yazılır.
+
+| | |
+|---|---|
+| API | http://localhost:5180 |
+| Swagger | http://localhost:5180/swagger |
+
+Swagger üzerinden korumalı uçları denemek için: `POST /api/Auth/login` ile token
+alın, sağ üstteki **Authorize** düğmesine yapıştırın.
+
+### 2. Frontend
+
+```bash
+cd OkrManagement.Web
+npm install
+npm run dev
+```
+
+Uygulama http://localhost:5173 adresinde açılır.
+
+### Demo kullanıcılar
+
+> Bu bir demo kurulumudur. Aşağıdaki parolalar `DatabaseSeeder` içinde açıkça
+> yazılıdır ve yalnızca yerel geliştirme içindir.
+
+| E-posta | Parola | Rol |
+|---|---|---|
+| admin@example.com | admin-seed-password | Admin |
+| manager@example.com | manager-seed-password | Manager |
+| user@example.com | user-seed-password | User |
+| test@example.com | test-seed-password | User |
+
+---
+
+## Mimari
+
+Bağımlılıklar tek yönlü akar: dış katmanlar içe bakar, iç katmanlar dışarıyı
+bilmez.
+
+```
+        ┌─────────────────┐
+        │       Api       │  Controllers, DI kökü, authorization policy'leri
+        └────────┬────────┘
+                 │
+        ┌────────▼────────┐
+        │    Business     │  Manager sınıfları, FluentValidation, AutoMapper, JWT üretimi
+        └────────┬────────┘
+                 │
+        ┌────────▼────────┐
+        │   DataAccess    │  DbContext, EF konfigürasyonları, repository'ler, seeder
+        └────────┬────────┘
+                 │
+        ┌────────▼────────┐
+        │     Entity      │  Veritabanı varlıkları
+        └─────────────────┘
+
+   Core      → sonuç tipleri (IResult/IDataResult), generic repository, ICurrentUserService
+   ViewModel → istek/yanıt DTO'ları
+   Common    → enum'lar, rol/izin/claim sabitleri
+```
+
+Belirli tasarım kararları:
+
+- **`ICurrentUserService`** (Core) — business katmanı `IHttpContextAccessor`
+  görmez; oturum bilgisine bu arayüzden erişir, implementasyonu Api katmanındadır.
+- **`BaseController.HandleResult`** — her aksiyonun tekrarladığı
+  başarı/hata dallanması tek yerde. Hata durum kodunu business katmanı seçer.
+- **Fallback authorization policy** — her uç varsayılan olarak kimlik doğrulama
+  ister; istisna `[AllowAnonymous]` ile açıkça belirtilir (yalnızca login).
+- **Global `IsActive` filtresi yoktur** — soft-delete edilmiş kullanıcılar admin
+  panelinde görünmeli ve yeniden aktifleştirilebilmelidir. Filtreleme sorgu
+  bazında açıkça yapılır.
+
+### Klasör yapısı
+
+```
+OKRManagementApp/
+├── OkrManagement.sln           # çözüm dosyası (tüm .NET projeleri)
+├── Directory.Build.props        # ortak derleme ayarları (net9.0, nullable, warnings-as-errors)
+├── Directory.Packages.props     # merkezi paket sürümleri
+├── .editorconfig
+├── OkrManagement.Api/          # Web API
+├── OkrManagement.Business/     # iş mantığı
+├── OkrManagement.DataAccess/   # EF Core, migration'lar, seed
+├── OkrManagement.Entity/       # varlıklar
+├── OkrManagement.ViewModel/    # DTO'lar
+├── OkrManagement.Core/         # ortak altyapı
+├── OkrManagement.Common/       # sabitler ve enum'lar
+└── OkrManagement.Web/          # React SPA
+```
+
+---
+
+## Yetkilendirme modeli
+
+Roller (`Admin`, `Manager`, `User`) ve `Modül.Aksiyon` biçiminde granüler izinler
+birlikte kullanılır — örneğin `Users.Edit`, `CompanyOKRs.Delete`. İzinler
+`Role.Permissions` alanında virgülle ayrılmış olarak tutulur ve login sırasında
+token'a `permission` claim'i olarak yazılır.
+
+Tek doğruluk kaynağı: [`OkrManagement.Common/Security/AppPolicies.cs`](OkrManagement.Common/Security/AppPolicies.cs).
+Seeder ve frontend izin matrisi bu listeyle uyumlu kalmalıdır.
+
+`Admin` rolü tüm policy'leri karşılar.
+
+---
+
+## Veritabanı
+
+SQLite kullanılır; dosya (`OkrManagement.db`) git tarafından yok sayılır ve
+her temiz kurulumda migration + seed ile yeniden üretilir.
+
+```bash
+# yeni migration
+dotnet ef migrations add <Ad> \
+  --project OkrManagement.DataAccess \
+  --startup-project OkrManagement.Api
+
+# sıfırdan başlamak
+rm OkrManagement.Api/OkrManagement.db
+dotnet run --project OkrManagement.Api
+```
+
+Migration'lar uygulama açılışında `MigrateAsync()` ile otomatik uygulanır.
+
+---
+
+## Geliştirme notları
+
+- Tüm çözüm kökten derlenir: `dotnet build OkrManagement.sln`.
+- Derleme uyarısızdır ve `TreatWarningsAsErrors` açıktır. Yeni bir uyarı
+  derlemeyi kırar.
+- Paket sürümleri `Directory.Packages.props` dosyasında merkezi olarak
+  yönetilir; `.csproj` dosyalarında sürüm yazılmaz.
+- Parolalar PBKDF2-HMAC-SHA256 ile hash'lenir, doğrulama sabit zamanlı
+  karşılaştırma ile yapılır.
+- Frontend API adresi `OkrManagement.Web/src/config/api.js` içindedir.

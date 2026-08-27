@@ -1,0 +1,145 @@
+/**
+ * Authentication Context
+ * 
+ * Provides global authentication state and methods to all components.
+ * Implements the React Context pattern for state management.
+ */
+
+import { useState, useEffect, useCallback } from 'react';
+import { authService } from '../services/authService';
+import { AuthContext } from './authContext';
+
+/**
+ * Authentication Provider Component
+ * 
+ * Wraps the application and provides authentication state and methods
+ */
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(null);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+
+    /**
+     * Check authentication status on mount and page refresh
+     */
+    useEffect(() => {
+        const checkAuth = () => {
+            try {
+                if (authService.isAuthenticated()) {
+                    const userData = authService.getUserData();
+                    setUser(userData);
+                    setIsAuthenticated(true);
+                } else {
+                    setUser(null);
+                    setIsAuthenticated(false);
+                }
+            } catch (error) {
+                console.error('Error checking authentication:', error);
+                setUser(null);
+                setIsAuthenticated(false);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        checkAuth();
+    }, []);
+
+    /**
+     * Login handler
+     * @param {string} email - User email
+     * @param {string} password - User password
+     * @returns {Promise<{success: boolean, message: string}>}
+     */
+    const login = useCallback(async (email, password) => {
+        const result = await authService.login(email, password);
+
+        if (result.success) {
+            const userData = authService.getUserData();
+            setUser(userData);
+            setIsAuthenticated(true);
+        }
+
+        return result;
+    }, []);
+
+    /**
+     * Logout handler
+     */
+    const logout = useCallback(() => {
+        authService.logout();
+        setUser(null);
+        setIsAuthenticated(false);
+    }, []);
+
+    /**
+     * Get user ID
+     * @returns {string|null}
+     */
+    const getUserId = useCallback(() => {
+        return authService.getUserId();
+    }, []);
+
+    /**
+     * Get user roles
+     * @returns {string[]}
+     */
+    const getUserRoles = useCallback(() => {
+        return authService.getUserRoles();
+    }, []);
+
+    /**
+     * Check if user has a specific role
+     * @param {string} role - Role to check
+     * @returns {boolean}
+     */
+    const hasRole = useCallback((role) => {
+        return authService.hasRole(role);
+    }, []);
+
+    /**
+     * Check if user has a specific permission
+     * @param {string} permission - Permission to check
+     * @returns {boolean}
+     */
+    const hasPermission = useCallback((permission) => {
+        return authService.hasPermission(permission);
+    }, []);
+
+    /**
+     * Get user email
+     * @returns {string|null}
+     */
+    const getUserEmail = useCallback(() => {
+        return authService.getUserEmail();
+    }, []);
+
+    /**
+     * Get user name
+     * @returns {string|null}
+     */
+    const getUserName = useCallback(() => {
+        return authService.getUserName();
+    }, []);
+
+    // Context value
+    const value = {
+        user,
+        isAuthenticated,
+        isLoading,
+        login,
+        logout,
+        getUserId,
+        getUserRoles,
+        hasRole,
+        hasPermission,
+        getUserEmail,
+        getUserName
+    };
+
+    return (
+        <AuthContext.Provider value={value}>
+            {children}
+        </AuthContext.Provider>
+    );
+};

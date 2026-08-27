@@ -1,0 +1,164 @@
+﻿using Microsoft.AspNetCore.Cryptography.KeyDerivation;
+using Microsoft.Extensions.Logging;
+using System.Net;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using OkrManagement.Business.Abstract;
+using OkrManagement.Business.Constants;
+using OkrManagement.Common.Security;
+using OkrManagement.Core.Utilities.Results;
+using OkrManagement.DataAccess.Abstract;
+using OkrManagement.ViewModel.Authentication;
+
+namespace OkrManagement.Business.Concrete
+{
+    public class SimpleAuthenticationManager : IAuthenticationService
+    {
+        private const int SaltSizeBytes = 16;
+        private const int HashSizeBytes = 32;
+        private const int Pbkdf2Iterations = 10_000;
+
+        private static readonly char[] RoleSeparators = [',', ';'];
+
+        private readonly IUserService _userService;
+        private readonly ITokenService _tokenService;
+        private readonly IDepartmentService _departmentService;
+        private readonly IUserDal _userDal;
+        private readonly IRoleDal _roleDal;
+        private readonly ILogger<SimpleAuthenticationManager> _logger;
+
+        public SimpleAuthenticationManager(
+            IUserService userService,
+            ITokenService tokenService,
+            IDepartmentService departmentService,
+            IUserDal userDal,
+            IRoleDal roleDal,
+            ILogger<SimpleAuthenticationManager> logger)
+        {
+            _userService = userService;
+            _tokenService = tokenService;
+            _departmentService = departmentService;
+            _userDal = userDal;
+            _roleDal = roleDal;
+            _logger = logger;
+        }
+
+        public async Task<IResult> Login(UserLoginViewModel user)
+        {
+            try
+            {
+                var userEntity = await _userDal.GetAsync(u => u.EmailAddress == user.Email);
+
+                // Same response for "no such user" and "wrong password" so the
+                // endpoint cannot be used to enumerate registered e-mail addresses.
+                if (userEntity == null || !VerifyPassword(user.Password, userEntity.PasswordHash))
+                {
+                    return new ErrorResult(Messages.UserAuthenticationFailed, (int)HttpStatusCode.Unauthorized);
+                }
+
+                if (!userEntity.IsActive)
+                {
+                    return new ErrorResult("Kullanıcı hesabı aktif değil.", (int)HttpStatusCode.Unauthorized);
+                }
+
+                return await GenerateTokenForUser(userEntity.EmailAddress);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Login failed unexpectedly for {Email}.", user.Email);
+                return new ErrorResult("Bir hata oluştu. Lütfen daha sonra tekrar deneyin.", (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        private async Task<IResult> GenerateTokenForUser(string email)
+        {
+            var userInDb = await _userService.GetUserByEmailAsync(email);
+            if (userInDb is null || !userInDb.IsActive)
+            {
+                return new ErrorResult(Messages.UserDbNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            var roleNames = (await _userService.GetUserRoleAsync(userInDb.Id) ?? string.Empty)
+                .Split(RoleSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                // List, not array: an array resolves Contains to the
+                // ReadOnlySpan overload, which EF Core cannot translate.
+                .ToList();
+
+            var isDepartmentManager = await _departmentService.IsUserDepartmentManagerAsync(userInDb.Id);
+
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, userInDb.Id.ToString()),
+                new(ClaimTypes.Name, userInDb.FirstName ?? string.Empty),
+                new(ClaimTypes.Surname, userInDb.LastName ?? string.Empty),
+                new(ClaimTypes.Email, userInDb.EmailAddress ?? string.Empty),
+                new(AppClaimTypes.IsDepartmentManager, isDepartmentManager ? "true" : "false")
+            };
+
+            claims.AddRange(roleNames.Select(role => new Claim(ClaimTypes.Role, role)));
+
+            // One round-trip for every role the user has, instead of one per role.
+            var roleEntities = await _roleDal.GetAllAsync(r => roleNames.Contains(r.Name));
+
+            var permissions = roleEntities
+                .Where(r => !string.IsNullOrWhiteSpace(r.Permissions))
+                .SelectMany(r => r.Permissions!.Split(RoleSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+
+            claims.AddRange(permissions.Select(p => new Claim(AppClaimTypes.Permission, p)));
+
+            var token = _tokenService.GenerateToken(claims);
+
+            return new SuccessDataResult<string>(token, Messages.UserAuthenticated);
+        }
+
+        /// <summary>Hashes a password with PBKDF2-HMAC-SHA256. Format: <c>base64(salt):base64(hash)</c>.</summary>
+        public static string HashPassword(string password)
+        {
+            byte[] salt = RandomNumberGenerator.GetBytes(SaltSizeBytes);
+
+            string hashed = Convert.ToBase64String(KeyDerivation.Pbkdf2(
+                password: password,
+                salt: salt,
+                prf: KeyDerivationPrf.HMACSHA256,
+                iterationCount: Pbkdf2Iterations,
+                numBytesRequested: HashSizeBytes));
+
+            return $"{Convert.ToBase64String(salt)}:{hashed}";
+        }
+
+        /// <summary>Verifies a password against a hash produced by <see cref="HashPassword"/>.</summary>
+        public static bool VerifyPassword(string password, string? storedHash)
+        {
+            if (string.IsNullOrEmpty(storedHash))
+                return false;
+
+            var parts = storedHash.Split(':');
+            if (parts.Length != 2)
+                return false;
+
+            byte[] salt;
+            byte[] expected;
+            try
+            {
+                salt = Convert.FromBase64String(parts[0]);
+                expected = Convert.FromBase64String(parts[1]);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+
+            byte[] actual = KeyDerivation.Pbkdf2(
+                password: password,
+                salt: salt,
+                prf: KeyDerivationPrf.HMACSHA256,
+                iterationCount: Pbkdf2Iterations,
+                numBytesRequested: HashSizeBytes);
+
+            // Constant-time comparison: a plain string == leaks timing information.
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+    }
+}

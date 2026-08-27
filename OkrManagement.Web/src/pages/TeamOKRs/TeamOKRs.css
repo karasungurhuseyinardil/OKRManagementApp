@@ -1,0 +1,311 @@
+/* ==========================================================================
+   Team OKRs Page Styles
+   ========================================================================== */
+
+.team-okrs-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.page-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.title-icon {
+    color: var(--primary-400);
+}
+
+/* Error Message */
+.error-message {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    background: rgba(244, 63, 94, 0.1);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    border-radius: var(--radius-md);
+    color: var(--danger-400);
+}
+
+.error-message span {
+    flex: 1;
+}
+
+/* Team Content Layout */
+.team-content {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: var(--space-6);
+    align-items: flex-start;
+}
+
+/* Team Sidebar */
+.team-sidebar {
+    position: sticky;
+    top: var(--space-6);
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.sidebar-header h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.member-count {
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: var(--space-1) var(--space-2);
+    background: var(--gradient-primary);
+    color: white;
+    border-radius: var(--radius-full);
+}
+
+.members-list {
+    padding: var(--space-2);
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.member-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-3);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-base);
+    text-align: left;
+}
+
+.member-item:hover {
+    background: var(--surface-hover);
+}
+
+.member-item.active {
+    background: rgba(99, 102, 241, 0.15);
+}
+
+.member-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-full);
+    background: var(--gradient-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.member-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.member-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.member-department {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.member-arrow {
+    color: var(--text-muted);
+    transform: rotate(-90deg);
+    transition: transform var(--transition-fast);
+}
+
+.member-item.active .member-arrow {
+    transform: rotate(0);
+    color: var(--primary-400);
+}
+
+/* OKRs Content */
+.okrs-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.selected-user-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding: var(--space-5) var(--space-6);
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.user-avatar-lg {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-lg);
+    background: var(--gradient-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 1.5rem;
+    box-shadow: 0 0 30px rgba(99, 102, 241, 0.4);
+}
+
+.user-info h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+}
+
+.user-info p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.user-stats {
+    display: flex;
+    gap: var(--space-6);
+}
+
+.user-stat {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+}
+
+.user-stat svg {
+    color: var(--primary-400);
+}
+
+.user-stat .stat-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.user-stat .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* Progress Section */
+.progress-section {
+    padding: var(--space-5);
+}
+
+.progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-3);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.progress-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* OKRs List */
+.okrs-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    padding: var(--space-10);
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.empty-state svg {
+    opacity: 0.3;
+}
+
+.empty-state h3 {
+    color: var(--text-primary);
+    margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .team-content {
+        grid-template-columns: 1fr;
+    }
+
+    .team-sidebar {
+        position: static;
+    }
+
+    .members-list {
+        display: flex;
+        overflow-x: auto;
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+
+    .member-item {
+        flex-shrink: 0;
+        width: auto;
+        flex-direction: column;
+        text-align: center;
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .member-arrow {
+        display: none;
+    }
+
+    .selected-user-header {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .user-info {
+        flex-direction: column;
+    }
+}

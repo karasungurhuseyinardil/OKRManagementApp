@@ -1,0 +1,30 @@
+# Normalize line endings so the repo does not depend on each machine's
+# core.autocrlf setting. Text is stored as LF and checked out per the rules below.
+* text=auto
+
+# Windows-first toolchain: check these out with CRLF, matching .editorconfig.
+*.cs        text eol=crlf
+*.csproj    text eol=crlf
+*.sln       text eol=crlf
+*.props     text eol=crlf
+*.targets   text eol=crlf
+*.config    text eol=crlf
+
+# Web assets stay LF everywhere.
+*.js        text eol=lf
+*.jsx       text eol=lf
+*.json      text eol=lf
+*.css       text eol=lf
+*.html      text eol=lf
+*.svg       text eol=lf
+*.md        text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.sh        text eol=lf
+
+# Binary
+*.png       binary
+*.jpg       binary
+*.ico       binary
+*.db        binary
+*.docx      binary

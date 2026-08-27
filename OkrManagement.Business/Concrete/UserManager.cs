@@ -1,0 +1,421 @@
+﻿using AutoMapper;
+using Microsoft.Extensions.Logging;
+using System.Net;
+using OkrManagement.Business.Abstract;
+using OkrManagement.Business.Concrete;
+using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
+using OkrManagement.Core.Utilities.Results;
+using OkrManagement.DataAccess.Abstract;
+using OkrManagement.Entity.Concrete;
+
+using OkrManagement.ViewModel.User;
+
+namespace OkrManagement.Business.Concrete
+{
+    public class UserManager : IUserService
+    {
+        private readonly IUserDal _userDal;
+        private readonly IMapper _mapper;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IUserRoleDal _roleDal;
+        private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
+        private readonly IKeyResultDal _keyResultDal;
+        private readonly ISuggestionDal _suggestionDal;
+        private readonly IOkrObjectiveTransactionDal _okrObjectiveTransactionDal;
+        private readonly IKeyResultTransactionDal _keyResultTransactionDal;
+        private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
+        private readonly ILogger<UserManager> _logger;
+
+        public UserManager(
+            IUserDal userDal, 
+            IMapper mapper, 
+            IUnitOfWork unitOfWork, 
+            IUserRoleDal roleDal,
+            IOkrObjectiveUserDal okrObjectiveUserDal,
+            IKeyResultDal keyResultDal,
+            ISuggestionDal suggestionDal,
+            IOkrObjectiveTransactionDal okrObjectiveTransactionDal,
+            IKeyResultTransactionDal keyResultTransactionDal,
+            IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal,
+            ILogger<UserManager> logger)
+        {
+            _userDal = userDal;
+            _mapper = mapper;
+            _unitOfWork = unitOfWork;
+            _roleDal = roleDal;
+            _okrObjectiveUserDal = okrObjectiveUserDal;
+            _keyResultDal = keyResultDal;
+            _suggestionDal = suggestionDal;
+            _okrObjectiveTransactionDal = okrObjectiveTransactionDal;
+            _keyResultTransactionDal = keyResultTransactionDal;
+            _keyResultOkrObjectiveDal = keyResultOkrObjectiveDal;
+            _logger = logger;
+        }
+
+        public async Task<IResult> CreateUserAsync(CreateUserViewModel userViewModel)
+        {
+            try
+            {
+                // Check if email already exists
+                var existingUser = await _userDal.GetAsync(u => u.EmailAddress == userViewModel.EmailAddress);
+                if (existingUser != null)
+                {
+                    return new ErrorResult("Bu email adresi zaten kayıtlı.", (int)HttpStatusCode.BadRequest);
+                }
+
+                await _unitOfWork.BeginTransactionAsync();
+
+                var user = new User
+                {
+                    FirstName = userViewModel.FirstName,
+                    LastName = userViewModel.LastName,
+                    EmailAddress = userViewModel.EmailAddress,
+                    PasswordHash = SimpleAuthenticationManager.HashPassword(userViewModel.Password),
+                    DepartmentID = userViewModel.DepartmentID,
+                    ManagerID = userViewModel.ManagerID,
+                    IsActive = true,
+                    CreatedDate = DateTime.UtcNow,
+                    UpdatedDate = DateTime.UtcNow
+                };
+
+                await _userDal.AddAsync(user);
+
+                var userRole = new UserRole
+                {
+                    UserId = user.Id,
+                    RoleId = userViewModel.RoleId > 0 ? userViewModel.RoleId : (int)EnumRole.User,
+                    IsActive = true,
+                };
+
+                await _roleDal.AddAsync(userRole);
+
+                await _unitOfWork.CommitTransactionAsync();
+                return new SuccessResult(Messages.UserAdded);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.CreateUserAsync failed.");
+                await _unitOfWork.RollbackTransactionAsync();
+                return new ErrorResult(Messages.UserAddedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> UpdateUserAsync(int id, UpdateUserViewModel userViewModel)
+        {
+            try
+            {
+                await _unitOfWork.BeginTransactionAsync();
+
+                var user = await _userDal.GetAsync(u => u.Id == id);
+                if (user == null)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                // Update user profile fields if provided
+                if (!string.IsNullOrWhiteSpace(userViewModel.FirstName))
+                    user.FirstName = userViewModel.FirstName;
+                if (!string.IsNullOrWhiteSpace(userViewModel.LastName))
+                    user.LastName = userViewModel.LastName;
+                if (!string.IsNullOrWhiteSpace(userViewModel.EmailAddress))
+                {
+                    // Check for email uniqueness if email is being changed
+                    if (user.EmailAddress != userViewModel.EmailAddress)
+                    {
+                        var emailExists = await _userDal.GetAsync(u => u.EmailAddress == userViewModel.EmailAddress && u.Id != id);
+                        if (emailExists != null)
+                        {
+                            await _unitOfWork.RollbackTransactionAsync();
+                            return new ErrorResult("Bu email adresi başka bir kullanıcı tarafından kullanılıyor.", (int)HttpStatusCode.BadRequest);
+                        }
+                        user.EmailAddress = userViewModel.EmailAddress;
+                    }
+                }
+                if (userViewModel.DepartmentID.HasValue)
+                    user.DepartmentID = userViewModel.DepartmentID;
+                // ManagerID can be explicitly set to null
+                user.ManagerID = userViewModel.ManagerID;
+
+                user.IsActive = userViewModel.IsActive;
+                user.UpdatedDate = DateTime.UtcNow;
+                await _userDal.UpdateAsync(user);
+
+                // Update roles: Replace existing roles with the new one
+                var existingRoles = await _roleDal.GetAllAsync(ur => ur.UserId == id);
+                foreach (var role in existingRoles)
+                {
+                    await _roleDal.HardDeleteAsync(role);
+                }
+
+                var newUserRole = new UserRole
+                {
+                    UserId = id,
+                    RoleId = userViewModel.RoleId,
+                    IsActive = userViewModel.IsActive
+                };
+                await _roleDal.AddAsync(newUserRole);
+
+                await _unitOfWork.CommitTransactionAsync();
+                return new SuccessResult(Messages.UserUpdated);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.UpdateUserAsync failed.");
+                await _unitOfWork.RollbackTransactionAsync();
+                return new ErrorResult(Messages.UserUpdatedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> DeleteUserAsync(int id)
+        {
+            try
+            {
+                await _unitOfWork.BeginTransactionAsync();
+
+                var user = await _userDal.GetAsync(u => u.Id == id);
+                if (user == null)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                // 1. Delete User Roles (Hard Delete)
+                var userRoles = await _roleDal.GetAllAsync(ur => ur.UserId == id);
+                foreach (var role in userRoles)
+                {
+                    await _roleDal.HardDeleteAsync(role);
+                }
+
+                // 2. Update Subordinates (Set ManagerID to null)
+                var subordinates = await _userDal.GetAllAsync(u => u.ManagerID == id);
+                foreach (var subordinate in subordinates)
+                {
+                    subordinate.ManagerID = null;
+                    await _userDal.UpdateAsync(subordinate);
+                }
+
+                // 3. Delete KeyResult related data owned by this user
+                var ownedKeyResults = await _keyResultDal.GetAllAsync(kr => kr.OwnerId == id);
+                foreach (var kr in ownedKeyResults)
+                {
+                    // Delete KeyResultTransactions for this key result
+                    var krTransactions = await _keyResultTransactionDal.GetAllAsync(t => t.KeyResultId == kr.Id);
+                    foreach (var t in krTransactions)
+                        await _keyResultTransactionDal.HardDeleteAsync(t);
+
+                    // Delete KeyResultOkrObjectives for this key result
+                    var krOkrObjectives = await _keyResultOkrObjectiveDal.GetAllAsync(kro => kro.KeyResultId == kr.Id);
+                    foreach (var kro in krOkrObjectives)
+                        await _keyResultOkrObjectiveDal.HardDeleteAsync(kro);
+
+                    // Delete Suggestions for this key result
+                    var suggestions = await _suggestionDal.GetAllAsync(s => s.KeyResultId == kr.Id);
+                    foreach (var s in suggestions)
+                        await _suggestionDal.HardDeleteAsync(s);
+
+                    // Delete the key result itself
+                    await _keyResultDal.HardDeleteAsync(kr);
+                }
+
+                // 4. Delete Suggestions where user is sender or receiver
+                var userSuggestions = await _suggestionDal.GetAllAsync(s => s.SenderId == id || s.ReceiverId == id);
+                foreach (var s in userSuggestions)
+                    await _suggestionDal.HardDeleteAsync(s);
+
+                // 5. Delete OkrObjectiveTransactions by this user
+                var okrTransactions = await _okrObjectiveTransactionDal.GetAllAsync(t => t.UpdatedByUserId == id);
+                foreach (var t in okrTransactions)
+                    await _okrObjectiveTransactionDal.HardDeleteAsync(t);
+
+                // 6. Delete KeyResultTransactions by this user (where they are the updater)
+                var keyResultTransactions = await _keyResultTransactionDal.GetAllAsync(t => t.UpdatedByUserId == id);
+                foreach (var t in keyResultTransactions)
+                    await _keyResultTransactionDal.HardDeleteAsync(t);
+
+                // 7. Delete OkrObjectiveUser links
+                var okrObjectiveUsers = await _okrObjectiveUserDal.GetAllAsync(ou => ou.UserId == id);
+                foreach (var ou in okrObjectiveUsers)
+                    await _okrObjectiveUserDal.HardDeleteAsync(ou);
+
+                // 8. Hard Delete User
+                await _userDal.HardDeleteAsync(user);
+
+                await _unitOfWork.CommitTransactionAsync();
+                return new SuccessResult("Kullanıcı başarıyla silindi.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.DeleteUserAsync failed.");
+                await _unitOfWork.RollbackTransactionAsync();
+                return new ErrorResult("Kullanıcı silinirken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> AssignRoleAsync(int userId, int roleId)
+        {
+            try
+            {
+                var user = await _userDal.GetAsync(u => u.Id == userId);
+                if (user == null)
+                {
+                    return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                // Check if user already has this role
+                var existingRole = await _roleDal.GetAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
+                if (existingRole != null)
+                {
+                    return new ErrorResult("Kullanıcı zaten bu role sahip.", (int)HttpStatusCode.BadRequest);
+                }
+
+                var userRole = new UserRole
+                {
+                    UserId = userId,
+                    RoleId = roleId,
+                    IsActive = true
+                };
+
+                await _roleDal.AddAsync(userRole);
+                return new SuccessResult("Rol başarıyla atandı.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.AssignRoleAsync failed.");
+                return new ErrorResult("Rol atanırken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> RemoveRoleAsync(int userId, int roleId)
+        {
+            try
+            {
+                var userRole = await _roleDal.GetAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
+                if (userRole == null)
+                {
+                    return new ErrorResult("Kullanıcının bu rolü yok.", (int)HttpStatusCode.NotFound);
+                }
+
+                await _roleDal.HardDeleteAsync(userRole);
+                return new SuccessResult("Rol başarıyla kaldırıldı.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.RemoveRoleAsync failed.");
+                return new ErrorResult("Rol kaldırılırken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> DeactivateUserAsync(int id, UpdateUserViewModel userActiveViewModel)
+        {
+            try
+            {
+                await _unitOfWork.BeginTransactionAsync();
+
+                var user = await _userDal.GetAsync(u => u.Id == id);
+                if (user == null)
+                {
+                    return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                user.IsActive = userActiveViewModel.IsActive;
+                await _userDal.UpdateAsync(user);
+
+                var userRole = await _roleDal.GetAsync(ur => ur.UserId == id);
+                if (userRole != null)
+                {
+                    userRole.RoleId = userActiveViewModel.RoleId;
+                    userRole.IsActive = user.IsActive;
+                    await _roleDal.UpdateAsync(userRole);
+                }
+                else
+                {
+                    return new ErrorResult(Messages.UserRoleNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                await _unitOfWork.CommitTransactionAsync();
+
+                return new SuccessResult(Messages.UserDeactivated);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.DeactivateUserAsync failed.");
+                await _unitOfWork.RollbackTransactionAsync();
+                return new ErrorResult(Messages.UserDeactivationFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IDataResult<List<UserViewModel>>> GetAllDetailUsersAsync()
+        {
+            try
+            {
+                var users = await _userDal.GetAllUsersWithDetailsAsync();
+                var usersViewModel = _mapper.Map<List<UserViewModel>>(users);
+                return new SuccessDataResult<List<UserViewModel>>(usersViewModel, Messages.UsersListed);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.GetAllDetailUsersAsync failed.");
+                return new ErrorDataResult<List<UserViewModel>>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IDataResult<UserDetailViewModel>> GetUserDetailByIdAsync(int id)
+        {
+            try
+            {
+                var user = await _userDal.GetUserDetailsByIdAsync(id);
+                if (user == null)
+                {
+                    return new ErrorDataResult<UserDetailViewModel>(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+                var userViewModel = _mapper.Map<UserDetailViewModel>(user);
+                return new SuccessDataResult<UserDetailViewModel>(userViewModel, Messages.UserListed);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.GetUserDetailByIdAsync failed.");
+                return new ErrorDataResult<UserDetailViewModel>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IDataResult<List<ManagerViewModel>>> GetSubordinatesAsync(int managerId)
+        {
+            try
+            {
+                var subordinates = await _userDal.GetSubordinatesAsync(managerId);
+                if (subordinates == null)
+                {
+                    return new ErrorDataResult<List<ManagerViewModel>>(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+                var usersViewModel = _mapper.Map<List<ManagerViewModel>>(subordinates);
+                return new SuccessDataResult<List<ManagerViewModel>>(usersViewModel, Messages.UserListed);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.GetSubordinatesAsync failed.");
+                return new ErrorDataResult<List<ManagerViewModel>>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<int?> GetManagerIdByEmailAsync(string email)
+        {
+            var user = await _userDal.GetAsync(u => u.EmailAddress == email);
+            return user?.Id;
+        }
+
+        public async Task<UserSummaryViewModel> GetUserByEmailAsync(string emailAddress)
+        {
+            var user = await _userDal.GetAsync(u => u.EmailAddress == emailAddress);
+            return _mapper.Map<UserSummaryViewModel>(user);
+        }
+
+        public async Task<string> GetUserRoleAsync(int userId)
+        {
+            var userRole = await _userDal.GetUserRoleNameAsync(userId);
+            return userRole;
+        }
+
+    }
+}

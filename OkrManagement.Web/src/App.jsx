@@ -1,0 +1,59 @@
+/**
+ * Main Application Component
+ * 
+ * Sets up routing and authentication context for the OKR Management application
+ */
+
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthProvider';
+import ProtectedRoute from './components/Auth/ProtectedRoute';
+import MainLayout from './components/Layout/MainLayout';
+
+// Pages
+import Login from './pages/Login/Login';
+import Dashboard from './pages/Dashboard/Dashboard';
+import CompanyOKRs from './pages/CompanyOKRs/CompanyOKRs';
+import TeamOKRs from './pages/TeamOKRs/TeamOKRs';
+import UserOKRs from './pages/UserOKRs/UserOKRs';
+import AdminPanel from './pages/AdminPanel/AdminPanel';
+import OrganizationTree from './pages/OrganizationTree/OrganizationTree';
+
+// Styles
+import './index.css';
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/login" element={<Login />} />
+
+          {/* Protected Routes with Layout */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/company-okrs" element={<CompanyOKRs />} />
+            <Route path="/team-okrs" element={<TeamOKRs />} />
+            <Route path="/organization-tree" element={<OrganizationTree />} />
+            <Route path="/my-okrs" element={<UserOKRs />} />
+            <Route path="/admin" element={<AdminPanel />} />
+          </Route>
+
+          {/* Redirect root to dashboard */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+          {/* Catch all - redirect to dashboard */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Router>
+    </AuthProvider>
+  );
+}
+
+export default App;
