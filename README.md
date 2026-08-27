@@ -39,6 +39,10 @@ Sonra çalıştırın:
 dotnet run --project OkrManagement.Api
 ```
 
+> user-secrets yalnızca `Development` ortamında okunur. `dotnet run` bunu
+> `launchSettings.json` üzerinden otomatik ayarlar; `--no-launch-profile` ile
+> çalıştırıyorsanız `ASPNETCORE_ENVIRONMENT=Development` vermeniz gerekir.
+
 İlk açılışta EF Core migration'ları uygulanır, veritabanı (`OkrManagement.db`)
 oluşturulur ve seed verisi yazılır.
 
@@ -177,3 +181,6 @@ Migration'lar uygulama açılışında `MigrateAsync()` ile otomatik uygulanır.
 - Parolalar PBKDF2-HMAC-SHA256 ile hash'lenir, doğrulama sabit zamanlı
   karşılaştırma ile yapılır.
 - Frontend API adresi `OkrManagement.Web/src/config/api.js` içindedir.
+- Windows'ta depoyu kısa bir yola klonlayın (`C:\src\...` gibi). En derin dosya
+  yolları kök dizinden ~130 karakter; uzun bir üst dizinle birlikte 260 karakter
+  sınırına takılabilir. Takılırsanız: `git config --system core.longpaths true`.
