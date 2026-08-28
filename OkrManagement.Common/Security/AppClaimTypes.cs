@@ -11,5 +11,12 @@ namespace OkrManagement.Common.Security
 
         /// <summary>"true"/"false" - whether the user manages a department.</summary>
         public const string IsDepartmentManager = "is_department_manager";
+
+        /// <summary>
+        /// Snapshot of <c>User.SecurityStamp</c> at sign-in. A token whose stamp no
+        /// longer matches the stored one is rejected, which is how a password change
+        /// or a deactivation revokes tokens that have not expired yet.
+        /// </summary>
+        public const string SecurityStamp = "security_stamp";
     }
 }

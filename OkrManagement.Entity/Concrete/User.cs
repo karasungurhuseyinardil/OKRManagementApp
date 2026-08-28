@@ -8,6 +8,13 @@ namespace OkrManagement.Entity.Concrete
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
+
+        /// <summary>
+        /// Rotated whenever tokens must stop working - a password change, a
+        /// deactivation, a role change. Issued into the token and compared
+        /// against this value on every request.
+        /// </summary>
+        public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
         public DateTime? StartWorkDate { get; set; }
         public int? DepartmentID { get; set; }
         public int? ManagerID { get; set; }

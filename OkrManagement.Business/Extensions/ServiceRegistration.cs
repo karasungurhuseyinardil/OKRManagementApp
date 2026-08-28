@@ -11,6 +11,8 @@ using OkrManagement.Business.Concrete;
 using OkrManagement.Business.MappingProfiles;
 using OkrManagement.Business.Options;
 using OkrManagement.Business.Validators.Authentication;
+using OkrManagement.Common.Security;
+using OkrManagement.DataAccess.Abstract;
 
 namespace OkrManagement.Business.Extensions
 {
@@ -79,6 +81,34 @@ namespace OkrManagement.Business.Extensions
 
                     RoleClaimType = ClaimTypes.Role,
                     NameClaimType = ClaimTypes.Name
+                };
+
+                // A signature check only proves the token was issued by us, not that
+                // it is still valid. One lookup per request also revokes the tokens of
+                // users who changed their password, were deactivated, or had a role
+                // changed, without waiting for the token to expire.
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var userIdClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                        var tokenStamp = context.Principal?.FindFirst(AppClaimTypes.SecurityStamp)?.Value;
+
+                        if (!int.TryParse(userIdClaim, out var userId) || string.IsNullOrEmpty(tokenStamp))
+                        {
+                            context.Fail("Token is missing the claims required to validate it.");
+                            return;
+                        }
+
+                        var userDal = context.HttpContext.RequestServices.GetRequiredService<IUserDal>();
+                        var user = await userDal.GetAsync(u => u.Id == userId);
+
+                        if (user is null || !user.IsActive ||
+                            !string.Equals(user.SecurityStamp, tokenStamp, StringComparison.Ordinal))
+                        {
+                            context.Fail("Token has been revoked.");
+                        }
+                    }
                 };
             });
 

@@ -4,8 +4,10 @@
  * Premium modern sidebar with glassmorphism effects
  */
 
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import { suggestionService } from '../../services';
 import {
     LayoutDashboard,
     Building2,
@@ -16,15 +18,39 @@ import {
     ChevronRight,
     Sparkles,
     Shield,
-    Network
+    Network,
+    Inbox,
+    UserCog
 } from 'lucide-react';
 import './Sidebar.css';
 
 const Sidebar = () => {
-    const { logout, getUserName, getUserEmail, hasRole } = useAuth();
+    const { logout, getUserName, getUserEmail, hasRole, getUserId } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    const [pendingCount, setPendingCount] = useState(0);
 
     const isAdmin = hasRole('Admin');
+
+    // Refreshed on navigation, so accepting or rejecting an OKR updates the badge.
+    useEffect(() => {
+        const userId = getUserId();
+        if (!userId) return;
+
+        let cancelled = false;
+        suggestionService
+            .getPending(userId)
+            .then((items) => {
+                if (!cancelled) setPendingCount(items.length);
+            })
+            .catch(() => {
+                if (!cancelled) setPendingCount(0);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [getUserId, location.pathname]);
 
     const handleLogout = () => {
         logout();
@@ -37,6 +63,8 @@ const Sidebar = () => {
         { path: '/team-okrs', label: 'Team OKRs', icon: Users },
         { path: '/organization-tree', label: 'Organization Tree', icon: Network },
         { path: '/my-okrs', label: 'My OKRs', icon: User },
+        { path: '/pending-okrs', label: 'Pending OKRs', icon: Inbox, badge: pendingCount },
+        { path: '/profile', label: 'Profile', icon: UserCog },
     ];
 
     // Add admin panel for admin users
@@ -73,6 +101,9 @@ const Sidebar = () => {
                             >
                                 <item.icon size={20} className="nav-icon" />
                                 <span className="nav-label">{item.label}</span>
+                                {item.badge > 0 && (
+                                    <span className="nav-badge">{item.badge}</span>
+                                )}
                                 <ChevronRight size={16} className="nav-arrow" />
                             </NavLink>
                         </li>

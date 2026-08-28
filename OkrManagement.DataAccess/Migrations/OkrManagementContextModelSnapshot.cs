@@ -425,6 +425,11 @@ namespace OkrManagement.DataAccess.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("StartWorkDate")
                         .HasColumnType("TEXT");
 

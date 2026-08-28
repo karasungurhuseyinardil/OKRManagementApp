@@ -121,6 +121,46 @@ class AuthService {
   }
 
   /**
+   * Change the signed-in user's password.
+   *
+   * Succeeding revokes every token issued to this user, including the one the
+   * request was made with, so the caller has to sign in again afterwards.
+   *
+   * @param {string} currentPassword
+   * @param {string} newPassword
+   * @returns {Promise<{success: boolean, message: string}>}
+   */
+  async changePassword(currentPassword, newPassword) {
+    if (MOCK_MODE) {
+      return { success: true, message: 'Şifreniz güncellendi. (MOCK MODE)' };
+    }
+
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/Auth/change-password`,
+        { currentPassword, newPassword },
+        { headers: { Authorization: `Bearer ${this.getToken()}` } }
+      );
+
+      return {
+        success: true,
+        message: response.data?.message || 'Şifreniz güncellendi.'
+      };
+    } catch (error) {
+      const data = error.response?.data;
+      // FluentValidation returns a ProblemDetails with an errors dictionary.
+      const validationMessage = data?.errors
+        ? Object.values(data.errors).flat().join(' ')
+        : null;
+
+      return {
+        success: false,
+        message: validationMessage || data?.message || 'Şifre güncellenemedi.'
+      };
+    }
+  }
+
+  /**
    * Logout user - clear all stored authentication data
    */
   logout() {

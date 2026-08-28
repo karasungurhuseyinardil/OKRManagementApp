@@ -15,6 +15,8 @@ import Dashboard from './pages/Dashboard/Dashboard';
 import CompanyOKRs from './pages/CompanyOKRs/CompanyOKRs';
 import TeamOKRs from './pages/TeamOKRs/TeamOKRs';
 import UserOKRs from './pages/UserOKRs/UserOKRs';
+import PendingOKRs from './pages/PendingOKRs/PendingOKRs';
+import Profile from './pages/Profile/Profile';
 import AdminPanel from './pages/AdminPanel/AdminPanel';
 import OrganizationTree from './pages/OrganizationTree/OrganizationTree';
 
@@ -42,6 +44,8 @@ function App() {
             <Route path="/team-okrs" element={<TeamOKRs />} />
             <Route path="/organization-tree" element={<OrganizationTree />} />
             <Route path="/my-okrs" element={<UserOKRs />} />
+            <Route path="/pending-okrs" element={<PendingOKRs />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<AdminPanel />} />
           </Route>
 

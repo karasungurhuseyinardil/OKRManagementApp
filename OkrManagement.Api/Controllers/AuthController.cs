@@ -34,5 +34,17 @@ namespace OkrManagement.Api.Controllers
 
             return StatusCode((int)HttpStatusCode.InternalServerError, "İşlem hatası");
         }
+
+        /// <summary>
+        /// Changes the signed-in user's password. Succeeding revokes every token
+        /// issued to them, this one included, so the client must sign in again.
+        /// </summary>
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordViewModel model)
+        {
+            var result = await _authenticationService.ChangePasswordAsync(model);
+
+            return HandleResult(result);
+        }
     }
 }

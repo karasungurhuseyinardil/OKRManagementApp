@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/useAuth';
-import { okrObjectiveService, keyResultService } from '../../services';
+import { okrObjectiveService, keyResultService, keyResultTransactionService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
@@ -121,9 +121,23 @@ const UserOKRs = () => {
         }
     };
 
-    const handleKeyResultProgressUpdate = async (keyResultId, newProgress) => {
+    const handleKeyResultProgressUpdate = async (keyResultId, newProgress, previousProgress = 0) => {
         try {
             await keyResultService.updateProgress(keyResultId, newProgress);
+
+            // Progress moves are the check-in history; record one so the panel has
+            // something to show. A failure here must not fail the progress update.
+            try {
+                await keyResultTransactionService.create({
+                    keyResultId,
+                    content: `Progress updated from ${previousProgress}% to ${newProgress}%.`,
+                    startingRate: previousProgress,
+                    endingRate: newProgress
+                });
+            } catch (historyErr) {
+                console.error('Error recording key result check-in:', historyErr);
+            }
+
             await fetchObjectives();
         } catch (err) {
             console.error('Error updating key result progress:', err);

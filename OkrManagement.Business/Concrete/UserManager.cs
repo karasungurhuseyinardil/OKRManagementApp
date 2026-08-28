@@ -278,6 +278,11 @@ namespace OkrManagement.Business.Concrete
                 };
 
                 await _roleDal.AddAsync(userRole);
+
+                // The role and permission claims in any live token are now stale.
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+                await _userDal.UpdateAsync(user);
+
                 return new SuccessResult("Rol başarıyla atandı.");
             }
             catch (Exception ex)
@@ -298,6 +303,15 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _roleDal.HardDeleteAsync(userRole);
+
+                var user = await _userDal.GetAsync(u => u.Id == userId);
+                if (user is not null)
+                {
+                    // The role and permission claims in any live token are now stale.
+                    user.SecurityStamp = Guid.NewGuid().ToString("N");
+                    await _userDal.UpdateAsync(user);
+                }
+
                 return new SuccessResult("Rol başarıyla kaldırıldı.");
             }
             catch (Exception ex)
@@ -320,6 +334,8 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 user.IsActive = userActiveViewModel.IsActive;
+                // Deactivating a user must not leave their issued tokens working.
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
                 await _userDal.UpdateAsync(user);
 
                 var userRole = await _roleDal.GetAsync(ur => ur.UserId == id);

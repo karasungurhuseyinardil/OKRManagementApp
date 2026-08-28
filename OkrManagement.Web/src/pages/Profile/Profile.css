@@ -1,0 +1,89 @@
+/* ==========================================================================
+   Profile Page Styles
+   ========================================================================== */
+
+.profile-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    max-width: 640px;
+}
+
+.page-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.title-icon {
+    color: var(--primary-400);
+}
+
+.profile-identity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5);
+}
+
+.profile-field {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+}
+
+.profile-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.profile-value {
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-all;
+}
+
+.profile-password .card-header h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1rem;
+    margin: 0;
+}
+
+.form-hint {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* Messages */
+.error-message,
+.success-message {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-4) var(--space-5) 0;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+}
+
+.error-message {
+    background: rgba(244, 63, 94, 0.1);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    color: var(--danger-400);
+}
+
+.success-message {
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    color: var(--success-400);
+}
+
+.error-message span,
+.success-message span {
+    flex: 1;
+}

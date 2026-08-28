@@ -149,6 +149,17 @@ Seeder ve frontend izin matrisi bu listeyle uyumlu kalmalıdır.
 
 `Admin` rolü tüm policy'leri karşılar.
 
+### Token iptali
+
+Her kullanıcının bir `SecurityStamp` değeri vardır; login sırasında token'a
+`security_stamp` claim'i olarak yazılır ve her istekte veritabanındaki değerle
+karşılaştırılır. Şifre değişikliği, pasife alma ve rol değişikliği bu değeri
+yeniler; böylece süresi dolmamış token'lar da anında geçersizleşir. Maliyeti
+istek başına bir kullanıcı sorgusudur.
+
+Bu değişiklik dağıtıldığında eski token'lar `security_stamp` claim'i
+taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
+
 ---
 
 ## Veritabanı
@@ -181,6 +192,8 @@ Migration'lar uygulama açılışında `MigrateAsync()` ile otomatik uygulanır.
 - Parolalar PBKDF2-HMAC-SHA256 ile hash'lenir, doğrulama sabit zamanlı
   karşılaştırma ile yapılır.
 - Frontend API adresi `OkrManagement.Web/src/config/api.js` içindedir.
+- Şifre değiştirme `POST /api/Auth/change-password` ucundadır; başarılı olduğunda
+  kullanıcının tüm token'ları geçersizleşir, arayüz oturumu kapatır.
 - Windows'ta depoyu kısa bir yola klonlayın (`C:\src\...` gibi). En derin dosya
   yolları kök dizinden ~130 karakter; uzun bir üst dizinle birlikte 260 karakter
   sınırına takılabilir. Takılırsanız: `git config --system core.longpaths true`.

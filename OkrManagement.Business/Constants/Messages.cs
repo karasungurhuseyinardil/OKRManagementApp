@@ -13,6 +13,10 @@
         /// <summary>Caller is authenticated but does not own the record and is not elevated.</summary>
         public const string NotAuthorized = "Bu işlem için yetkiniz bulunmuyor.";
 
+        public const string CurrentPasswordWrong = "Mevcut şifreniz hatalı.";
+        public const string PasswordChanged = "Şifreniz güncellendi. Diğer oturumlarınız kapatıldı.";
+        public const string PasswordChangeFailed = "Şifre güncellenirken bir hata oluştu.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";
@@ -86,5 +90,7 @@
 
         public const string KeyResultTransactionSuccessAdded = "Key Result işlemi başarılı bir şekilde kaydedildi.";
         public const string KeyResultTransactionFailedAdded = "Key Result işlemi eklenirken bir hatayla karşılaşıldı.";
+        public const string KeyResultTransactionsListed = "Key Result geçmişi başarılı bir şekilde listelendi.";
+        public const string KeyResultTransactionsFailedListed = "Key Result geçmişi listelenirken bir hatayla karşılaşıldı.";
     }
 }

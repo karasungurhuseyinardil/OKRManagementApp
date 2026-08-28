@@ -12,6 +12,7 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
             builder.Property(u => u.LastName).IsRequired().HasMaxLength(100);
             builder.Property(u => u.EmailAddress).IsRequired().HasMaxLength(256);
             builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(256);
+            builder.Property(u => u.SecurityStamp).IsRequired().HasMaxLength(64);
 
             // Enforced by the database, not just by the duplicate check in UserManager:
             // that check alone loses a race between two concurrent registrations.

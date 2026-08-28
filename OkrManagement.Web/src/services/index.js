@@ -8,6 +8,8 @@ export { authService } from './authService';
 export { companyObjectiveService } from './companyObjectiveService';
 export { okrObjectiveService } from './okrObjectiveService';
 export { keyResultService } from './keyResultService';
+export { keyResultTransactionService } from './keyResultTransactionService';
+export { suggestionService } from './suggestionService';
 export { userService } from './userService';
 export { default as roleService } from './roleService';
 export { default as departmentService } from './departmentService';

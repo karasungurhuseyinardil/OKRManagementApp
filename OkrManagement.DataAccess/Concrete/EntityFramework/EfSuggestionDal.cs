@@ -26,7 +26,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 IsActive = true,
             }).ToList();
 
-            await Task.Run(() => _context.Suggestions.AddRange(suggestions));
+            _context.Suggestions.AddRange(suggestions);
             await _context.SaveChangesAsync();
         }
 

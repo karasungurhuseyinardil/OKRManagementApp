@@ -174,12 +174,9 @@ namespace OkrManagement.Business.Concrete
             try
             {
                 var suggestion = await _suggestionDal.GetSuggestionsAsync(receiverId);
-                if (suggestion == null)
-                {
-                    return new ErrorDataResult<List<SuggestionDetailsViewModel>>(Messages.SuggestionNotFound, (int)HttpStatusCode.NotFound);
-                }
 
-                return new SuccessDataResult<List<SuggestionDetailsViewModel>>(suggestion);
+                // An empty inbox is the normal case, not a 404.
+                return new SuccessDataResult<List<SuggestionDetailsViewModel>>(suggestion ?? []);
             }
             catch (Exception ex)
             {

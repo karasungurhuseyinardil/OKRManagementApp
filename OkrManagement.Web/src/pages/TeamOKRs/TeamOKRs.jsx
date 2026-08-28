@@ -6,7 +6,13 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/useAuth';
-import { userService, okrObjectiveService } from '../../services';
+import {
+    userService,
+    okrObjectiveService,
+    keyResultService,
+    keyResultTransactionService,
+    suggestionService
+} from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
@@ -16,7 +22,8 @@ import {
     Target,
     TrendingUp,
     X,
-    ChevronDown
+    ChevronDown,
+    Send
 } from 'lucide-react';
 import './TeamOKRs.css';
 
@@ -32,6 +39,10 @@ const TeamOKRs = () => {
     const [loading, setLoading] = useState(true);
     const [okrsLoading, setOkrsLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [myKeyResults, setMyKeyResults] = useState([]);
+    const [selectedKeyResultId, setSelectedKeyResultId] = useState('');
+    const [assigning, setAssigning] = useState(false);
 
     useEffect(() => {
         fetchSubordinates();
@@ -107,16 +118,74 @@ const TeamOKRs = () => {
         }
     };
 
-    const handleKeyResultProgressUpdate = async (keyResultId, newProgress) => {
+    const handleKeyResultProgressUpdate = async (keyResultId, newProgress, previousProgress = 0) => {
         try {
-            const { keyResultService } = await import('../../services');
             await keyResultService.updateProgress(keyResultId, newProgress);
+
+            // Progress moves are the check-in history; record one so the panel has
+            // something to show. A failure here must not fail the progress update.
+            try {
+                await keyResultTransactionService.create({
+                    keyResultId,
+                    content: `Progress updated from ${previousProgress}% to ${newProgress}%.`,
+                    startingRate: previousProgress,
+                    endingRate: newProgress
+                });
+            } catch (historyErr) {
+                console.error('Error recording key result check-in:', historyErr);
+            }
+
             if (selectedUserId) {
                 await fetchUserOkrs(selectedUserId);
             }
         } catch (err) {
             console.error('Error updating key result progress:', err);
             setError('Failed to update Key Result progress. Please try again.');
+        }
+    };
+
+    const openAssignModal = async () => {
+        setIsAssignModalOpen(true);
+        setSelectedKeyResultId('');
+
+        const userId = getUserId();
+        if (!userId) return;
+
+        try {
+            const objectives = await okrObjectiveService.getByUserId(userId);
+            // The picker lists key results, so flatten the manager's own objectives.
+            const keyResults = (Array.isArray(objectives) ? objectives : []).flatMap((okr) =>
+                (okr.keyResults || []).map((kr) => ({
+                    id: kr.id,
+                    title: kr.title,
+                    objectiveTitle: okr.title
+                }))
+            );
+            setMyKeyResults(keyResults);
+        } catch (err) {
+            console.error('Error loading own key results:', err);
+            setMyKeyResults([]);
+        }
+    };
+
+    const handleAssign = async (e) => {
+        e.preventDefault();
+        if (!selectedKeyResultId || !selectedUserId) return;
+
+        setAssigning(true);
+        setError(null);
+
+        try {
+            await suggestionService.assign({
+                keyResultId: Number(selectedKeyResultId),
+                receiverIds: [selectedUserId]
+            });
+            setIsAssignModalOpen(false);
+        } catch (err) {
+            console.error('Error assigning key result:', err);
+            setError('Failed to assign this Key Result. Please try again.');
+        } finally {
+            setAssigning(false);
         }
     };
 
@@ -229,6 +298,16 @@ const TeamOKRs = () => {
                                     </div>
                                 </div>
 
+                                {isManager && (
+                                    <button
+                                        className="btn btn-primary btn-sm assign-btn"
+                                        onClick={openAssignModal}
+                                    >
+                                        <Send size={16} />
+                                        Assign OKR
+                                    </button>
+                                )}
+
                                 <div className="user-stats">
                                     <div className="user-stat">
                                         <Target size={20} />
@@ -287,6 +366,69 @@ const TeamOKRs = () => {
                     <Users size={64} />
                     <h3>No Team Members</h3>
                     <p>You don't have any subordinates or team members to view.</p>
+                </div>
+            )}
+
+            {/* Assign Key Result Modal */}
+            {isAssignModalOpen && (
+                <div className="modal-overlay" onClick={() => setIsAssignModalOpen(false)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Assign Key Result</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setIsAssignModalOpen(false)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleAssign}>
+                            <div className="modal-body">
+                                <p className="modal-hint">
+                                    {selectedUser
+                                        ? `${selectedUser.firstName || selectedUser.name || 'This member'} decides whether to accept it.`
+                                        : 'The member decides whether to accept it.'}
+                                </p>
+                                <div className="form-group">
+                                    <label className="form-label">Key Result</label>
+                                    <select
+                                        className="form-input"
+                                        value={selectedKeyResultId}
+                                        onChange={(e) => setSelectedKeyResultId(e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Select one of your key results</option>
+                                        {myKeyResults.map((kr) => (
+                                            <option key={kr.id} value={kr.id}>
+                                                {kr.title} ({kr.objectiveTitle})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                {myKeyResults.length === 0 && (
+                                    <p className="modal-hint">
+                                        You have no key results to assign yet. Create one under My OKRs first.
+                                    </p>
+                                )}
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setIsAssignModalOpen(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={assigning || !selectedKeyResultId}
+                                >
+                                    {assigning ? 'Sending...' : 'Send'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             )}
         </div>

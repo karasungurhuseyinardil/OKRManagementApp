@@ -17,9 +17,12 @@ import {
     Trash2,
     Check,
     X,
-    Weight
+    Weight,
+    History,
+    Loader2
 } from 'lucide-react';
 import ProgressBar from './ProgressBar';
+import { keyResultTransactionService } from '../../services';
 import './OKRCard.css';
 
 const OKRCard = ({
@@ -41,6 +44,9 @@ const OKRCard = ({
     const [tempKRProgress, setTempKRProgress] = useState(0);
     const [tempWeight, setTempWeight] = useState(objective.weight || 0);
     const [saving, setSaving] = useState(false);
+    const [openHistoryKrId, setOpenHistoryKrId] = useState(null);
+    const [historyByKrId, setHistoryByKrId] = useState({});
+    const [historyLoadingKrId, setHistoryLoadingKrId] = useState(null);
 
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
@@ -92,12 +98,21 @@ const OKRCard = ({
         setEditingKRProgress(kr.id);
     };
 
-    const handleKRProgressSave = async (krId) => {
+    const handleKRProgressSave = async (kr) => {
         if (onKeyResultProgressUpdate) {
             setSaving(true);
             try {
-                await onKeyResultProgressUpdate(krId, tempKRProgress);
+                await onKeyResultProgressUpdate(kr.id, tempKRProgress, kr.progress || 0);
                 setEditingKRProgress(null);
+                // The check-in the caller just recorded is not in the cached history.
+                setHistoryByKrId((prev) => {
+                    const next = { ...prev };
+                    delete next[kr.id];
+                    return next;
+                });
+                if (openHistoryKrId === kr.id) {
+                    loadHistory(kr.id);
+                }
             } catch (err) {
                 console.error('Error updating key result progress:', err);
             } finally {
@@ -105,6 +120,32 @@ const OKRCard = ({
             }
         } else {
             setEditingKRProgress(null);
+        }
+    };
+
+    const loadHistory = async (krId) => {
+        setHistoryLoadingKrId(krId);
+        try {
+            const entries = await keyResultTransactionService.getByKeyResultId(krId);
+            setHistoryByKrId((prev) => ({ ...prev, [krId]: entries }));
+        } catch (err) {
+            console.error('Error loading key result history:', err);
+            setHistoryByKrId((prev) => ({ ...prev, [krId]: [] }));
+        } finally {
+            setHistoryLoadingKrId(null);
+        }
+    };
+
+    // Fetched on first open and kept, so reopening a panel costs no request.
+    const handleHistoryToggle = (krId) => {
+        if (openHistoryKrId === krId) {
+            setOpenHistoryKrId(null);
+            return;
+        }
+
+        setOpenHistoryKrId(krId);
+        if (!historyByKrId[krId]) {
+            loadHistory(krId);
         }
     };
 
@@ -319,6 +360,13 @@ const OKRCard = ({
                                     <span className="kr-date">
                                         Target: {formatDate(kr.targetDate)}
                                     </span>
+                                    <button
+                                        className={`btn btn-ghost btn-icon btn-xs kr-history-btn ${openHistoryKrId === kr.id ? 'active' : ''}`}
+                                        onClick={() => handleHistoryToggle(kr.id)}
+                                        title="Progress history"
+                                    >
+                                        <History size={14} />
+                                    </button>
                                 </div>
                                 <div className="kr-progress">
                                     {editingKRProgress === kr.id ? (
@@ -334,7 +382,7 @@ const OKRCard = ({
                                             <span className="kr-progress-value">{tempKRProgress}%</span>
                                             <button
                                                 className="btn btn-xs btn-success"
-                                                onClick={() => handleKRProgressSave(kr.id)}
+                                                onClick={() => handleKRProgressSave(kr)}
                                                 disabled={saving}
                                             >
                                                 <Check size={12} />
@@ -365,6 +413,32 @@ const OKRCard = ({
                                         </div>
                                     )}
                                 </div>
+
+                                {openHistoryKrId === kr.id && (
+                                    <div className="kr-history">
+                                        {historyLoadingKrId === kr.id ? (
+                                            <div className="kr-history-empty">
+                                                <Loader2 size={14} className="spin" /> Loading history...
+                                            </div>
+                                        ) : historyByKrId[kr.id]?.length ? (
+                                            <ul className="kr-history-list">
+                                                {historyByKrId[kr.id].map((entry) => (
+                                                    <li key={entry.id} className="kr-history-item">
+                                                        <span className="kr-history-rates">
+                                                            {entry.startingRate}% &rarr; {entry.endingRate}%
+                                                        </span>
+                                                        <span className="kr-history-content">{entry.content}</span>
+                                                        <span className="kr-history-meta">
+                                                            {entry.updatedByUserFullName || 'Unknown'} &middot; {formatDate(entry.updatedDate)}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (
+                                            <div className="kr-history-empty">No check-ins recorded yet.</div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>

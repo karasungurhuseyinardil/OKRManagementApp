@@ -163,6 +163,73 @@
     margin-top: var(--space-1);
 }
 
+/* Progress history */
+.kr-history-btn {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.kr-history-btn:hover,
+.kr-history-btn.active {
+    color: var(--primary);
+}
+
+.kr-history {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px dashed var(--glass-border);
+}
+
+.kr-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kr-history-item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: 0.78rem;
+}
+
+.kr-history-rates {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--primary);
+    white-space: nowrap;
+}
+
+.kr-history-content {
+    color: var(--text-secondary);
+    word-break: break-word;
+}
+
+.kr-history-meta {
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.kr-history-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.kr-history-empty .spin {
+    animation: kr-history-spin 1s linear infinite;
+}
+
+@keyframes kr-history-spin {
+    to { transform: rotate(360deg); }
+}
+
 /* =====================
    Progress Edit Styles
    ===================== */
@@ -458,5 +525,10 @@
     .kr-info {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .kr-history-item {
+        grid-template-columns: 1fr;
+        gap: var(--space-1);
     }
 }

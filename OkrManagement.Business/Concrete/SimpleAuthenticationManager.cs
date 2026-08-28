@@ -6,8 +6,10 @@ using System.Security.Cryptography;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
 using OkrManagement.Common.Security;
+using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
+using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.Authentication;
 
 namespace OkrManagement.Business.Concrete
@@ -25,6 +27,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IDepartmentService _departmentService;
         private readonly IUserDal _userDal;
         private readonly IRoleDal _roleDal;
+        private readonly ICurrentUserService _currentUser;
         private readonly ILogger<SimpleAuthenticationManager> _logger;
 
         public SimpleAuthenticationManager(
@@ -33,6 +36,7 @@ namespace OkrManagement.Business.Concrete
             IDepartmentService departmentService,
             IUserDal userDal,
             IRoleDal roleDal,
+            ICurrentUserService currentUser,
             ILogger<SimpleAuthenticationManager> logger)
         {
             _userService = userService;
@@ -40,6 +44,7 @@ namespace OkrManagement.Business.Concrete
             _departmentService = departmentService;
             _userDal = userDal;
             _roleDal = roleDal;
+            _currentUser = currentUser;
             _logger = logger;
         }
 
@@ -61,7 +66,7 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult("Kullanıcı hesabı aktif değil.", (int)HttpStatusCode.Unauthorized);
                 }
 
-                return await GenerateTokenForUser(userEntity.EmailAddress);
+                return await GenerateTokenForUser(userEntity);
             }
             catch (Exception ex)
             {
@@ -70,14 +75,8 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        private async Task<IResult> GenerateTokenForUser(string email)
+        private async Task<IResult> GenerateTokenForUser(User userInDb)
         {
-            var userInDb = await _userService.GetUserByEmailAsync(email);
-            if (userInDb is null || !userInDb.IsActive)
-            {
-                return new ErrorResult(Messages.UserDbNotFound, (int)HttpStatusCode.NotFound);
-            }
-
             var roleNames = (await _userService.GetUserRoleAsync(userInDb.Id) ?? string.Empty)
                 .Split(RoleSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -93,7 +92,8 @@ namespace OkrManagement.Business.Concrete
                 new(ClaimTypes.Name, userInDb.FirstName ?? string.Empty),
                 new(ClaimTypes.Surname, userInDb.LastName ?? string.Empty),
                 new(ClaimTypes.Email, userInDb.EmailAddress ?? string.Empty),
-                new(AppClaimTypes.IsDepartmentManager, isDepartmentManager ? "true" : "false")
+                new(AppClaimTypes.IsDepartmentManager, isDepartmentManager ? "true" : "false"),
+                new(AppClaimTypes.SecurityStamp, userInDb.SecurityStamp)
             };
 
             claims.AddRange(roleNames.Select(role => new Claim(ClaimTypes.Role, role)));
@@ -111,6 +111,45 @@ namespace OkrManagement.Business.Concrete
             var token = _tokenService.GenerateToken(claims);
 
             return new SuccessDataResult<string>(token, Messages.UserAuthenticated);
+        }
+
+        public async Task<IResult> ChangePasswordAsync(ChangePasswordViewModel model)
+        {
+            var userId = _currentUser.UserId;
+            if (userId <= 0)
+            {
+                return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Unauthorized);
+            }
+
+            try
+            {
+                var user = await _userDal.GetAsync(u => u.Id == userId);
+                if (user is null)
+                {
+                    return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                if (!VerifyPassword(model.CurrentPassword, user.PasswordHash))
+                {
+                    return new ErrorResult(Messages.CurrentPasswordWrong, (int)HttpStatusCode.BadRequest);
+                }
+
+                user.PasswordHash = HashPassword(model.NewPassword);
+                user.UpdatedDate = DateTime.UtcNow;
+
+                // Every token issued before this point stops working, including any
+                // the old password may have leaked into.
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+
+                await _userDal.UpdateAsync(user);
+
+                return new SuccessResult(Messages.PasswordChanged);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "ChangePasswordAsync failed for user {UserId}.", userId);
+                return new ErrorResult(Messages.PasswordChangeFailed, (int)HttpStatusCode.InternalServerError);
+            }
         }
 
         /// <summary>Hashes a password with PBKDF2-HMAC-SHA256. Format: <c>base64(salt):base64(hash)</c>.</summary>
