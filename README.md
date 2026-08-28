@@ -132,6 +132,7 @@ OKRManagementApp/
 ├── OkrManagement.ViewModel/    # DTO'lar
 ├── OkrManagement.Core/         # ortak altyapı
 ├── OkrManagement.Common/       # sabitler ve enum'lar
+├── OkrManagement.Tests/        # integration testleri
 └── OkrManagement.Web/          # React SPA
 ```
 
@@ -179,6 +180,23 @@ dotnet run --project OkrManagement.Api
 ```
 
 Migration'lar uygulama açılışında `MigrateAsync()` ile otomatik uygulanır.
+
+---
+
+## Testler
+
+`OkrManagement.Tests` integration testleridir: `WebApplicationFactory` ile API'yi
+ayağa kaldırır, her test sınıfı kendi geçici SQLite dosyasını alır ve migration +
+seed gerçek haliyle çalışır. Yani gerçek HTTP, gerçek JWT, gerçek veritabanı.
+
+```bash
+dotnet test OkrManagement.sln
+```
+
+Kapsam bilinçli olarak yetki kurallarına odaklı: kaydın sahibi olmayan bir
+kullanıcının okuma/yazma denemeleri, istek gövdesinden gelen kullanıcı id'lerinin
+token'la ezilmesi, öneri akışının uçtan uca işleyişi ve şifre değişiminde token
+iptali.
 
 ---
 
