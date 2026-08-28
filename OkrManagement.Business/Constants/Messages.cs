@@ -25,6 +25,9 @@
         public const string AuditLogsListed = "Kayıtlar başarılı bir şekilde listelendi.";
         public const string AuditLogsFailedListed = "Kayıtlar listelenirken bir hata oluştu.";
 
+        public const string ReportGenerated = "Rapor başarılı bir şekilde oluşturuldu.";
+        public const string ReportFailed = "Rapor oluşturulurken bir hata oluştu.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";

@@ -20,17 +20,21 @@ import {
     Shield,
     Network,
     Inbox,
-    UserCog
+    UserCog,
+    BarChart3
 } from 'lucide-react';
 import './Sidebar.css';
 
 const Sidebar = () => {
-    const { logout, getUserName, getUserEmail, hasRole, getUserId } = useAuth();
+    const { logout, getUserName, getUserEmail, hasRole, hasPermission, getUserId } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [pendingCount, setPendingCount] = useState(0);
 
     const isAdmin = hasRole('Admin');
+    // Reports are organization-wide, so they follow the same permission the API
+    // checks rather than a role guess.
+    const canViewReports = hasPermission('ViewReports') || hasPermission('Reports.View') || isAdmin;
 
     // Refreshed on navigation, so accepting or rejecting an OKR updates the badge.
     useEffect(() => {
@@ -66,6 +70,10 @@ const Sidebar = () => {
         { path: '/pending-okrs', label: 'Pending OKRs', icon: Inbox, badge: pendingCount },
         { path: '/profile', label: 'Profile', icon: UserCog },
     ];
+
+    if (canViewReports) {
+        navItems.splice(4, 0, { path: '/reports', label: 'Reports', icon: BarChart3 });
+    }
 
     // Add admin panel for admin users
     if (isAdmin) {

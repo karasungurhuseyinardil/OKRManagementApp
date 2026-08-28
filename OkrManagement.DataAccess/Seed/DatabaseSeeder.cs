@@ -23,6 +23,7 @@ namespace OkrManagement.DataAccess.Seed
                         .. AppPermissions.AllFor(AppPermissions.Departments),
                         .. AppPermissions.AllFor(AppPermissions.Periods),
                         AppPermissions.For(AppPermissions.AuditLogs, AppPermissions.View),
+                        AppPermissions.For(AppPermissions.Reports, AppPermissions.View),
                         .. AppPermissions.AllFor(AppPermissions.CompanyOkrs),
                         .. AppPermissions.AllFor(AppPermissions.TeamOkrs),
                         AppPermissions.For(AppPermissions.OrganizationTree, AppPermissions.View)
@@ -33,7 +34,9 @@ namespace OkrManagement.DataAccess.Seed
                         AppPermissions.For(AppPermissions.TeamOkrs, AppPermissions.View),
                         AppPermissions.For(AppPermissions.TeamOkrs, AppPermissions.Add),
                         AppPermissions.For(AppPermissions.TeamOkrs, AppPermissions.Edit),
-                        AppPermissions.For(AppPermissions.OrganizationTree, AppPermissions.View)
+                        AppPermissions.For(AppPermissions.OrganizationTree, AppPermissions.View),
+                        // A manager runs their own end-of-quarter review.
+                        AppPermissions.For(AppPermissions.Reports, AppPermissions.View)
                     ]),
                     NewRole(AppRoles.User, [
                         AppPermissions.For(AppPermissions.OrganizationTree, AppPermissions.View)

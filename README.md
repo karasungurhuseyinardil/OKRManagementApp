@@ -163,6 +163,31 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 ---
 
+## Raporlama
+
+Dönem sonu özeti: `GET /api/Report/period/{periodId}` toplam rakamları ve aynı
+rakamların departman kırılımını döner - hedef sayısı, tamamlanan, riskli (%40
+altı), ortalama ilerleme, key result sayısı, şirket hedefi ortalaması.
+
+`GET /api/Report/period/{periodId}/export` aynı tabloyu CSV verir.
+
+- Ayraç **noktalı virgül**: Türkçe yerel ayarlı Excel bunu ayırır, virgüllü
+  dosya tek sütuna düşer.
+- Dosya UTF-8 BOM ile başlar; BOM olmadan Excel Türkçe karakterleri bozar.
+- Ayraç, tırnak veya satır sonu içeren alanlar tırnaklanır - adında noktalı
+  virgül olan bir departman sonraki tüm sütunları kaydıramaz.
+- Son satır `TOPLAM`: dosyayı açan kişi satırları kendisi toplamak zorunda
+  kalmaz.
+
+Hedefler departmana sahibi üzerinden bağlanır. Sahibi departmansız olanlar
+`Departmansız` satırında toplanır, düşürülmez - kırılım toplamı her zaman genel
+hedef sayısına eşittir.
+
+Rapor `Reports` iznine bağlıdır; seed'de Admin ve Manager'da vardır, normal
+kullanıcıda yoktur.
+
+---
+
 ## Denetim kaydı (audit log)
 
 "Bunu kim yaptı" sorusunun cevabı. Kayıtları API yazar, istemci yazamaz;
