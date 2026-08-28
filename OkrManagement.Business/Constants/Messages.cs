@@ -17,6 +17,11 @@
         public const string PasswordChanged = "Şifreniz güncellendi. Diğer oturumlarınız kapatıldı.";
         public const string PasswordChangeFailed = "Şifre güncellenirken bir hata oluştu.";
 
+        public const string NotificationsListed = "Bildirimler başarılı bir şekilde listelendi.";
+        public const string NotificationsFailedListed = "Bildirimler alınırken bir hata oluştu.";
+        public const string NotificationNotFound = "Bildirim bulunamadı.";
+        public const string NotificationRead = "Bildirim okundu olarak işaretlendi.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";

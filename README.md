@@ -163,6 +163,38 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 ---
 
+## Bildirimler
+
+Bildirim tek bir kişiye yazılır; yayın (broadcast) yoktur. Uçların hiçbiri
+kullanıcı id'si almaz, hepsi token'daki kullanıcı üzerinden çalışır - bu yüzden
+başkasının bildirimini okumak ya da okundu işaretlemek mümkün değildir (admin
+dahil).
+
+| Uç | İş |
+|---|---|
+| `GET /api/Notification` | kendi bildirimlerim (okunmamışlar önce, sonra yeniden eskiye) |
+| `GET /api/Notification/unread-count` | zil rozeti için sayı |
+| `POST /api/Notification/{id}/read` | tek bildirimi okundu yap |
+| `POST /api/Notification/read-all` | hepsini okundu yap |
+| `POST /api/Notification/scan-due` | hedef tarihi yaklaşan key result'ları tara (yalnızca Admin) |
+
+Üreten olaylar:
+
+- Sana bir key result önerildiğinde (`/pending-okrs` bağlantısıyla)
+- Önerin kabul veya reddedildiğinde (gönderene)
+- Sahibi olduğun bir key result'ın hedef tarihi 7 gün içindeyse ve %100
+  değilse
+
+Son madde `DueKeyResultNotifier` adlı `BackgroundService` ile günde bir çalışır.
+İş `GenerateDueSoonNotificationsAsync` içindedir ve idempotenttir: key result
+başına tek bildirim, `ReferenceId` üzerinden. Kaçan ya da tekrarlanan çalışma
+zararsızdır; bu yüzden aynı iş `scan-due` ucundan elle de tetiklenebilir.
+
+Bildirim yazmak, onu tetikleyen işlemi geri almaz: kayıt sırasında hata olursa
+loglanır ve akış devam eder.
+
+---
+
 ## İlerleme hesabı
 
 İlerleme yukarı akar; elle girilen sayı yalnızca altında bir şey olmayan

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using OkrManagement.Api.Extensions;
+using OkrManagement.Api.Services;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Common.Security;
 using OkrManagement.DataAccess.Concrete.Context;
@@ -40,6 +41,7 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddBusinessServices();
 builder.Services.AddDataAccessServices(builder.Configuration);
 builder.Services.AddCurrentUser();
+builder.Services.AddHostedService<DueKeyResultNotifier>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

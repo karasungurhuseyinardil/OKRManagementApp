@@ -217,6 +217,49 @@ namespace OkrManagement.DataAccess.Migrations
                     b.ToTable("KeyResultTransactions");
                 });
 
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReadDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ReferenceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsRead");
+
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("OkrManagement.Entity.Concrete.OkrObjective", b =>
                 {
                     b.Property<int>("Id")
@@ -603,6 +646,17 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Navigation("KeyResult");
 
                     b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.Notification", b =>
+                {
+                    b.HasOne("OkrManagement.Entity.Concrete.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.OkrObjective", b =>

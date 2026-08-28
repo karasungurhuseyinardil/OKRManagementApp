@@ -4,6 +4,7 @@ using System.Transactions;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
 using OkrManagement.Business.Extensions;
+using OkrManagement.Common.Enum;
 using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
@@ -22,10 +23,12 @@ namespace OkrManagement.Business.Concrete
         private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
         private readonly ICurrentUserService _currentUser;
         private readonly IPeriodService _periodService;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<SuggestionManager> _logger;
 
         public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal, ICurrentUserService currentUser,
-            IPeriodService periodService, ILogger<SuggestionManager> logger)
+            IPeriodService periodService, INotificationService notificationService,
+            ILogger<SuggestionManager> logger)
         {
             _suggestionDal = suggestionDal;
             _keyResultDal = keyResultDal;
@@ -35,6 +38,7 @@ namespace OkrManagement.Business.Concrete
             _keyResultOkrObjectiveDal = keyResultOkrObjectiveDal;
             _currentUser = currentUser;
             _periodService = periodService;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -51,6 +55,16 @@ namespace OkrManagement.Business.Concrete
             try
             {
                 await _suggestionDal.AddSuggestionsAsync(suggestionViewModel);
+
+                var keyResult = await _keyResultDal.GetAsync(kr => kr.Id == suggestionViewModel.KeyResultId);
+
+                await _notificationService.NotifyManyAsync(
+                    suggestionViewModel.ReceiverIds,
+                    NotificationType.SuggestionReceived,
+                    $"Size yeni bir OKR önerisi geldi: {keyResult?.Title}",
+                    link: "/pending-okrs",
+                    referenceId: suggestionViewModel.KeyResultId);
+
                 return new SuccessResult(Messages.SuggestionSuccess);
             }
             catch (Exception ex)
@@ -129,6 +143,16 @@ namespace OkrManagement.Business.Concrete
 
                 await _unitOfWork.CommitTransactionAsync();
 
+                if (suggestion.SenderId is int senderId)
+                {
+                    await _notificationService.NotifyAsync(
+                        senderId,
+                        NotificationType.SuggestionApproved,
+                        $"\"{keyResult.Title}\" önerinizi kabul ettiler.",
+                        link: "/team-okrs",
+                        referenceId: suggestion.KeyResultId);
+                }
+
                 return new SuccessResult(Messages.SuggestionSuccess);
             }
             catch (Exception ex)
@@ -155,6 +179,18 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _suggestionDal.DeleteAsync(suggestion);
+
+                if (suggestion.SenderId is int senderId)
+                {
+                    var keyResult = await _keyResultDal.GetAsync(kr => kr.Id == suggestion.KeyResultId);
+
+                    await _notificationService.NotifyAsync(
+                        senderId,
+                        NotificationType.SuggestionDeclined,
+                        $"\"{keyResult?.Title}\" önerinizi reddettiler.",
+                        link: "/team-okrs",
+                        referenceId: suggestion.KeyResultId);
+                }
 
                 return new SuccessResult(Messages.SuggestionSuccess);
             }
