@@ -24,22 +24,12 @@ import {
 import './CompanyOKRs.css';
 
 const CompanyOKRs = () => {
-    const { hasRole, getUserRoles } = useAuth();
-
-    // Debug - konsolu kontrol edin
-    const userRoles = getUserRoles();
-    console.log('=== Company OKRs Debug ===');
-    console.log('User roles:', userRoles);
-    console.log('hasRole Admin:', hasRole('Admin'));
+    const { hasRole } = useAuth();
 
     // Yetki kontrolleri - Sadece Admin şirket OKR'larını düzenleyebilir/silebilir
     const isAdmin = hasRole('Admin');
     const canEdit = isAdmin;
     const canDelete = isAdmin;
-
-    console.log('isAdmin:', isAdmin);
-    console.log('canEdit:', canEdit);
-    console.log('canDelete:', canDelete);
 
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);

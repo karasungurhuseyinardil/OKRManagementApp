@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Security;
 using OkrManagement.ViewModel.User;
 using OkrManagement.Core.Utilities.Results;
 
@@ -50,7 +51,7 @@ namespace OkrManagement.Api.Controllers
         /// Create a new user (requires ManageUsers permission)
         /// </summary>
         [HttpPost("create")]
-        [Authorize(Policy = "ManageUsers")]
+        [Authorize(Policy = AppPolicies.ManageUsers)]
         public async Task<IActionResult> CreateUser([FromBody] CreateUserViewModel userViewModel)
         {
             var result = await _userService.CreateUserAsync(userViewModel);
@@ -65,7 +66,7 @@ namespace OkrManagement.Api.Controllers
         /// Update user (role and active status)
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Policy = "ManageUsers")]
+        [Authorize(Policy = AppPolicies.ManageUsers)]
         public async Task<IActionResult> UpdateUser([FromRoute] int id, [FromBody] UpdateUserViewModel userViewModel)
         {
             var result = await _userService.UpdateUserAsync(id, userViewModel);
@@ -80,7 +81,7 @@ namespace OkrManagement.Api.Controllers
         /// Delete user (soft delete)
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Policy = "ManageUsers")]
+        [Authorize(Policy = AppPolicies.ManageUsers)]
         public async Task<IActionResult> DeleteUser([FromRoute] int id)
         {
             var result = await _userService.DeleteUserAsync(id);
@@ -95,7 +96,7 @@ namespace OkrManagement.Api.Controllers
         /// Assign a role to a user
         /// </summary>
         [HttpPost("{userId}/roles/{roleId}")]
-        [Authorize(Policy = "ManageUsers")]
+        [Authorize(Policy = AppPolicies.ManageUsers)]
         public async Task<IActionResult> AssignRole([FromRoute] int userId, [FromRoute] int roleId)
         {
             var result = await _userService.AssignRoleAsync(userId, roleId);
@@ -110,7 +111,7 @@ namespace OkrManagement.Api.Controllers
         /// Remove a role from a user
         /// </summary>
         [HttpDelete("{userId}/roles/{roleId}")]
-        [Authorize(Policy = "ManageUsers")]
+        [Authorize(Policy = AppPolicies.ManageUsers)]
         public async Task<IActionResult> RemoveRole([FromRoute] int userId, [FromRoute] int roleId)
         {
             var result = await _userService.RemoveRoleAsync(userId, roleId);

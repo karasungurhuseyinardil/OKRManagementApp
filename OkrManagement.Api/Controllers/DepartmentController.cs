@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Security;
 using OkrManagement.ViewModel.Department;
 using OkrManagement.Core.Utilities.Results;
 
@@ -31,7 +32,7 @@ namespace OkrManagement.Api.Controllers
         /// Create a new department
         /// </summary>
         [HttpPost]
-        [Authorize(Policy = "ManageDepartments")]
+        [Authorize(Policy = AppPolicies.ManageDepartments)]
         public async Task<IActionResult> CreateDepartment([FromBody] DepartmentViewModel departmentViewModel)
         {
             var result = await _departmentService.CreateDepartmentAsync(departmentViewModel);
@@ -43,7 +44,7 @@ namespace OkrManagement.Api.Controllers
         /// Update a department
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Policy = "ManageDepartments")]
+        [Authorize(Policy = AppPolicies.ManageDepartments)]
         public async Task<IActionResult> UpdateDepartment(int id, [FromBody] DepartmentViewModel departmentViewModel)
         {
             var result = await _departmentService.UpdateDepartmentAsync(id, departmentViewModel);
@@ -55,7 +56,7 @@ namespace OkrManagement.Api.Controllers
         /// Delete a department
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Policy = "ManageDepartments")]
+        [Authorize(Policy = AppPolicies.ManageDepartments)]
         public async Task<IActionResult> DeleteDepartment(int id)
         {
             var result = await _departmentService.DeleteDepartmentAsync(id);

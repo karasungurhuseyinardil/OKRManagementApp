@@ -10,6 +10,9 @@
         public const string UserDbNotFound = "Giriş yetkiniz bulunamadı.";
         public const string GeneralException = "Oturum açma sırasında bir hata oluştu.";
 
+        /// <summary>Caller is authenticated but does not own the record and is not elevated.</summary>
+        public const string NotAuthorized = "Bu işlem için yetkiniz bulunmuyor.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";

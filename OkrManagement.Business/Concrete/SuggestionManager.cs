@@ -3,6 +3,8 @@ using System.Net;
 using System.Transactions;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Business.Extensions;
+using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -18,9 +20,10 @@ namespace OkrManagement.Business.Concrete
         private readonly IOkrObjectiveUserDal _objectiveUserDal;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
+        private readonly ICurrentUserService _currentUser;
         private readonly ILogger<SuggestionManager> _logger;
 
-        public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal,
+        public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal, ICurrentUserService currentUser,
             ILogger<SuggestionManager> logger)
         {
             _suggestionDal = suggestionDal;
@@ -29,12 +32,20 @@ namespace OkrManagement.Business.Concrete
             _objectiveUserDal = objectiveUserDal;
             _unitOfWork = unitOfWork;
             _keyResultOkrObjectiveDal = keyResultOkrObjectiveDal;
+            _currentUser = currentUser;
             _logger = logger;
         }
 
         //Takım Okrlarını kullanıcılara atama işlemi için
         public async Task<IResult> CreateSuggestionAsync(AddSuggestionViewModel suggestionViewModel)
         {
+            // The sender is whoever holds the token; never trust the body with it.
+            var currentUserId = _currentUser.UserId;
+            if (currentUserId > 0)
+            {
+                suggestionViewModel.SenderId = currentUserId;
+            }
+
             try
             {
                 await _suggestionDal.AddSuggestionsAsync(suggestionViewModel);
@@ -64,6 +75,13 @@ namespace OkrManagement.Business.Concrete
                 {
                     await _unitOfWork.RollbackTransactionAsync();
                     return new ErrorResult("Öneride alıcı bilgisi eksik.", (int)HttpStatusCode.BadRequest);
+                }
+
+                // Only the receiver decides on their own suggestion.
+                if (!IsReceiverOrElevated(receiverId))
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
                 suggestion.isAccepted = true;
@@ -128,6 +146,11 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.SuggestionNotFound, (int)HttpStatusCode.NotFound);
                 }
 
+                if (!IsReceiverOrElevated(suggestion.ReceiverId))
+                {
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                }
+
                 await _suggestionDal.DeleteAsync(suggestion);
 
                 return new SuccessResult(Messages.SuggestionSuccess);
@@ -143,6 +166,11 @@ namespace OkrManagement.Business.Concrete
         // Beklenen Okr'da göstermek için
         public async Task<IDataResult<List<SuggestionDetailsViewModel>>> GetSuggestionDetailsAsync(int receiverId)
         {
+            if (!IsReceiverOrElevated(receiverId))
+            {
+                return new ErrorDataResult<List<SuggestionDetailsViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
             try
             {
                 var suggestion = await _suggestionDal.GetSuggestionsAsync(receiverId);
@@ -159,5 +187,12 @@ namespace OkrManagement.Business.Concrete
                 return new ErrorDataResult<List<SuggestionDetailsViewModel>>(Messages.SuggestionError, (int)HttpStatusCode.InternalServerError);
             }
         }
+
+        /// <summary>
+        /// A suggestion is private to the user it was sent to. Admins and managers
+        /// may act on it as well, so the flow can be unblocked from the admin panel.
+        /// </summary>
+        private bool IsReceiverOrElevated(int? receiverId) =>
+            (receiverId is int id && id == _currentUser.UserId) || _currentUser.IsAdminOrManager();
     }
 }

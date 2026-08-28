@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
-using System.Security.AccessControl;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
 using OkrManagement.Business.Extensions;
@@ -10,7 +9,6 @@ using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.Objective;
 using OkrManagement.Core.Abstractions;
-using System.Security.Claims;
 
 namespace OkrManagement.Business.Concrete
 {
@@ -40,6 +38,14 @@ namespace OkrManagement.Business.Concrete
 
         public async Task<IResult> CreateDepartmanObjectiveAsync(AddDepartmentOkrObjectiveViewModel objectiveViewModel)
         {
+            // The owner is whoever holds the token. Without this, any department
+            // manager could file an objective under a different manager's name.
+            var currentUserId = _currentUser.UserId;
+            if (currentUserId > 0)
+            {
+                objectiveViewModel.CreatedByUserId = currentUserId;
+            }
+
             var isDepartmentManager = await _departmentService.IsUserDepartmentManagerAsync(objectiveViewModel.CreatedByUserId);
             if (!isDepartmentManager)
             {
@@ -139,15 +145,12 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                // Check ownership
-                var currentUserId = _currentUser.UserId;
-                var objectiveUser = await _okrObjectiveUserDal.GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == currentUserId);
-                
-                var isAdminOrManager = _currentUser.IsAdminOrManager();
+                var objectiveUser = await _okrObjectiveUserDal
+                    .GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == _currentUser.UserId);
 
-                if (objectiveUser == null && !isAdminOrManager)
+                if (objectiveUser == null && !_currentUser.IsAdminOrManager())
                 {
-                     return new ErrorResult("You are not authorized to delete this objective.", (int)HttpStatusCode.Forbidden);
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
                 await _objectiveDal.DeleteAsync(existingObjective);
@@ -162,12 +165,21 @@ namespace OkrManagement.Business.Concrete
 
         public async Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId)
         {
+            // Personal objectives are visible to their owner; admins and managers
+            // see everyone's, which is what the team and organization views need.
+            if (userId != _currentUser.UserId && !_currentUser.IsAdminOrManager())
+            {
+                return new ErrorDataResult<List<OkrObjectiveViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
             try
             {
                 var objective = await _objectiveDal.GetOkrObjectivesByUserIdAsync(userId);
-                if (objective == null)
+
+                // A user with no objectives yet is an empty list, not a 404.
+                if (objective is null or { Count: 0 })
                 {
-                    return new ErrorDataResult<List<OkrObjectiveViewModel>>(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
+                    return new SuccessDataResult<List<OkrObjectiveViewModel>>([], Messages.ObjectivesListedSuccess);
                 }
 
                 var objectiveViewModel = _mapper.Map<List<OkrObjectiveViewModel>>(objective);
@@ -188,6 +200,15 @@ namespace OkrManagement.Business.Concrete
 
         public async Task<IResult> UpdateDepartmentOkrObjectiveAsync(UpdateDepartmentOkrObjectiveViewModel objectiveViewModel, int id)
         {
+            // Department objectives belong to the department's manager; elevated
+            // callers may edit them too. Checked here as well as at the endpoint,
+            // so the rule holds for any caller of this service.
+            if (!_currentUser.IsAdminOrManager() &&
+                !await _departmentService.IsUserDepartmentManagerAsync(_currentUser.UserId))
+            {
+                return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
             try
             {
                 await _unitOfWork.BeginTransactionAsync();
@@ -201,17 +222,31 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 existingObjective.Title = objectiveViewModel.Title;
+                existingObjective.Weight = objectiveViewModel.Weight;
                 existingObjective.UpdatedDate = DateTime.UtcNow;
                 existingObjective.StatusId = objectiveViewModel.StatusId;
 
                 await _objectiveDal.UpdateAsync(existingObjective);
 
-                var companyObjectiveOkrObjective = new CompanyObjectiveOkrObjective
+                // Move the existing link rather than handing EF a new instance with a
+                // default key, which it treats as an insert and duplicates the row.
+                var existingLink = await _companyObjective_OkrObjectiveDal
+                    .GetAsync(link => link.ObjectiveId == existingObjective.Id);
+
+                if (existingLink is null)
                 {
-                    CompanyObjectiveId = objectiveViewModel.CompanyObjectiveId,
-                    ObjectiveId = existingObjective.Id
-                };
-                await _companyObjective_OkrObjectiveDal.UpdateAsync(companyObjectiveOkrObjective);
+                    await _companyObjective_OkrObjectiveDal.AddAsync(new CompanyObjectiveOkrObjective
+                    {
+                        CompanyObjectiveId = objectiveViewModel.CompanyObjectiveId,
+                        ObjectiveId = existingObjective.Id,
+                        IsActive = true
+                    });
+                }
+                else if (existingLink.CompanyObjectiveId != objectiveViewModel.CompanyObjectiveId)
+                {
+                    existingLink.CompanyObjectiveId = objectiveViewModel.CompanyObjectiveId;
+                    await _companyObjective_OkrObjectiveDal.UpdateAsync(existingLink);
+                }
 
                 await _unitOfWork.CommitTransactionAsync();
                 return new SuccessResult(Messages.ObjectiveUpdatedSuccess);
@@ -235,23 +270,14 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                // Check ownership
-                var currentUserId = _currentUser.UserId;
-                // We need to check if this user is the owner. Since owner is linked via OkrObjectiveUser table, we might need to check that.
-                // However, for personal OKRs, typically the creator/owner is implicit. Let's check OkrObjectiveUser table for this objective.
-                var objectiveUser = await _okrObjectiveUserDal.GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == currentUserId);
-                
-                // Also allow admins or managers to update potentially? implementation_plan said users can only edit THEIR OWN.
-                // Let's stick to strict ownership for now, or allow if role is Admin/Manager.
-                // But for now, let's just check if the user is associated with this objective.
-                // If objectiveUser is null, it means this user is not the owner/assignee of this objective.
-                
-                // Get roles to see if admin/manager override is needed (optional, but safer to stick to ownership for personal OKRs)
-                var isAdminOrManager = _currentUser.IsAdminOrManager();
+                // Ownership lives in the OkrObjectiveUser link table; admins and
+                // managers may act on objectives they do not personally own.
+                var objectiveUser = await _okrObjectiveUserDal
+                    .GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == _currentUser.UserId);
 
-                if (objectiveUser == null && !isAdminOrManager)
+                if (objectiveUser == null && !_currentUser.IsAdminOrManager())
                 {
-                     return new ErrorResult("You are not authorized to update this objective.", (int)HttpStatusCode.Forbidden);
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
                 // Only update fields that are provided (partial update support)

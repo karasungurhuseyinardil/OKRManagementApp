@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Security;
 using OkrManagement.ViewModel.Role;
 using OkrManagement.Core.Utilities.Results;
 
@@ -32,7 +33,7 @@ namespace OkrManagement.Api.Controllers
         /// Create a new role (requires ManageRoles permission)
         /// </summary>
         [HttpPost]
-        [Authorize(Policy = "ManageRoles")]
+        [Authorize(Policy = AppPolicies.ManageRoles)]
         public async Task<IActionResult> CreateRole([FromBody] RoleViewModel roleViewModel)
         {
             var result = await _roleService.CreateRoleAsync(roleViewModel);
@@ -44,7 +45,7 @@ namespace OkrManagement.Api.Controllers
         /// Update a role (requires ManageRoles permission)
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Policy = "ManageRoles")]
+        [Authorize(Policy = AppPolicies.ManageRoles)]
         public async Task<IActionResult> UpdateRole([FromRoute] int id, [FromBody] RoleViewModel roleViewModel)
         {
             var result = await _roleService.UpdateRoleAsync(id, roleViewModel);
@@ -56,7 +57,7 @@ namespace OkrManagement.Api.Controllers
         /// Delete a role (requires ManageRoles permission)
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Policy = "ManageRoles")]
+        [Authorize(Policy = AppPolicies.ManageRoles)]
         public async Task<IActionResult> DeleteRole([FromRoute] int id)
         {
             var result = await _roleService.DeleteRoleAsync(id);

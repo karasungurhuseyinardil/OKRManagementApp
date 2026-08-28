@@ -59,7 +59,7 @@ const Dashboard = () => {
                     const userData = await okrObjectiveService.getByUserId(userId);
                     setUserOkrs(Array.isArray(userData) ? userData : []);
                 } catch {
-                    console.log('No user OKRs found');
+                    // The user simply has no objectives yet.
                     setUserOkrs([]);
                 }
             }
