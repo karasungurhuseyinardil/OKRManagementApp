@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using OkrManagement.Core.DataAccess.Concrete.EntityFramework;
+using OkrManagement.Common.Security;
+using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.DataAccess.Concrete.Context;
 using OkrManagement.Entity.Concrete;
@@ -78,29 +80,69 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
             return null;
         }
 
-        public async Task<List<UserViewModel>> GetAllUsersWithDetailsAsync()
+        public async Task<PagedResult<UserViewModel>> GetUsersPageAsync(string? search, int page, int pageSize)
         {
-            var users = await _context.Users
+            var query = _context.Users.AsNoTracking().AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+
+                query = query.Where(u =>
+                    u.FirstName.Contains(term) ||
+                    u.LastName.Contains(term) ||
+                    u.EmailAddress.Contains(term) ||
+                    (u.Departments != null && u.Departments.Name.Contains(term)));
+            }
+
+            // Counted before paging, so the client knows how many pages there are.
+            var totalCount = await query.CountAsync();
+
+            var users = await query
+                // A stable order matters more than the particular one: without it
+                // SQLite may hand back the same row on two different pages.
+                .OrderBy(u => u.FirstName).ThenBy(u => u.LastName).ThenBy(u => u.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Include(u => u.Departments)
                 .Include(u => u.Manager)
                 .Include(u => u.UserRoles.Where(ur => ur.IsActive))
                 .ThenInclude(ur => ur.Role)
                 .ToListAsync();
 
-            var userViewModels = users.Select(user => new UserViewModel
+            return new PagedResult<UserViewModel>
             {
-                Id = user.Id,
-                FirstName = user.FirstName,
-                LastName = user.LastName,
-                StartWorkDate = user.StartWorkDate,
-                EmailAddress = user.EmailAddress,
-                DepartmentName = user.Departments?.Name ?? "-",
-                ManagerName = user.Manager != null ? $"{user.Manager.FirstName} {user.Manager.LastName}" : "Menajeri yok",
-                IsActive = user.IsActive,
-                Role = user.UserRoles.Where(ur => ur.IsActive).Select(ur => ur.Role.Name).ToList()
-            }).ToList();
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Items = users.Select(user => new UserViewModel
+                {
+                    Id = user.Id,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    StartWorkDate = user.StartWorkDate,
+                    EmailAddress = user.EmailAddress,
+                    DepartmentName = user.Departments?.Name ?? "-",
+                    ManagerName = user.Manager != null ? $"{user.Manager.FirstName} {user.Manager.LastName}" : "Menajeri yok",
+                    IsActive = user.IsActive,
+                    Role = user.UserRoles.Where(ur => ur.IsActive).Select(ur => ur.Role.Name).ToList()
+                }).ToList()
+            };
+        }
 
-            return userViewModels;
+        public async Task<UserStatsViewModel> GetStatsAsync()
+        {
+            // Four counts on the server beat shipping every user to the browser
+            // so it can call .length on them.
+            return new UserStatsViewModel
+            {
+                TotalUsers = await _context.Users.CountAsync(),
+                ActiveUsers = await _context.Users.CountAsync(u => u.IsActive),
+                AdminCount = await _context.UserRoles
+                    .CountAsync(ur => ur.IsActive && ur.Role.Name == AppRoles.Admin),
+                ManagerCount = await _context.UserRoles
+                    .CountAsync(ur => ur.IsActive && ur.Role.Name == AppRoles.Manager)
+            };
         }
 
         public async Task<List<ManagerViewModel>> GetSubordinatesAsync(int managerId)

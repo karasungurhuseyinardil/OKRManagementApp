@@ -4,7 +4,7 @@
  * Admin-only page for managing users, roles and departments
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { userService, roleService, departmentService, periodService } from '../../services';
 import { usePeriod } from '../../context/usePeriod';
@@ -29,7 +29,10 @@ import {
     PlusCircle,
     Pencil,
     CalendarRange,
-    CalendarCheck
+    CalendarCheck,
+    Search,
+    ChevronLeft,
+    ChevronRight
 } from 'lucide-react';
 import './AdminPanel.css';
 
@@ -75,6 +78,10 @@ const AdminPanel = () => {
     const [roles, setRoles] = useState(MOCK_ROLES);
     const [departments, setDepartments] = useState([]);
     const [periods, setPeriods] = useState([]);
+    // The user list is paged server-side; these mirror what the API returned.
+    const [userSearch, setUserSearch] = useState('');
+    const [userPage, setUserPage] = useState(1);
+    const [userPaging, setUserPaging] = useState({ totalCount: 0, totalPages: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
@@ -130,7 +137,28 @@ const AdminPanel = () => {
         fetchRoles();
         fetchDepartments();
         fetchPeriods();
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // The mount effect above already loaded page one; this one is for the
+    // searches and page changes that follow, debounced so typing does not fire a
+    // request per keystroke.
+    const isFirstUserFetch = useRef(true);
+
+    useEffect(() => {
+        if (isFirstUserFetch.current) {
+            isFirstUserFetch.current = false;
+            return undefined;
+        }
+
+        const timer = setTimeout(() => fetchUsers(), 300);
+        return () => clearTimeout(timer);
+    }, [userSearch, userPage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // A new search starts from the first page rather than from wherever the
+    // previous one left off.
+    useEffect(() => {
+        setUserPage(1);
+    }, [userSearch]);
 
     // Set default newUser values when roles/departments load
     useEffect(() => {
@@ -173,8 +201,9 @@ const AdminPanel = () => {
                 }));
                 setUsers(mockUsers);
             } else {
-                const result = await userService.getAll();
-                setUsers(result.data || result.Data || []);
+                const result = await userService.getPage({ search: userSearch, page: userPage });
+                setUsers(result.items);
+                setUserPaging({ totalCount: result.totalCount, totalPages: result.totalPages });
             }
         } catch (err) {
             console.error('Error fetching users:', err);
@@ -723,7 +752,7 @@ const AdminPanel = () => {
                         onClick={() => setActiveTab('users')}
                     >
                         <Users size={18} />
-                        Users ({users.length})
+                        Users ({userPaging.totalCount})
                     </button>
                 )}
                 {canManageRoles && (
@@ -760,13 +789,25 @@ const AdminPanel = () => {
                 <div className="admin-section">
                     <div className="section-header">
                         <h3>User Management</h3>
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => setIsAddUserModalOpen(true)}
-                        >
-                            <UserPlus size={18} />
-                            Add User
-                        </button>
+                        <div className="section-header-actions">
+                            <label className="search-box">
+                                <Search size={16} />
+                                <input
+                                    type="search"
+                                    className="search-input"
+                                    placeholder="Search name, e-mail or department"
+                                    value={userSearch}
+                                    onChange={(e) => setUserSearch(e.target.value)}
+                                />
+                            </label>
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => setIsAddUserModalOpen(true)}
+                            >
+                                <UserPlus size={18} />
+                                Add User
+                            </button>
+                        </div>
                     </div>
 
                     <div className="users-table-container">
@@ -843,6 +884,30 @@ const AdminPanel = () => {
                             </tbody>
                         </table>
                     </div>
+
+                    {userPaging.totalPages > 1 && (
+                        <div className="pager">
+                            <button
+                                className="btn btn-sm btn-ghost"
+                                onClick={() => setUserPage((page) => Math.max(page - 1, 1))}
+                                disabled={userPage <= 1}
+                            >
+                                <ChevronLeft size={16} />
+                                Previous
+                            </button>
+                            <span className="pager-status">
+                                Page {userPage} of {userPaging.totalPages} &middot; {userPaging.totalCount} users
+                            </span>
+                            <button
+                                className="btn btn-sm btn-ghost"
+                                onClick={() => setUserPage((page) => Math.min(page + 1, userPaging.totalPages))}
+                                disabled={userPage >= userPaging.totalPages}
+                            >
+                                Next
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
 

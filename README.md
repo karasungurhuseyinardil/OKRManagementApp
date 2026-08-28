@@ -163,6 +163,29 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 ---
 
+## Listeleme ve arama
+
+Kullanıcı listesi organizasyonla birlikte büyür, bu yüzden sayfalı döner:
+
+```
+GET /api/User/all?search=&page=1&pageSize=25
+```
+
+- Yanıt `PagedResult<T>`: `items`, `page`, `pageSize`, `totalCount`, `totalPages`,
+  `hasNext`, `hasPrevious`.
+- `pageSize` sunucuda 1-100 arasına, `page` en az 1'e sıkıştırılır; istemci ne
+  gönderirse göndersin tüm tabloyu tek istekte alamaz.
+- Arama ad, soyad, e-posta ve departman adında geçer. SQLite `LIKE` kullanılır;
+  büyük/küçük harf duyarsızlığı ASCII ile sınırlıdır (`İ`/`ı` eşleşmez).
+- Sıralama ada, sonra soyada, sonra id'ye göredir. Deterministik sıra olmadan
+  SQLite aynı satırı iki farklı sayfada verebilir.
+
+Panodaki kullanıcı sayıları `GET /api/User/stats` ile gelir - toplam, aktif,
+Admin ve Manager sayısı veritabanında sayılır. Önceki hâlinde arayüz tüm
+kullanıcıları indirip `.length` alıyordu.
+
+---
+
 ## Bildirimler
 
 Bildirim tek bir kişiye yazılır; yayın (broadcast) yoktur. Uçların hiçbiri

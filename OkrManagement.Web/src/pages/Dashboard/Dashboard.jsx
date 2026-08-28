@@ -29,7 +29,7 @@ const Dashboard = () => {
     const { selectedPeriodId } = usePeriod();
     const [companyOkrs, setCompanyOkrs] = useState([]);
     const [userOkrs, setUserOkrs] = useState([]);
-    const [allUsers, setAllUsers] = useState([]);
+    const [userStats, setUserStats] = useState({ totalUsers: 0, activeUsers: 0, adminCount: 0, managerCount: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [lastUpdated, setLastUpdated] = useState(null);
@@ -43,16 +43,14 @@ const Dashboard = () => {
 
         try {
             // Fetch all data in parallel
-            const [companyData, usersData] = await Promise.all([
+            const [companyData, stats] = await Promise.all([
                 companyObjectiveService.getAll(selectedPeriodId),
-                userService.getAll()
+                userService.getStats()
             ]);
 
             setCompanyOkrs(Array.isArray(companyData) ? companyData : []);
 
-            // Handle users data
-            const users = usersData?.data || usersData?.Data || usersData || [];
-            setAllUsers(Array.isArray(users) ? users : []);
+            setUserStats(stats);
 
             // Fetch user objectives if logged in
             const userId = getUserId();
@@ -89,20 +87,8 @@ const Dashboard = () => {
     const calculateStats = () => {
         const totalCompanyOkrs = companyOkrs.length;
         const totalUserOkrs = userOkrs.length;
-        const totalUsers = allUsers.length;
-
-        // Calculate user stats by role
-        const adminCount = allUsers.filter(u => {
-            const roles = Array.isArray(u.role) ? u.role : [u.role];
-            return roles.some(r => r?.toLowerCase() === 'admin');
-        }).length;
-
-        const managerCount = allUsers.filter(u => {
-            const roles = Array.isArray(u.role) ? u.role : [u.role];
-            return roles.some(r => r?.toLowerCase() === 'manager');
-        }).length;
-
-        const activeUsers = allUsers.filter(u => u.isActive !== false).length;
+        // Counted by the API; the client never sees the full user list.
+        const { totalUsers, adminCount, managerCount, activeUsers } = userStats;
 
         // Calculate average progress
         const companyProgress = companyOkrs.reduce((acc, okr) => acc + (okr.progress || 0), 0);

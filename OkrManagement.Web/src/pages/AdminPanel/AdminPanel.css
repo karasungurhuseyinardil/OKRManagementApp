@@ -705,3 +705,48 @@ select.form-input option {
     accent-color: var(--primary);
     cursor: pointer;
 }
+
+/* Search and paging */
+.section-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.search-box {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+    color: var(--text-muted);
+}
+
+.search-input {
+    width: 240px;
+    max-width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+
+.search-input:focus {
+    outline: none;
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-1) 0;
+}
+
+.pager-status {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}

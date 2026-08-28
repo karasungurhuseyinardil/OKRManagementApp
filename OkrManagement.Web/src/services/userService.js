@@ -14,25 +14,52 @@ import {
 
 export const userService = {
   /**
-   * Get all users
+   * One page of users, optionally filtered by a search term.
+   *
+   * @returns {Promise<{items: Array, page: number, pageSize: number, totalCount: number, totalPages: number}>}
    */
-  async getAll() {
+  async getPage({ search = '', page = 1, pageSize = 25 } = {}) {
     if (MOCK_MODE) {
-      return { 
-        message: 'Kullanıcılar başarıyla getirildi.',
-        data: DEMO_USERS.map(u => ({
-          id: u.id,
-          firstName: u.firstName,
-          lastName: u.lastName,
-          emailAddress: u.email,
-          departmentName: u.departmentName,
-          isActive: true,
-          role: u.roles
-        }))
+      const items = DEMO_USERS.map(u => ({
+        id: u.id,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        emailAddress: u.email,
+        departmentName: u.departmentName,
+        isActive: true,
+        role: u.roles
+      }));
+      return { items, page: 1, pageSize, totalCount: items.length, totalPages: 1 };
+    }
+
+    const response = await axiosInstance.get('/User/all', {
+      params: { search: search || undefined, page, pageSize }
+    });
+
+    const payload = response.data?.data ?? response.data;
+    return {
+      items: Array.isArray(payload?.items) ? payload.items : [],
+      page: payload?.page ?? 1,
+      pageSize: payload?.pageSize ?? pageSize,
+      totalCount: payload?.totalCount ?? 0,
+      totalPages: payload?.totalPages ?? 0
+    };
+  },
+
+  /**
+   * Headline counts, computed by the API rather than by downloading every user.
+   */
+  async getStats() {
+    if (MOCK_MODE) {
+      return {
+        totalUsers: DEMO_USERS.length,
+        activeUsers: DEMO_USERS.length,
+        adminCount: DEMO_USERS.filter(u => u.roles.includes('Admin')).length,
+        managerCount: DEMO_USERS.filter(u => u.roles.includes('Manager')).length
       };
     }
-    const response = await axiosInstance.get('/User/all');
-    return response.data;
+    const response = await axiosInstance.get('/User/stats');
+    return response.data ?? { totalUsers: 0, activeUsers: 0, adminCount: 0, managerCount: 0 };
   },
 
   /**

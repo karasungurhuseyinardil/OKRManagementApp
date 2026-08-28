@@ -362,18 +362,33 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        public async Task<IDataResult<List<UserViewModel>>> GetAllDetailUsersAsync()
+        public async Task<IDataResult<PagedResult<UserViewModel>>> GetUsersPageAsync(string? search, int? page, int? pageSize)
         {
             try
             {
-                var users = await _userDal.GetAllUsersWithDetailsAsync();
-                var usersViewModel = _mapper.Map<List<UserViewModel>>(users);
-                return new SuccessDataResult<List<UserViewModel>>(usersViewModel, Messages.UsersListed);
+                var (normalizedPage, normalizedPageSize) = PagedResult<UserViewModel>.Normalize(page, pageSize);
+
+                var users = await _userDal.GetUsersPageAsync(search, normalizedPage, normalizedPageSize);
+
+                return new SuccessDataResult<PagedResult<UserViewModel>>(users, Messages.UsersListed);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "UserManager.GetAllDetailUsersAsync failed.");
-                return new ErrorDataResult<List<UserViewModel>>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
+                _logger.LogError(ex, "UserManager.GetUsersPageAsync failed.");
+                return new ErrorDataResult<PagedResult<UserViewModel>>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IDataResult<UserStatsViewModel>> GetStatsAsync()
+        {
+            try
+            {
+                return new SuccessDataResult<UserStatsViewModel>(await _userDal.GetStatsAsync(), Messages.UsersListed);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.GetStatsAsync failed.");
+                return new ErrorDataResult<UserStatsViewModel>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 

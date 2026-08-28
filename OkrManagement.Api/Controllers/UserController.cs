@@ -17,13 +17,30 @@ namespace OkrManagement.Api.Controllers
             _userService = userService;
         }
 
-        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserViewModel))]
+        /// <summary>
+        /// One page of users, newest search first. Paged deliberately: the previous
+        /// version returned every user in the organization on every call.
+        /// </summary>
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PagedResult<UserViewModel>))]
         [HttpGet("all")]
-        public async Task<IActionResult> GetAllUsers()
+        public async Task<IActionResult> GetAllUsers(
+            [FromQuery] string? search,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize)
         {
-            var result = await _userService.GetAllDetailUsersAsync();
+            var result = await _userService.GetUsersPageAsync(search, page, pageSize);
 
             return HandleResult(result);
+        }
+
+        /// <summary>Counts for the dashboard, so the client does not download every user to count them.</summary>
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserStatsViewModel))]
+        [HttpGet("stats")]
+        public async Task<IActionResult> GetStats()
+        {
+            var result = await _userService.GetStatsAsync();
+
+            return HandleData(result);
         }
 
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserDetailViewModel))]
