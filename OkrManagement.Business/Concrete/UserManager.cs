@@ -25,6 +25,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IOkrObjectiveTransactionDal _okrObjectiveTransactionDal;
         private readonly IKeyResultTransactionDal _keyResultTransactionDal;
         private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<UserManager> _logger;
 
         public UserManager(
@@ -38,6 +39,7 @@ namespace OkrManagement.Business.Concrete
             IOkrObjectiveTransactionDal okrObjectiveTransactionDal,
             IKeyResultTransactionDal keyResultTransactionDal,
             IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal,
+            IAuditLogService auditLog,
             ILogger<UserManager> logger)
         {
             _userDal = userDal;
@@ -50,6 +52,7 @@ namespace OkrManagement.Business.Concrete
             _okrObjectiveTransactionDal = okrObjectiveTransactionDal;
             _keyResultTransactionDal = keyResultTransactionDal;
             _keyResultOkrObjectiveDal = keyResultOkrObjectiveDal;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -91,6 +94,9 @@ namespace OkrManagement.Business.Concrete
                 await _roleDal.AddAsync(userRole);
 
                 await _unitOfWork.CommitTransactionAsync();
+                await _auditLog.RecordAsync(AuditAction.UserCreated, nameof(User), user.Id,
+                    $"Kullanıcı oluşturuldu: {user.FirstName} {user.LastName} ({user.EmailAddress})");
+
                 return new SuccessResult(Messages.UserAdded);
             }
             catch (Exception ex)
@@ -138,26 +144,62 @@ namespace OkrManagement.Business.Concrete
                 // ManagerID can be explicitly set to null
                 user.ManagerID = userViewModel.ManagerID;
 
-                user.IsActive = userViewModel.IsActive;
+                var wasActive = user.IsActive;
+
+                if (userViewModel.IsActive.HasValue)
+                {
+                    user.IsActive = userViewModel.IsActive.Value;
+
+                    // Deactivating someone has to invalidate their live tokens, the
+                    // same way a password change does.
+                    if (wasActive != user.IsActive)
+                    {
+                        user.SecurityStamp = Guid.NewGuid().ToString("N");
+                    }
+                }
+
                 user.UpdatedDate = DateTime.UtcNow;
                 await _userDal.UpdateAsync(user);
 
-                // Update roles: Replace existing roles with the new one
-                var existingRoles = await _roleDal.GetAllAsync(ur => ur.UserId == id);
-                foreach (var role in existingRoles)
+                // Roles are replaced only when the caller named one. Without this
+                // guard, an update that omits RoleId assigned role 0.
+                if (userViewModel.RoleId.HasValue)
                 {
-                    await _roleDal.HardDeleteAsync(role);
+                    var existingRoles = await _roleDal.GetAllAsync(ur => ur.UserId == id);
+                    foreach (var role in existingRoles)
+                    {
+                        await _roleDal.HardDeleteAsync(role);
+                    }
+
+                    var newUserRole = new UserRole
+                    {
+                        UserId = id,
+                        RoleId = userViewModel.RoleId.Value,
+                        IsActive = user.IsActive
+                    };
+                    await _roleDal.AddAsync(newUserRole);
                 }
 
-                var newUserRole = new UserRole
-                {
-                    UserId = id,
-                    RoleId = userViewModel.RoleId,
-                    IsActive = userViewModel.IsActive
-                };
-                await _roleDal.AddAsync(newUserRole);
-
                 await _unitOfWork.CommitTransactionAsync();
+
+                // An account being switched off is the thing someone will come
+                // looking for later, so it is recorded as that rather than as a
+                // generic update.
+                if (wasActive != user.IsActive)
+                {
+                    var stateLabel = user.IsActive ? "aktifleştirildi" : "pasife alındı";
+
+                    await _auditLog.RecordAsync(
+                        user.IsActive ? AuditAction.UserReactivated : AuditAction.UserDeactivated,
+                        nameof(User), id,
+                        $"Kullanıcı {stateLabel}: {user.EmailAddress}");
+                }
+                else
+                {
+                    await _auditLog.RecordAsync(AuditAction.UserUpdated, nameof(User), id,
+                        $"Kullanıcı güncellendi: {user.FirstName} {user.LastName} ({user.EmailAddress})");
+                }
+
                 return new SuccessResult(Messages.UserUpdated);
             }
             catch (Exception ex)
@@ -243,6 +285,9 @@ namespace OkrManagement.Business.Concrete
                 await _userDal.HardDeleteAsync(user);
 
                 await _unitOfWork.CommitTransactionAsync();
+                await _auditLog.RecordAsync(AuditAction.UserDeleted, nameof(User), id,
+                    $"Kullanıcı silindi: {user.FirstName} {user.LastName} ({user.EmailAddress})");
+
                 return new SuccessResult("Kullanıcı başarıyla silindi.");
             }
             catch (Exception ex)
@@ -283,6 +328,9 @@ namespace OkrManagement.Business.Concrete
                 user.SecurityStamp = Guid.NewGuid().ToString("N");
                 await _userDal.UpdateAsync(user);
 
+                await _auditLog.RecordAsync(AuditAction.RoleAssigned, nameof(UserRole), userId,
+                    $"{user.EmailAddress} kullanıcısına {roleId} numaralı rol atandı.");
+
                 return new SuccessResult("Rol başarıyla atandı.");
             }
             catch (Exception ex)
@@ -312,53 +360,15 @@ namespace OkrManagement.Business.Concrete
                     await _userDal.UpdateAsync(user);
                 }
 
+                await _auditLog.RecordAsync(AuditAction.RoleRemoved, nameof(UserRole), userId,
+                    $"{userId} numaralı kullanıcıdan {roleId} numaralı rol kaldırıldı.");
+
                 return new SuccessResult("Rol başarıyla kaldırıldı.");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "UserManager.RemoveRoleAsync failed.");
                 return new ErrorResult("Rol kaldırılırken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
-            }
-        }
-
-        public async Task<IResult> DeactivateUserAsync(int id, UpdateUserViewModel userActiveViewModel)
-        {
-            try
-            {
-                await _unitOfWork.BeginTransactionAsync();
-
-                var user = await _userDal.GetAsync(u => u.Id == id);
-                if (user == null)
-                {
-                    return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
-                }
-
-                user.IsActive = userActiveViewModel.IsActive;
-                // Deactivating a user must not leave their issued tokens working.
-                user.SecurityStamp = Guid.NewGuid().ToString("N");
-                await _userDal.UpdateAsync(user);
-
-                var userRole = await _roleDal.GetAsync(ur => ur.UserId == id);
-                if (userRole != null)
-                {
-                    userRole.RoleId = userActiveViewModel.RoleId;
-                    userRole.IsActive = user.IsActive;
-                    await _roleDal.UpdateAsync(userRole);
-                }
-                else
-                {
-                    return new ErrorResult(Messages.UserRoleNotFound, (int)HttpStatusCode.NotFound);
-                }
-
-                await _unitOfWork.CommitTransactionAsync();
-
-                return new SuccessResult(Messages.UserDeactivated);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "UserManager.DeactivateUserAsync failed.");
-                await _unitOfWork.RollbackTransactionAsync();
-                return new ErrorResult(Messages.UserDeactivationFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 

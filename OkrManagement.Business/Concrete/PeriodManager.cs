@@ -1,8 +1,9 @@
-using AutoMapper;
+﻿using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -14,12 +15,15 @@ namespace OkrManagement.Business.Concrete
     {
         private readonly IPeriodDal _periodDal;
         private readonly IMapper _mapper;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<PeriodManager> _logger;
 
-        public PeriodManager(IPeriodDal periodDal, IMapper mapper, ILogger<PeriodManager> logger)
+        public PeriodManager(IPeriodDal periodDal, IMapper mapper, IAuditLogService auditLog,
+            ILogger<PeriodManager> logger)
         {
             _periodDal = periodDal;
             _mapper = mapper;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -153,6 +157,9 @@ namespace OkrManagement.Business.Concrete
                 await _periodDal.UpdateAsync(period);
                 await _periodDal.ClearCurrentExceptAsync(period.Id);
 
+                await _auditLog.RecordAsync(AuditAction.PeriodCurrentChanged, nameof(Period), id,
+                    $"Aktif dönem değiştirildi: {period.Name}");
+
                 return new SuccessResult(Messages.PeriodCurrentChanged);
             }
             catch (Exception ex)
@@ -180,6 +187,9 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _periodDal.DeleteAsync(period);
+
+                await _auditLog.RecordAsync(AuditAction.PeriodDeleted, nameof(Period), id,
+                    $"Dönem silindi: {period.Name}");
 
                 return new SuccessResult(Messages.PeriodDeleted);
             }

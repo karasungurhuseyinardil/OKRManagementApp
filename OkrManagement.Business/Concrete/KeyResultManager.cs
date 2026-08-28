@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
@@ -19,15 +20,18 @@ namespace OkrManagement.Business.Concrete
         private readonly IMapper _mapper;
         private readonly ICurrentUserService _currentUser;
         private readonly IProgressRollupService _progressRollup;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<KeyResultManager> _logger;
 
         public KeyResultManager(IKeyResultDal keyResultDal, IMapper mapper, ICurrentUserService currentUser,
-            IProgressRollupService progressRollup, ILogger<KeyResultManager> logger)
+            IProgressRollupService progressRollup, IAuditLogService auditLog,
+            ILogger<KeyResultManager> logger)
         {
             _keyResultDal = keyResultDal;
             _mapper = mapper;
             _currentUser = currentUser;
             _progressRollup = progressRollup;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -89,6 +93,9 @@ namespace OkrManagement.Business.Concrete
                 await _keyResultDal.DeleteAsync(existingKeyResult);
 
                 await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
+
+                await _auditLog.RecordAsync(AuditAction.KeyResultDeleted, nameof(KeyResult), id,
+                    $"Key result silindi: {existingKeyResult.Title}");
 
                 return new SuccessResult(Messages.KeyResultSuccessDeleted);
             }

@@ -12,6 +12,7 @@ export { keyResultTransactionService } from './keyResultTransactionService';
 export { suggestionService } from './suggestionService';
 export { periodService } from './periodService';
 export { notificationService } from './notificationService';
+export { auditLogService } from './auditLogService';
 export { userService } from './userService';
 export { default as roleService } from './roleService';
 export { default as departmentService } from './departmentService';

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.User;
 
 namespace OkrManagement.Business.Validators.User
@@ -7,12 +7,16 @@ namespace OkrManagement.Business.Validators.User
     {
         public UpdateUserViewModelValidator()
         {
-            RuleFor(x => x.IsActive)
-                .NotNull().WithMessage("Aktiflik durumu belirtilmelidir.");
-
+            // A partial update: the rules say what a value must look like when it
+            // is sent, not that it has to be sent. Requiring RoleId here forced
+            // every caller to restate the user's role to change anything else.
             RuleFor(x => x.RoleId)
-                .NotEmpty().WithMessage("RoleId zorunludur.")
-                .GreaterThan(0).WithMessage("RoleId 0'dan büyük olmalıdır.");
+                .GreaterThan(0).WithMessage("RoleId 0'dan büyük olmalıdır.")
+                .When(x => x.RoleId.HasValue);
+
+            RuleFor(x => x.EmailAddress)
+                .EmailAddress().WithMessage("Geçersiz e-posta adresi.")
+                .When(x => !string.IsNullOrWhiteSpace(x.EmailAddress));
         }
     }
 }

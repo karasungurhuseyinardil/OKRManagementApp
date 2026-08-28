@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities.Results;
@@ -28,6 +29,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IUserDal _userDal;
         private readonly IRoleDal _roleDal;
         private readonly ICurrentUserService _currentUser;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<SimpleAuthenticationManager> _logger;
 
         public SimpleAuthenticationManager(
@@ -37,6 +39,7 @@ namespace OkrManagement.Business.Concrete
             IUserDal userDal,
             IRoleDal roleDal,
             ICurrentUserService currentUser,
+            IAuditLogService auditLog,
             ILogger<SimpleAuthenticationManager> logger)
         {
             _userService = userService;
@@ -45,6 +48,7 @@ namespace OkrManagement.Business.Concrete
             _userDal = userDal;
             _roleDal = roleDal;
             _currentUser = currentUser;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -142,6 +146,9 @@ namespace OkrManagement.Business.Concrete
                 user.SecurityStamp = Guid.NewGuid().ToString("N");
 
                 await _userDal.UpdateAsync(user);
+
+                await _auditLog.RecordAsync(AuditAction.PasswordChanged, nameof(User), user.Id,
+                    $"Şifre değiştirildi: {user.EmailAddress}");
 
                 return new SuccessResult(Messages.PasswordChanged);
             }

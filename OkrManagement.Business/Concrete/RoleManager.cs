@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -15,14 +16,16 @@ namespace OkrManagement.Business.Concrete
         private readonly IRoleDal _roleDal;
         private readonly IUserRoleDal _userRoleDal;
         private readonly IMapper _mapper;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<RoleManager> _logger;
 
         public RoleManager(IRoleDal roleDal, IMapper mapper, IUserRoleDal userRoleDal,
-            ILogger<RoleManager> logger)
+            IAuditLogService auditLog, ILogger<RoleManager> logger)
         {
             _roleDal = roleDal;
             _mapper = mapper;
             _userRoleDal = userRoleDal;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -82,6 +85,9 @@ namespace OkrManagement.Business.Concrete
                 };
 
                 await _roleDal.AddAsync(role);
+                await _auditLog.RecordAsync(AuditAction.RoleCreated, nameof(Role), role.Id,
+                    $"Rol oluşturuldu: {role.Name}");
+
                 return new SuccessResult("Role created successfully.");
             }
             catch (Exception ex)
@@ -129,6 +135,9 @@ namespace OkrManagement.Business.Concrete
                 role.UpdatedDate = DateTime.UtcNow;
 
                 await _roleDal.UpdateAsync(role);
+                await _auditLog.RecordAsync(AuditAction.RoleUpdated, nameof(Role), id,
+                    $"Rol güncellendi: {role.Name}");
+
                 return new SuccessResult("Role updated successfully.");
             }
             catch (Exception ex)

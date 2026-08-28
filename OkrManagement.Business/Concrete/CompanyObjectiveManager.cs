@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -17,18 +18,20 @@ namespace OkrManagement.Business.Concrete
         private readonly IMapper _mapper;
         private readonly IPeriodService _periodService;
         private readonly IProgressRollupService _progressRollup;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<CompanyObjectiveManager> _logger;
 
         public CompanyObjectiveManager(ICompanyObjectiveDal companyObjectiveDal,
             ICompanyObjectiveOkrObjectiveDal linkDal, IMapper mapper,
             IPeriodService periodService, IProgressRollupService progressRollup,
-            ILogger<CompanyObjectiveManager> logger)
+            IAuditLogService auditLog, ILogger<CompanyObjectiveManager> logger)
         {
             _companyObjectiveDal = companyObjectiveDal;
             _linkDal = linkDal;
             _mapper = mapper;
             _periodService = periodService;
             _progressRollup = progressRollup;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -64,6 +67,10 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _companyObjectiveDal.DeleteAsync(existingObjective);
+
+                await _auditLog.RecordAsync(AuditAction.CompanyObjectiveDeleted, nameof(CompanyObjective), id,
+                    $"Şirket hedefi silindi: {existingObjective.Title}");
+
                 return new SuccessResult(Messages.CompanyObjectiveSuccessDeleted);
             }
             catch (Exception ex)

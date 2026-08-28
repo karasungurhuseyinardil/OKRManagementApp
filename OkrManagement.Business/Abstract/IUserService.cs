@@ -16,8 +16,6 @@ namespace OkrManagement.Business.Abstract
 
         Task<IDataResult<UserDetailViewModel>> GetUserDetailByIdAsync(int id);
 
-        Task<IResult> DeactivateUserAsync(int id, UpdateUserViewModel userActiveViewModel);
-
         Task<IResult> CreateUserAsync(CreateUserViewModel userViewModel);
 
         Task<IResult> UpdateUserAsync(int id, UpdateUserViewModel userViewModel);

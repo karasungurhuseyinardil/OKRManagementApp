@@ -6,7 +6,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/useAuth';
-import { userService, roleService, departmentService, periodService } from '../../services';
+import {
+    userService,
+    roleService,
+    departmentService,
+    periodService,
+    auditLogService
+} from '../../services';
 import { usePeriod } from '../../context/usePeriod';
 import { MOCK_MODE, DEMO_USERS } from '../../config/api';
 import {
@@ -32,9 +38,30 @@ import {
     CalendarCheck,
     Search,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    ScrollText
 } from 'lucide-react';
 import './AdminPanel.css';
+
+// Mirrors AuditAction in OkrManagement.Common; the API filters by name.
+const AUDIT_ACTIONS = [
+    'UserCreated',
+    'UserUpdated',
+    'UserDeactivated',
+    'UserReactivated',
+    'UserDeleted',
+    'RoleAssigned',
+    'RoleRemoved',
+    'RoleCreated',
+    'RoleUpdated',
+    'RoleDeleted',
+    'ObjectiveDeleted',
+    'CompanyObjectiveDeleted',
+    'KeyResultDeleted',
+    'PeriodCurrentChanged',
+    'PeriodDeleted',
+    'PasswordChanged'
+];
 
 // Mock role data
 const MOCK_ROLES = [
@@ -51,6 +78,7 @@ const PERMISSION_MODULES = [
     { id: 'CompanyOKRs', label: 'Company OKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'TeamOKRs', label: 'Team OKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'Periods', label: 'Periods', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'AuditLogs', label: 'Audit Log', actions: ['View'] },
     { id: 'OrganizationTree', label: 'Organization Tree', actions: ['View'] }
 ];
 
@@ -72,7 +100,9 @@ const AdminPanel = () => {
     const canManageRoles = hasPermission('ManageRoles') || hasPermission('Roles.View');
     const canManageDepartments = hasPermission('ManageDepartments') || hasPermission('Departments.View');
     const canManagePeriods = hasPermission('ManagePeriods') || hasPermission('Periods.View');
-    const hasAccess = isAdmin || canManageUsers || canManageRoles || canManageDepartments || canManagePeriods;
+    const canViewAuditLogs = hasPermission('ViewAuditLogs') || hasPermission('AuditLogs.View');
+    const hasAccess = isAdmin || canManageUsers || canManageRoles || canManageDepartments
+        || canManagePeriods || canViewAuditLogs;
 
     const [users, setUsers] = useState([]);
     const [roles, setRoles] = useState(MOCK_ROLES);
@@ -82,6 +112,13 @@ const AdminPanel = () => {
     const [userSearch, setUserSearch] = useState('');
     const [userPage, setUserPage] = useState(1);
     const [userPaging, setUserPaging] = useState({ totalCount: 0, totalPages: 0 });
+
+    // The audit log is paged server-side too, and filtered by action.
+    const [auditLogs, setAuditLogs] = useState([]);
+    const [auditSearch, setAuditSearch] = useState('');
+    const [auditAction, setAuditAction] = useState('');
+    const [auditPage, setAuditPage] = useState(1);
+    const [auditPaging, setAuditPaging] = useState({ totalCount: 0, totalPages: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
@@ -160,6 +197,17 @@ const AdminPanel = () => {
         setUserPage(1);
     }, [userSearch]);
 
+    useEffect(() => {
+        if (activeTab !== 'audit') return undefined;
+
+        const timer = setTimeout(() => fetchAuditLogs(), 300);
+        return () => clearTimeout(timer);
+    }, [activeTab, auditSearch, auditAction, auditPage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        setAuditPage(1);
+    }, [auditSearch, auditAction]);
+
     // Set default newUser values when roles/departments load
     useEffect(() => {
         setNewUser(prev => ({
@@ -210,6 +258,21 @@ const AdminPanel = () => {
             setError('Error loading users.');
         } finally {
             if (isInitial) setLoading(false);
+        }
+    };
+
+    const fetchAuditLogs = async () => {
+        try {
+            const result = await auditLogService.getPage({
+                action: auditAction,
+                search: auditSearch,
+                page: auditPage
+            });
+            setAuditLogs(result.items);
+            setAuditPaging({ totalCount: result.totalCount, totalPages: result.totalPages });
+        } catch (err) {
+            console.error('Error fetching audit logs:', err);
+            setError('Error loading the audit log.');
         }
     };
 
@@ -782,6 +845,15 @@ const AdminPanel = () => {
                         Periods ({periods.length})
                     </button>
                 )}
+                {canViewAuditLogs && (
+                    <button
+                        className={`tab-btn ${activeTab === 'audit' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('audit')}
+                    >
+                        <ScrollText size={18} />
+                        Audit Log
+                    </button>
+                )}
             </div>
 
             {/* Users Tab */}
@@ -1099,6 +1171,91 @@ const AdminPanel = () => {
                             </tbody>
                         </table>
                     </div>
+                </div>
+            )}
+
+            {/* Audit Log Tab */}
+            {activeTab === 'audit' && canViewAuditLogs && (
+                <div className="admin-section">
+                    <div className="section-header">
+                        <h3>Audit Log</h3>
+                        <div className="section-header-actions">
+                            <select
+                                className="form-input audit-action-filter"
+                                value={auditAction}
+                                onChange={(e) => setAuditAction(e.target.value)}
+                            >
+                                <option value="">All actions</option>
+                                {AUDIT_ACTIONS.map((action) => (
+                                    <option key={action} value={action}>{action}</option>
+                                ))}
+                            </select>
+                            <label className="search-box">
+                                <Search size={16} />
+                                <input
+                                    type="search"
+                                    className="search-input"
+                                    placeholder="Search actor or summary"
+                                    value={auditSearch}
+                                    onChange={(e) => setAuditSearch(e.target.value)}
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="table-container card">
+                        <table className="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>When</th>
+                                    <th>Who</th>
+                                    <th>Action</th>
+                                    <th>What happened</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {auditLogs.map((entry) => (
+                                    <tr key={entry.id}>
+                                        <td className="audit-when">
+                                            {new Date(entry.createdDate).toLocaleString()}
+                                        </td>
+                                        <td>{entry.actorEmail || 'System'}</td>
+                                        <td><span className="audit-action">{entry.actionName}</span></td>
+                                        <td>{entry.summary}</td>
+                                    </tr>
+                                ))}
+                                {auditLogs.length === 0 && (
+                                    <tr>
+                                        <td colSpan={4} className="audit-empty">Nothing recorded yet.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {auditPaging.totalPages > 1 && (
+                        <div className="pager">
+                            <button
+                                className="btn btn-sm btn-ghost"
+                                onClick={() => setAuditPage((page) => Math.max(page - 1, 1))}
+                                disabled={auditPage <= 1}
+                            >
+                                <ChevronLeft size={16} />
+                                Previous
+                            </button>
+                            <span className="pager-status">
+                                Page {auditPage} of {auditPaging.totalPages} &middot; {auditPaging.totalCount} entries
+                            </span>
+                            <button
+                                className="btn btn-sm btn-ghost"
+                                onClick={() => setAuditPage((page) => Math.min(page + 1, auditPaging.totalPages))}
+                                disabled={auditPage >= auditPaging.totalPages}
+                            >
+                                Next
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
 

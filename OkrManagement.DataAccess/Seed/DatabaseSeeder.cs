@@ -22,6 +22,7 @@ namespace OkrManagement.DataAccess.Seed
                         .. AppPermissions.AllFor(AppPermissions.Roles),
                         .. AppPermissions.AllFor(AppPermissions.Departments),
                         .. AppPermissions.AllFor(AppPermissions.Periods),
+                        AppPermissions.For(AppPermissions.AuditLogs, AppPermissions.View),
                         .. AppPermissions.AllFor(AppPermissions.CompanyOkrs),
                         .. AppPermissions.AllFor(AppPermissions.TeamOkrs),
                         AppPermissions.For(AppPermissions.OrganizationTree, AppPermissions.View)

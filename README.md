@@ -163,6 +163,27 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 ---
 
+## Denetim kaydı (audit log)
+
+"Bunu kim yaptı" sorusunun cevabı. Kayıtları API yazar, istemci yazamaz;
+`GET /api/AuditLog` tek uçtur ve `AuditLogs` iznine bağlıdır (seed'de yalnızca
+Admin'de). Sayfalıdır, `?action=` ile tek eyleme, `?search=` ile aktör veya özet
+metnine göre daralır.
+
+Kaydedilen eylemler: kullanıcı oluşturma/güncelleme/pasife alma/aktifleştirme/
+silme, rol atama/kaldırma, rol oluşturma/güncelleme, hedef - şirket hedefi -
+key result silme, aktif dönem değişimi, dönem silme, şifre değişimi.
+
+Her satır aktörün id'sini **ve** o anki e-postasını tutar. E-posta bir kopyadır:
+hesap sonradan silinse de kaydın kimi işaret ettiği kaybolmaz. Bu yüzden
+`AuditLog`'da `User`'a foreign key yoktur.
+
+Kayıt yazımı, tetikleyen işlemi geri almaz: hata loglanır ve akış devam eder.
+Başarısız bir işlem ise hiç kayıt üretmez - kayıt yalnızca iş bittikten sonra
+yazılır.
+
+---
+
 ## Listeleme ve arama
 
 Kullanıcı listesi organizasyonla birlikte büyür, bu yüzden sayfalı döner:

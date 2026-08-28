@@ -121,10 +121,10 @@ public class UserListingTests : ApiTestBase
 
         var before = await ReadAsync<JsonElement>(await admin.GetAsync("/api/User/stats"));
 
+        // Only the field being changed: the rest of the account is left alone.
         var deactivate = await admin.PutAsJsonAsync($"/api/User/{OtherRegularUserId}", new
         {
-            isActive = false,
-            roleId = 3
+            isActive = false
         });
         deactivate.EnsureSuccessStatusCode();
 
@@ -133,6 +133,37 @@ public class UserListingTests : ApiTestBase
         // Deactivation is a soft delete: the user still counts in the total.
         Assert.Equal(before.GetProperty("totalUsers").GetInt32(), after.GetProperty("totalUsers").GetInt32());
         Assert.Equal(before.GetProperty("activeUsers").GetInt32() - 1, after.GetProperty("activeUsers").GetInt32());
+    }
+
+    [Fact]
+    public async Task An_update_that_omits_a_field_does_not_decide_it()
+    {
+        using var admin = await CreateAdminClientAsync();
+
+        var before = await FindUserAsync(admin, RegularUserId);
+        Assert.True(before.GetProperty("isActive").GetBoolean());
+        var rolesBefore = before.GetProperty("role").GetArrayLength();
+
+        // Only the department: isActive and roleId are absent. They used to
+        // default to false and 0, which switched the account off and assigned it
+        // a role that does not exist.
+        (await admin.PutAsJsonAsync($"/api/User/{RegularUserId}", new
+        {
+            departmentID = 2
+        })).EnsureSuccessStatusCode();
+
+        var after = await FindUserAsync(admin, RegularUserId);
+
+        Assert.True(after.GetProperty("isActive").GetBoolean());
+        Assert.Equal(rolesBefore, after.GetProperty("role").GetArrayLength());
+    }
+
+    private async Task<JsonElement> FindUserAsync(HttpClient client, int userId)
+    {
+        var page = await ReadPageAsync(client, "/api/User/all?pageSize=100");
+
+        return page.GetProperty("items").EnumerateArray()
+            .First(u => u.GetProperty("id").GetInt32() == userId);
     }
 
     private async Task<JsonElement> ReadPageAsync(HttpClient client, string url)

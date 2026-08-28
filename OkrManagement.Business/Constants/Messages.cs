@@ -22,6 +22,9 @@
         public const string NotificationNotFound = "Bildirim bulunamadı.";
         public const string NotificationRead = "Bildirim okundu olarak işaretlendi.";
 
+        public const string AuditLogsListed = "Kayıtlar başarılı bir şekilde listelendi.";
+        public const string AuditLogsFailedListed = "Kayıtlar listelenirken bir hata oluştu.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";

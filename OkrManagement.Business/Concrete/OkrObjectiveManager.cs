@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Common.Enum;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
@@ -23,11 +24,12 @@ namespace OkrManagement.Business.Concrete
         private readonly ICurrentUserService _currentUser;
         private readonly IPeriodService _periodService;
         private readonly IProgressRollupService _progressRollup;
+        private readonly IAuditLogService _auditLog;
         private readonly ILogger<OkrObjectiveManager> _logger;
 
         public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
             IPeriodService periodService, IProgressRollupService progressRollup,
-            ILogger<OkrObjectiveManager> logger)
+            IAuditLogService auditLog, ILogger<OkrObjectiveManager> logger)
         {
             _objectiveDal = objectiveDal;
             _mapper = mapper;
@@ -38,6 +40,7 @@ namespace OkrManagement.Business.Concrete
             _currentUser = currentUser;
             _periodService = periodService;
             _progressRollup = progressRollup;
+            _auditLog = auditLog;
             _logger = logger;
         }
 
@@ -161,6 +164,10 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _objectiveDal.DeleteAsync(existingObjective);
+
+                await _auditLog.RecordAsync(AuditAction.ObjectiveDeleted, nameof(OkrObjective), id,
+                    $"Hedef silindi: {existingObjective.Title}");
+
                 return new SuccessResult(Messages.ObjectiveDeletedSuccess);
             }
             catch (Exception ex)

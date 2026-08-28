@@ -31,6 +31,7 @@ namespace OkrManagement.DataAccess.Extensions
             services.AddScoped<IKeyResultTransactionDal, EfKeyResultTransactionDal>();
             services.AddScoped<IPeriodDal, EfPeriodDal>();
             services.AddScoped<INotificationDal, EfNotificationDal>();
+            services.AddScoped<IAuditLogDal, EfAuditLogDal>();
         }
     }
 }
