@@ -7,7 +7,8 @@ namespace OkrManagement.Business.Abstract
     {
         Task<IResult> CreateCompanyObjectiveAsync(AddCompanyObjectiveViewModel companyObjectiveViewModel);
 
-        Task<IDataResult<List<CompanyObjectiveViewModel>>> GetAllCompanyObjectivesAsync();
+        /// <summary>Company objectives, optionally narrowed to one period.</summary>
+        Task<IDataResult<List<CompanyObjectiveViewModel>>> GetAllCompanyObjectivesAsync(int? periodId = null);
 
         Task<IResult> DeleteCompanyObjectiveAsync(int id);
 

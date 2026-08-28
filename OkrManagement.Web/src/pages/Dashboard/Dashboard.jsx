@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService, okrObjectiveService, userService } from '../../services';
 import StatsCard from '../../components/OKR/StatsCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
@@ -25,6 +26,7 @@ import './Dashboard.css';
 
 const Dashboard = () => {
     const { getUserName, getUserId, hasRole } = useAuth();
+    const { selectedPeriodId } = usePeriod();
     const [companyOkrs, setCompanyOkrs] = useState([]);
     const [userOkrs, setUserOkrs] = useState([]);
     const [allUsers, setAllUsers] = useState([]);
@@ -42,7 +44,7 @@ const Dashboard = () => {
         try {
             // Fetch all data in parallel
             const [companyData, usersData] = await Promise.all([
-                companyObjectiveService.getAll(),
+                companyObjectiveService.getAll(selectedPeriodId),
                 userService.getAll()
             ]);
 
@@ -56,7 +58,7 @@ const Dashboard = () => {
             const userId = getUserId();
             if (userId) {
                 try {
-                    const userData = await okrObjectiveService.getByUserId(userId);
+                    const userData = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
                     setUserOkrs(Array.isArray(userData) ? userData : []);
                 } catch {
                     // The user simply has no objectives yet.
@@ -71,7 +73,7 @@ const Dashboard = () => {
         } finally {
             setLoading(false);
         }
-    }, [getUserId]);
+    }, [getUserId, selectedPeriodId]);
 
     useEffect(() => {
         fetchDashboardData();

@@ -14,6 +14,13 @@ namespace OkrManagement.Entity.Concrete
         public int? StatusId { get; set; } = (int)OkrStatus.DevamEdiyor;
         public Status? Status { get; set; }
 
+        /// <summary>
+        /// The OKR cycle this objective belongs to. Null only for rows that
+        /// predate periods and were never assigned one.
+        /// </summary>
+        public int? PeriodId { get; set; }
+        public Period? Period { get; set; }
+
         public ICollection<CompanyObjectiveOkrObjective> CompanyObjectiveOkrObjectives { get; set; } = [];
     }
 }

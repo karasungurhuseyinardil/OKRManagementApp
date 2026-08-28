@@ -6,7 +6,8 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/useAuth';
-import { userService, roleService, departmentService } from '../../services';
+import { userService, roleService, departmentService, periodService } from '../../services';
+import { usePeriod } from '../../context/usePeriod';
 import { MOCK_MODE, DEMO_USERS } from '../../config/api';
 import {
     Users,
@@ -26,7 +27,9 @@ import {
     Building2,
     Eye,
     PlusCircle,
-    Pencil
+    Pencil,
+    CalendarRange,
+    CalendarCheck
 } from 'lucide-react';
 import './AdminPanel.css';
 
@@ -44,6 +47,7 @@ const PERMISSION_MODULES = [
     { id: 'Departments', label: 'Departments', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'CompanyOKRs', label: 'Company OKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'TeamOKRs', label: 'Team OKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'Periods', label: 'Periods', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'OrganizationTree', label: 'Organization Tree', actions: ['View'] }
 ];
 
@@ -56,27 +60,37 @@ const ACTION_ICONS = {
 
 const AdminPanel = () => {
     const { hasRole, hasPermission, getUserId } = useAuth();
+    // The header picker reads the same list, so it has to be told to reload.
+    const { refreshPeriods } = usePeriod();
 
     // Check permissions (support both old and new granular permissions)
     const isAdmin = hasRole('Admin');
     const canManageUsers = hasPermission('ManageUsers') || hasPermission('Users.View');
     const canManageRoles = hasPermission('ManageRoles') || hasPermission('Roles.View');
     const canManageDepartments = hasPermission('ManageDepartments') || hasPermission('Departments.View');
-    const hasAccess = isAdmin || canManageUsers || canManageRoles || canManageDepartments;
+    const canManagePeriods = hasPermission('ManagePeriods') || hasPermission('Periods.View');
+    const hasAccess = isAdmin || canManageUsers || canManageRoles || canManageDepartments || canManagePeriods;
 
     const [users, setUsers] = useState([]);
     const [roles, setRoles] = useState(MOCK_ROLES);
     const [departments, setDepartments] = useState([]);
+    const [periods, setPeriods] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
-    const [activeTab, setActiveTab] = useState(canManageUsers ? 'users' : canManageRoles ? 'roles' : 'departments');
+    const [activeTab, setActiveTab] = useState(canManageUsers ? 'users' : canManageRoles ? 'roles' : canManageDepartments ? 'departments' : 'periods');
 
     // Department modals
     const [isAddDeptModalOpen, setIsAddDeptModalOpen] = useState(false);
     const [isEditDeptModalOpen, setIsEditDeptModalOpen] = useState(false);
     const [newDepartment, setNewDepartment] = useState({ name: '' });
     const [editingDepartment, setEditingDepartment] = useState(null);
+
+    // Period management
+    const [isAddPeriodModalOpen, setIsAddPeriodModalOpen] = useState(false);
+    const [isEditPeriodModalOpen, setIsEditPeriodModalOpen] = useState(false);
+    const [newPeriod, setNewPeriod] = useState({ name: '', startDate: '', endDate: '', isCurrent: false });
+    const [editingPeriod, setEditingPeriod] = useState(null);
 
     // Add user modal
     const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
@@ -115,6 +129,7 @@ const AdminPanel = () => {
         fetchUsers(true);
         fetchRoles();
         fetchDepartments();
+        fetchPeriods();
     }, []);
 
     // Set default newUser values when roles/departments load
@@ -166,6 +181,89 @@ const AdminPanel = () => {
             setError('Error loading users.');
         } finally {
             if (isInitial) setLoading(false);
+        }
+    };
+
+    const fetchPeriods = async () => {
+        try {
+            setPeriods(await periodService.getAll());
+        } catch (err) {
+            console.error('Error fetching periods:', err);
+            setError('Error loading periods.');
+        }
+    };
+
+    const reloadPeriods = async () => {
+        await fetchPeriods();
+        await refreshPeriods();
+    };
+
+    const handleAddPeriod = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+
+        try {
+            await periodService.create(newPeriod);
+            setNewPeriod({ name: '', startDate: '', endDate: '', isCurrent: false });
+            setIsAddPeriodModalOpen(false);
+            setSuccessMessage('Period created.');
+            await reloadPeriods();
+        } catch (err) {
+            console.error('Error creating period:', err);
+            setError(err.response?.data?.message || 'Error creating period.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleEditPeriod = (period) => {
+        setEditingPeriod({
+            ...period,
+            startDate: period.startDate?.slice(0, 10) ?? '',
+            endDate: period.endDate?.slice(0, 10) ?? ''
+        });
+        setIsEditPeriodModalOpen(true);
+    };
+
+    const handleUpdatePeriod = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+
+        try {
+            await periodService.update(editingPeriod.id, editingPeriod);
+            setIsEditPeriodModalOpen(false);
+            setEditingPeriod(null);
+            setSuccessMessage('Period updated.');
+            await reloadPeriods();
+        } catch (err) {
+            console.error('Error updating period:', err);
+            setError(err.response?.data?.message || 'Error updating period.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleSetCurrentPeriod = async (id) => {
+        try {
+            await periodService.setCurrent(id);
+            setSuccessMessage('Current period changed.');
+            await reloadPeriods();
+        } catch (err) {
+            console.error('Error setting current period:', err);
+            setError(err.response?.data?.message || 'Error setting current period.');
+        }
+    };
+
+    const handleDeletePeriod = async (period) => {
+        if (!window.confirm(`Delete the period ${period.name}?`)) return;
+
+        try {
+            await periodService.delete(period.id);
+            setSuccessMessage('Period deleted.');
+            await reloadPeriods();
+        } catch (err) {
+            console.error('Error deleting period:', err);
+            setError(err.response?.data?.message || 'Error deleting period.');
         }
     };
 
@@ -646,6 +744,15 @@ const AdminPanel = () => {
                         Departments ({departments.length})
                     </button>
                 )}
+                {canManagePeriods && (
+                    <button
+                        className={`tab-btn ${activeTab === 'periods' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('periods')}
+                    >
+                        <CalendarRange size={18} />
+                        Periods ({periods.length})
+                    </button>
+                )}
             </div>
 
             {/* Users Tab */}
@@ -849,6 +956,222 @@ const AdminPanel = () => {
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            )}
+
+            {/* Periods Tab */}
+            {activeTab === 'periods' && canManagePeriods && (
+                <div className="admin-section">
+                    <div className="section-header">
+                        <h3>Period Management</h3>
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => setIsAddPeriodModalOpen(true)}
+                        >
+                            <Plus size={18} />
+                            Add Period
+                        </button>
+                    </div>
+
+                    <div className="table-container card">
+                        <table className="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Start</th>
+                                    <th>End</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {periods.map((period) => (
+                                    <tr key={period.id}>
+                                        <td><strong>{period.name}</strong></td>
+                                        <td>{period.startDate?.slice(0, 10)}</td>
+                                        <td>{period.endDate?.slice(0, 10)}</td>
+                                        <td>
+                                            {period.isCurrent ? (
+                                                <span className="status-badge active">Current</span>
+                                            ) : (
+                                                <span className="status-badge inactive">Closed</span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <div className="admin-user-actions">
+                                                {!period.isCurrent && (
+                                                    <button
+                                                        className="btn btn-sm btn-ghost"
+                                                        title="Make this the current period"
+                                                        onClick={() => handleSetCurrentPeriod(period.id)}
+                                                    >
+                                                        <CalendarCheck size={16} />
+                                                        <span>Set current</span>
+                                                    </button>
+                                                )}
+                                                <button
+                                                    className="btn btn-sm btn-ghost"
+                                                    title="Edit"
+                                                    onClick={() => handleEditPeriod(period)}
+                                                >
+                                                    <Edit2 size={16} />
+                                                    <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    className="btn btn-sm btn-ghost btn-danger"
+                                                    title="Delete"
+                                                    onClick={() => handleDeletePeriod(period)}
+                                                    disabled={period.isCurrent}
+                                                >
+                                                    <Trash2 size={16} />
+                                                    <span>Delete</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
+            {/* Add Period Modal */}
+            {isAddPeriodModalOpen && (
+                <div className="modal-overlay" onClick={() => setIsAddPeriodModalOpen(false)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Add Period</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setIsAddPeriodModalOpen(false)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleAddPeriod}>
+                            <div className="modal-body">
+                                <div className="form-group">
+                                    <label className="form-label">Name</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        placeholder="2026-Q3"
+                                        value={newPeriod.name}
+                                        onChange={(e) => setNewPeriod({ ...newPeriod, name: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Start</label>
+                                        <input
+                                            type="date"
+                                            className="form-input"
+                                            value={newPeriod.startDate}
+                                            onChange={(e) => setNewPeriod({ ...newPeriod, startDate: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">End</label>
+                                        <input
+                                            type="date"
+                                            className="form-input"
+                                            value={newPeriod.endDate}
+                                            onChange={(e) => setNewPeriod({ ...newPeriod, endDate: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <label className="form-checkbox">
+                                    <input
+                                        type="checkbox"
+                                        checked={newPeriod.isCurrent}
+                                        onChange={(e) => setNewPeriod({ ...newPeriod, isCurrent: e.target.checked })}
+                                    />
+                                    <span>Make this the current period</span>
+                                </label>
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setIsAddPeriodModalOpen(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                                    {submitting ? 'Saving...' : 'Create Period'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Period Modal */}
+            {isEditPeriodModalOpen && editingPeriod && (
+                <div className="modal-overlay" onClick={() => setIsEditPeriodModalOpen(false)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Edit Period</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setIsEditPeriodModalOpen(false)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleUpdatePeriod}>
+                            <div className="modal-body">
+                                <div className="form-group">
+                                    <label className="form-label">Name</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={editingPeriod.name}
+                                        onChange={(e) => setEditingPeriod({ ...editingPeriod, name: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Start</label>
+                                        <input
+                                            type="date"
+                                            className="form-input"
+                                            value={editingPeriod.startDate}
+                                            onChange={(e) => setEditingPeriod({ ...editingPeriod, startDate: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">End</label>
+                                        <input
+                                            type="date"
+                                            className="form-input"
+                                            value={editingPeriod.endDate}
+                                            onChange={(e) => setEditingPeriod({ ...editingPeriod, endDate: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setIsEditPeriodModalOpen(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                                    {submitting ? 'Saving...' : 'Save Changes'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

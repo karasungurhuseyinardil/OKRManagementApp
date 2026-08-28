@@ -6,6 +6,7 @@
 
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthProvider';
+import { PeriodProvider } from './context/PeriodProvider';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import MainLayout from './components/Layout/MainLayout';
 
@@ -35,7 +36,9 @@ function App() {
           <Route
             element={
               <ProtectedRoute>
-                <MainLayout />
+                <PeriodProvider>
+                  <MainLayout />
+                </PeriodProvider>
               </ProtectedRoute>
             }
           >

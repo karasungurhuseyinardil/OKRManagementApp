@@ -6,6 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
@@ -25,6 +26,7 @@ import './CompanyOKRs.css';
 
 const CompanyOKRs = () => {
     const { hasRole } = useAuth();
+    const { selectedPeriodId } = usePeriod();
 
     // Yetki kontrolleri - Sadece Admin şirket OKR'larını düzenleyebilir/silebilir
     const isAdmin = hasRole('Admin');
@@ -44,14 +46,15 @@ const CompanyOKRs = () => {
 
     useEffect(() => {
         fetchObjectives();
-    }, []);
+        // Switching the period in the header re-reads the page against it.
+    }, [selectedPeriodId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const fetchObjectives = async () => {
         setLoading(true);
         setError(null);
 
         try {
-            const data = await companyObjectiveService.getAll();
+            const data = await companyObjectiveService.getAll(selectedPeriodId);
             setObjectives(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Error fetching company objectives:', err);
@@ -77,7 +80,9 @@ const CompanyOKRs = () => {
         setSubmitting(true);
 
         try {
-            await companyObjectiveService.create(newObjective);
+            // A new objective belongs to the period being viewed, not always
+            // the current one, so it does not vanish the moment it is created.
+            await companyObjectiveService.create({ ...newObjective, periodId: selectedPeriodId });
             setNewObjective({ title: '', weight: 10 });
             setIsAddModalOpen(false);
             await fetchObjectives();

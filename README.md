@@ -163,6 +163,28 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 ---
 
+## Dönemler
+
+OKR bir döngü işidir: hedefler çeyreklere aittir. `Period` (ad, başlangıç, bitiş,
+`IsCurrent`) bunu taşır; `CompanyObjective` ve `OkrObjective` bir döneme bağlıdır.
+
+- Aynı anda **tek bir dönem** `IsCurrent` olabilir; `PeriodManager` bayrağı
+  taşır, iki dönemin birden aktif olmasına izin vermez.
+- Yeni hedef, istek `periodId` taşımıyorsa aktif döneme düşer. Arayüz üstteki
+  seçicide hangi dönem açıksa onu gönderir - böylece geçmiş bir çeyreğe
+  bakarken açtığın hedef gözünün önünden kaybolmaz.
+- Listeleme uçları `?periodId=` ile daraltılır: `GET /api/OkrObjective/{userId}`,
+  `GET /api/CompanyObjective`. Parametre verilmezse tüm dönemler döner.
+- Aktif dönem silinemez; önce başka bir dönem aktif yapılmalıdır.
+- Dönem yönetimi `Periods` izin modülüne bağlıdır (Admin panelindeki Periods
+  sekmesi). Okuma herkese açıktır, çünkü dönem seçici her OKR ekranında var.
+
+Seed üç çeyrek oluşturur (önceki, içinde bulunulan - aktif -, sonraki) ve dönemi
+olmayan tüm hedefleri aktif döneme bağlar. Bu backfill tekrar çalıştırılabilir:
+yalnızca dönemi boş satırlara dokunur.
+
+---
+
 ## Veritabanı
 
 SQLite kullanılır; dosya (`OkrManagement.db`) git tarafından yok sayılır ve

@@ -36,6 +36,7 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<IKeyResultService, KeyResultManager>();
             services.AddScoped<IKeyResultTransactionService, KeyResultTransactionManager>();
             services.AddScoped<ISuggestionService, SuggestionManager>();
+            services.AddScoped<IPeriodService, PeriodManager>();
 
             services.AddAutoMapper(cfg => cfg.AddMaps(typeof(AutoMapperProfile).Assembly));
 

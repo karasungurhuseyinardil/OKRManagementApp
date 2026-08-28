@@ -34,7 +34,8 @@ builder.Services.AddAuthorizationBuilder()
         .Build())
     .AddPolicy(AppPolicies.ManageUsers, p => p.RequireModulePermission(AppPermissions.Users))
     .AddPolicy(AppPolicies.ManageRoles, p => p.RequireModulePermission(AppPermissions.Roles))
-    .AddPolicy(AppPolicies.ManageDepartments, p => p.RequireModulePermission(AppPermissions.Departments));
+    .AddPolicy(AppPolicies.ManageDepartments, p => p.RequireModulePermission(AppPermissions.Departments))
+    .AddPolicy(AppPolicies.ManagePeriods, p => p.RequireModulePermission(AppPermissions.Periods));
 
 builder.Services.AddBusinessServices();
 builder.Services.AddDataAccessServices(builder.Configuration);

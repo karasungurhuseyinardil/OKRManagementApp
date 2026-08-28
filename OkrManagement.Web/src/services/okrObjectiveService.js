@@ -19,12 +19,14 @@ export const okrObjectiveService = {
   /**
    * Get OKR objectives by user ID
    */
-  async getByUserId(userId) {
+  async getByUserId(userId, periodId) {
     if (MOCK_MODE) {
       // Return mock OKRs for any user
       return [...mockUserOkrs];
     }
-    const response = await axiosInstance.get(`/OkrObjective/${userId}`);
+    const response = await axiosInstance.get(`/OkrObjective/${userId}`, {
+      params: periodId ? { periodId } : undefined
+    });
     return response.data;
   },
 

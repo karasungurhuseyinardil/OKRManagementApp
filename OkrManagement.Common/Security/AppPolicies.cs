@@ -9,6 +9,7 @@ namespace OkrManagement.Common.Security
         public const string ManageUsers = "ManageUsers";
         public const string ManageRoles = "ManageRoles";
         public const string ManageDepartments = "ManageDepartments";
+        public const string ManagePeriods = "ManagePeriods";
     }
 
     /// <summary>
@@ -21,6 +22,7 @@ namespace OkrManagement.Common.Security
         public const string Users = "Users";
         public const string Roles = "Roles";
         public const string Departments = "Departments";
+        public const string Periods = "Periods";
         public const string CompanyOkrs = "CompanyOKRs";
         public const string TeamOkrs = "TeamOKRs";
         public const string OrganizationTree = "OrganizationTree";

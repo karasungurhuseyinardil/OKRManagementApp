@@ -18,12 +18,13 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
             _context = context;
         }
 
-        public async Task<List<OkrObjectiveViewModel>> GetOkrObjectivesByUserIdAsync(int userId)
+        public async Task<List<OkrObjectiveViewModel>> GetOkrObjectivesByUserIdAsync(int userId, int? periodId = null)
         {
             var objectives = await _context.OkrObjectiveUsers
                 .Where(ou => ou.UserId == userId)
                 .Select(ou => ou.Objective)
                 .Where(o => o.IsActive)
+                .Where(o => periodId == null || o.PeriodId == periodId)
                 .Select(o => new OkrObjectiveViewModel
                 {
                     Id = o.Id,
@@ -33,6 +34,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     Weight = o.Weight,
                     Progress = o.Progress,
                     StatusId = o.StatusId,
+                    PeriodId = o.PeriodId,
                     CreatedByUserName = o.OkrObjectiveUsers
                                     .Where(ou => ou.Objective.Id == o.Id)
                                     .Select(ou => ou.User == null ? null : $"{ou.User.FirstName} {ou.User.LastName}")

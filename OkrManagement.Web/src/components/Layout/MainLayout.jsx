@@ -6,6 +6,7 @@
 
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import PeriodPicker from './PeriodPicker';
 import './MainLayout.css';
 
 const MainLayout = () => {
@@ -13,6 +14,9 @@ const MainLayout = () => {
         <div className="main-layout">
             <Sidebar />
             <main className="main-content">
+                <div className="top-bar">
+                    <PeriodPicker />
+                </div>
                 <div className="content-wrapper">
                     <Outlet />
                 </div>

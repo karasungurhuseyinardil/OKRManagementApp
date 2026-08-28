@@ -29,6 +29,9 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("PeriodId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("Progress")
                         .HasColumnType("INTEGER");
 
@@ -47,6 +50,8 @@ namespace OkrManagement.DataAccess.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PeriodId");
 
                     b.HasIndex("StatusId");
 
@@ -224,6 +229,9 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("PeriodId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("Progress")
                         .HasColumnType("INTEGER");
 
@@ -242,6 +250,8 @@ namespace OkrManagement.DataAccess.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PeriodId");
 
                     b.HasIndex("StatusId");
 
@@ -302,6 +312,37 @@ namespace OkrManagement.DataAccess.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("OkrObjectiveUsers");
+                });
+
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.Period", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Periods");
                 });
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.Role", b =>
@@ -475,10 +516,17 @@ namespace OkrManagement.DataAccess.Migrations
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.CompanyObjective", b =>
                 {
+                    b.HasOne("OkrManagement.Entity.Concrete.Period", "Period")
+                        .WithMany("CompanyObjectives")
+                        .HasForeignKey("PeriodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("OkrManagement.Entity.Concrete.Status", "Status")
                         .WithMany("CompanyObjectives")
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Period");
 
                     b.Navigation("Status");
                 });
@@ -559,10 +607,17 @@ namespace OkrManagement.DataAccess.Migrations
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.OkrObjective", b =>
                 {
+                    b.HasOne("OkrManagement.Entity.Concrete.Period", "Period")
+                        .WithMany("OkrObjectives")
+                        .HasForeignKey("PeriodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("OkrManagement.Entity.Concrete.Status", "Status")
                         .WithMany()
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Period");
 
                     b.Navigation("Status");
                 });
@@ -691,6 +746,13 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Navigation("OkrObjectiveTransactions");
 
                     b.Navigation("OkrObjectiveUsers");
+                });
+
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.Period", b =>
+                {
+                    b.Navigation("CompanyObjectives");
+
+                    b.Navigation("OkrObjectives");
                 });
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.Role", b =>

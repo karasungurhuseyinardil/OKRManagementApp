@@ -25,6 +25,21 @@
         public const string DepartmentNotFound = "Departman bulunamadı";
         public const string DepartmentIdFetched = "Departman ID başarıyla alındı.";
 
+        public const string PeriodsListed = "Dönemler başarılı bir şekilde listelendi.";
+        public const string PeriodsFailedListed = "Dönemler listelenirken bir hata oluştu.";
+        public const string PeriodAdded = "Dönem başarılı bir şekilde kaydedildi.";
+        public const string PeriodFailedAdded = "Dönem eklenirken bir hata oluştu.";
+        public const string PeriodUpdated = "Dönem başarılı bir şekilde güncellendi.";
+        public const string PeriodFailedUpdated = "Dönem güncellenirken bir hata oluştu.";
+        public const string PeriodDeleted = "Dönem başarılı bir şekilde silindi.";
+        public const string PeriodFailedDeleted = "Dönem silinirken bir hata oluştu.";
+        public const string PeriodNotFound = "Dönem bulunamadı.";
+        public const string PeriodNameTaken = "Bu isimde bir dönem zaten var.";
+        public const string PeriodDatesInvalid = "Bitiş tarihi başlangıç tarihinden sonra olmalıdır.";
+        public const string PeriodCurrentNotFound = "Tanımlı bir aktif dönem yok.";
+        public const string PeriodCurrentChanged = "Aktif dönem güncellendi.";
+        public const string PeriodCurrentNotDeletable = "Aktif dönem silinemez. Önce başka bir dönemi aktif yapın.";
+
         public const string UserAdded = "Kullanıcı başarılı bir şekilde kaydedildi.";
         public const string UserAddedFailed = "Kullanıcı eklenirken bir hata gerçekleşti.";
         public const string UsersListed = "Kullanıcılar başarılı bir şekilde listelendi.";

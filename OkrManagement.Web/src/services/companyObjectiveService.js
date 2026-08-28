@@ -19,11 +19,13 @@ export const companyObjectiveService = {
   /**
    * Get all company objectives
    */
-  async getAll() {
+  async getAll(periodId) {
     if (MOCK_MODE) {
       return [...mockCompanyObjectives];
     }
-    const response = await axiosInstance.get('/CompanyObjective');
+    const response = await axiosInstance.get('/CompanyObjective', {
+      params: periodId ? { periodId } : undefined
+    });
     return response.data;
   },
 

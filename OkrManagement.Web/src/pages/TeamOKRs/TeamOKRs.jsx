@@ -6,6 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { usePeriod } from '../../context/usePeriod';
 import {
     userService,
     okrObjectiveService,
@@ -29,6 +30,7 @@ import './TeamOKRs.css';
 
 const TeamOKRs = () => {
     const { getUserId, hasRole } = useAuth();
+    const { selectedPeriodId } = usePeriod();
 
     // Manager veya Admin rolü olanlar takım OKR'larını düzenleyebilir/silebilir
     const isManager = hasRole('Manager') || hasRole('Admin');
@@ -52,7 +54,8 @@ const TeamOKRs = () => {
         if (selectedUserId) {
             fetchUserOkrs(selectedUserId);
         }
-    }, [selectedUserId]);
+        // Switching the period in the header re-reads the member's OKRs.
+    }, [selectedUserId, selectedPeriodId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const fetchSubordinates = async () => {
         setLoading(true);
@@ -82,7 +85,7 @@ const TeamOKRs = () => {
         setOkrsLoading(true);
 
         try {
-            const data = await okrObjectiveService.getByUserId(userId);
+            const data = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
             setUserOkrs(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Error fetching user OKRs:', err);
@@ -152,7 +155,7 @@ const TeamOKRs = () => {
         if (!userId) return;
 
         try {
-            const objectives = await okrObjectiveService.getByUserId(userId);
+            const objectives = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
             // The picker lists key results, so flatten the manager's own objectives.
             const keyResults = (Array.isArray(objectives) ? objectives : []).flatMap((okr) =>
                 (okr.keyResults || []).map((kr) => ({

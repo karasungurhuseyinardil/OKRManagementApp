@@ -1,0 +1,54 @@
+/**
+ * Period Context
+ *
+ * One selected OKR cycle for the whole application. Every OKR view reads it and
+ * asks the API for that cycle, so switching quarters is a single choice rather
+ * than a filter repeated on each page.
+ */
+
+import { useState, useEffect, useCallback } from 'react';
+import { periodService } from '../services';
+import { PeriodContext } from './periodContext';
+
+export const PeriodProvider = ({ children }) => {
+    const [periods, setPeriods] = useState([]);
+    const [selectedPeriodId, setSelectedPeriodId] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    const loadPeriods = useCallback(async () => {
+        setLoading(true);
+        try {
+            const all = await periodService.getAll();
+            setPeriods(all);
+
+            // Open on the cycle the organization is actually running, unless the
+            // user already picked another one this session.
+            setSelectedPeriodId((current) => {
+                if (current && all.some((p) => p.id === current)) {
+                    return current;
+                }
+                return all.find((p) => p.isCurrent)?.id ?? all[0]?.id ?? null;
+            });
+        } catch (err) {
+            console.error('Error loading periods:', err);
+            setPeriods([]);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadPeriods();
+    }, [loadPeriods]);
+
+    const value = {
+        periods,
+        selectedPeriodId,
+        selectedPeriod: periods.find((p) => p.id === selectedPeriodId) ?? null,
+        selectPeriod: setSelectedPeriodId,
+        refreshPeriods: loadPeriods,
+        loading
+    };
+
+    return <PeriodContext.Provider value={value}>{children}</PeriodContext.Provider>;
+};

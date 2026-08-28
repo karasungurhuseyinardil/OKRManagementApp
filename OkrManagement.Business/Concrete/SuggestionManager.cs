@@ -21,10 +21,11 @@ namespace OkrManagement.Business.Concrete
         private readonly IUnitOfWork _unitOfWork;
         private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
         private readonly ICurrentUserService _currentUser;
+        private readonly IPeriodService _periodService;
         private readonly ILogger<SuggestionManager> _logger;
 
         public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal, ICurrentUserService currentUser,
-            ILogger<SuggestionManager> logger)
+            IPeriodService periodService, ILogger<SuggestionManager> logger)
         {
             _suggestionDal = suggestionDal;
             _keyResultDal = keyResultDal;
@@ -33,6 +34,7 @@ namespace OkrManagement.Business.Concrete
             _unitOfWork = unitOfWork;
             _keyResultOkrObjectiveDal = keyResultOkrObjectiveDal;
             _currentUser = currentUser;
+            _periodService = periodService;
             _logger = logger;
         }
 
@@ -103,6 +105,7 @@ namespace OkrManagement.Business.Concrete
                     Weight = 0,
                     Progress = 0,
                     IsActive = true,
+                    PeriodId = await _periodService.GetCurrentPeriodIdAsync()
                 };
                 await _objectiveDal.AddAsync(objective);
 

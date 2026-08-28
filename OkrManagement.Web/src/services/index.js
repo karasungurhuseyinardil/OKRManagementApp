@@ -10,6 +10,7 @@ export { okrObjectiveService } from './okrObjectiveService';
 export { keyResultService } from './keyResultService';
 export { keyResultTransactionService } from './keyResultTransactionService';
 export { suggestionService } from './suggestionService';
+export { periodService } from './periodService';
 export { userService } from './userService';
 export { default as roleService } from './roleService';
 export { default as departmentService } from './departmentService';

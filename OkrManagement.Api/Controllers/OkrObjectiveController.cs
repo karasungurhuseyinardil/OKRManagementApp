@@ -37,9 +37,9 @@ namespace OkrManagement.Api.Controllers
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(OkrObjectiveViewModel))]
         [HttpGet("{userId}")]
         [Authorize]
-        public async Task<IActionResult> GetOkrObjectivesByUserId([FromRoute] int userId)
+        public async Task<IActionResult> GetOkrObjectivesByUserId([FromRoute] int userId, [FromQuery] int? periodId)
         {
-            var result = await _objectiveService.GetOkrObjectivesByUserIdAsync(userId);
+            var result = await _objectiveService.GetOkrObjectivesByUserIdAsync(userId, periodId);
 
             return HandleData(result);
         }

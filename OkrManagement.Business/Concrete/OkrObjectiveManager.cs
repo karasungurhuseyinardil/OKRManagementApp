@@ -21,10 +21,11 @@ namespace OkrManagement.Business.Concrete
         private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
+        private readonly IPeriodService _periodService;
         private readonly ILogger<OkrObjectiveManager> _logger;
 
         public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
-            ILogger<OkrObjectiveManager> logger)
+            IPeriodService periodService, ILogger<OkrObjectiveManager> logger)
         {
             _objectiveDal = objectiveDal;
             _mapper = mapper;
@@ -33,6 +34,7 @@ namespace OkrManagement.Business.Concrete
             _okrObjectiveUserDal = okrObjectiveUserDal;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
+            _periodService = periodService;
             _logger = logger;
         }
 
@@ -61,6 +63,7 @@ namespace OkrManagement.Business.Concrete
                 objective.CreatedDate = DateTime.UtcNow;
                 objective.UpdatedDate = DateTime.UtcNow;
                 objective.IsActive = true;
+                objective.PeriodId = objectiveViewModel.PeriodId ?? await _periodService.GetCurrentPeriodIdAsync();
 
                 await _objectiveDal.AddAsync(objective);
 
@@ -109,6 +112,7 @@ namespace OkrManagement.Business.Concrete
                 objective.CreatedDate = DateTime.UtcNow;
                 objective.UpdatedDate = DateTime.UtcNow;
                 objective.IsActive = true;
+                objective.PeriodId = objectiveViewModel.PeriodId ?? await _periodService.GetCurrentPeriodIdAsync();
 
                 await _unitOfWork.BeginTransactionAsync();
 
@@ -163,7 +167,7 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        public async Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId)
+        public async Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId, int? periodId = null)
         {
             // Personal objectives are visible to their owner; admins and managers
             // see everyone's, which is what the team and organization views need.
@@ -174,7 +178,7 @@ namespace OkrManagement.Business.Concrete
 
             try
             {
-                var objective = await _objectiveDal.GetOkrObjectivesByUserIdAsync(userId);
+                var objective = await _objectiveDal.GetOkrObjectivesByUserIdAsync(userId, periodId);
 
                 // A user with no objectives yet is an empty list, not a 404.
                 if (objective is null or { Count: 0 })

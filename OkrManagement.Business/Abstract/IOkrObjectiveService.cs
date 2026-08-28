@@ -15,6 +15,7 @@ namespace OkrManagement.Business.Abstract
 
         Task<IResult> DeleteObjectiveAsync(int id);
 
-        Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId);
+        /// <summary>A user's objectives, optionally narrowed to one period.</summary>
+        Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId, int? periodId = null);
     }
 }

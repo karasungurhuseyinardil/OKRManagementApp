@@ -29,6 +29,7 @@ namespace OkrManagement.DataAccess.Extensions
             services.AddScoped<IKeyResultOkrObjectiveDal, EfKeyResultOkrObjectiveDal>();
             services.AddScoped<IUserRoleDal, EfUserRoleDal>();
             services.AddScoped<IKeyResultTransactionDal, EfKeyResultTransactionDal>();
+            services.AddScoped<IPeriodDal, EfPeriodDal>();
         }
     }
 }

@@ -14,13 +14,15 @@ namespace OkrManagement.Business.Concrete
     {
         private readonly ICompanyObjectiveDal _companyObjectiveDal;
         private readonly IMapper _mapper;
+        private readonly IPeriodService _periodService;
         private readonly ILogger<CompanyObjectiveManager> _logger;
 
         public CompanyObjectiveManager(ICompanyObjectiveDal companyObjectiveDal, IMapper mapper,
-            ILogger<CompanyObjectiveManager> logger)
+            IPeriodService periodService, ILogger<CompanyObjectiveManager> logger)
         {
             _companyObjectiveDal = companyObjectiveDal;
             _mapper = mapper;
+            _periodService = periodService;
             _logger = logger;
         }
 
@@ -31,6 +33,7 @@ namespace OkrManagement.Business.Concrete
             companyObjective.CreatedDate = DateTime.UtcNow;
             companyObjective.UpdatedDate = DateTime.UtcNow;
             companyObjective.IsActive = true;
+            companyObjective.PeriodId = companyObjectiveViewModel.PeriodId ?? await _periodService.GetCurrentPeriodIdAsync();
             try
             {
                 await _companyObjectiveDal.AddAsync(companyObjective);
@@ -64,11 +67,12 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        public async Task<IDataResult<List<CompanyObjectiveViewModel>>> GetAllCompanyObjectivesAsync()
+        public async Task<IDataResult<List<CompanyObjectiveViewModel>>> GetAllCompanyObjectivesAsync(int? periodId = null)
         {
             try
             {
-                var companyObjectives = await _companyObjectiveDal.GetAllAsync(co => co.IsActive);
+                var companyObjectives = await _companyObjectiveDal
+                    .GetAllAsync(co => co.IsActive && (periodId == null || co.PeriodId == periodId));
                 var companyObjectiveViewModels = _mapper.Map<List<CompanyObjectiveViewModel>>(companyObjectives);
 
                 var totalWeight = companyObjectives.Sum(co => co.Weight);

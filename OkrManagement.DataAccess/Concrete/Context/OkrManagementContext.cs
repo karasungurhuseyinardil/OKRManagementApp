@@ -23,6 +23,7 @@ namespace OkrManagement.DataAccess.Concrete.Context
         public DbSet<KeyResultOkrObjective> KeyResultOkrObjectives => Set<KeyResultOkrObjective>();
         public DbSet<KeyResultTransaction> KeyResultTransactions => Set<KeyResultTransaction>();
         public DbSet<Suggestion> Suggestions => Set<Suggestion>();
+        public DbSet<Period> Periods => Set<Period>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

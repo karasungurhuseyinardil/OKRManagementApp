@@ -30,9 +30,9 @@ namespace OkrManagement.Api.Controllers
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CompanyObjectiveViewModel))]
         [HttpGet]
         [Authorize]
-        public async Task<IActionResult> GetAllCompanyObjectives()
+        public async Task<IActionResult> GetAllCompanyObjectives([FromQuery] int? periodId)
         {
-            var result = await _companyObjectiveService.GetAllCompanyObjectivesAsync();
+            var result = await _companyObjectiveService.GetAllCompanyObjectivesAsync(periodId);
 
             return HandleData(result);
         }

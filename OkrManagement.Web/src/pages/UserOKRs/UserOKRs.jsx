@@ -6,6 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { usePeriod } from '../../context/usePeriod';
 import { okrObjectiveService, keyResultService, keyResultTransactionService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
@@ -24,6 +25,7 @@ import './UserOKRs.css';
 
 const UserOKRs = () => {
     const { getUserId } = useAuth();
+    const { selectedPeriodId } = usePeriod();
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -36,7 +38,8 @@ const UserOKRs = () => {
 
     useEffect(() => {
         fetchObjectives();
-    }, []);
+        // Switching the period in the header re-reads the page against it.
+    }, [selectedPeriodId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const fetchObjectives = async () => {
         setLoading(true);
@@ -45,7 +48,7 @@ const UserOKRs = () => {
         try {
             const userId = getUserId();
             if (userId) {
-                const data = await okrObjectiveService.getByUserId(userId);
+                const data = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
                 setObjectives(Array.isArray(data) ? data : []);
             }
         } catch (err) {
@@ -64,7 +67,8 @@ const UserOKRs = () => {
             const userId = getUserId();
             await okrObjectiveService.create({
                 ...newObjective,
-                createdByUserId: userId
+                createdByUserId: userId,
+                periodId: selectedPeriodId
             });
             setNewObjective({ title: '', weight: 10, companyObjectiveId: 1 });
             setIsAddModalOpen(false);

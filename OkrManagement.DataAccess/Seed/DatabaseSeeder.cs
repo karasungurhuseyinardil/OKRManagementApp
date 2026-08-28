@@ -21,6 +21,7 @@ namespace OkrManagement.DataAccess.Seed
                         .. AppPermissions.AllFor(AppPermissions.Users),
                         .. AppPermissions.AllFor(AppPermissions.Roles),
                         .. AppPermissions.AllFor(AppPermissions.Departments),
+                        .. AppPermissions.AllFor(AppPermissions.Periods),
                         .. AppPermissions.AllFor(AppPermissions.CompanyOkrs),
                         .. AppPermissions.AllFor(AppPermissions.TeamOkrs),
                         AppPermissions.For(AppPermissions.OrganizationTree, AppPermissions.View)
@@ -142,6 +143,19 @@ namespace OkrManagement.DataAccess.Seed
                 };
 
                 await context.UserRoles.AddRangeAsync(userRoles);
+                await context.SaveChangesAsync();
+            }
+
+            // Seed Periods
+            if (!await context.Periods.AnyAsync())
+            {
+                var today = DateTime.UtcNow;
+
+                await context.Periods.AddRangeAsync(
+                    Quarter(today.AddMonths(-3), isCurrent: false),
+                    Quarter(today, isCurrent: true),
+                    Quarter(today.AddMonths(3), isCurrent: false));
+
                 await context.SaveChangesAsync();
             }
 
@@ -367,6 +381,51 @@ namespace OkrManagement.DataAccess.Seed
                 await context.CompanyObjectiveOkrObjectives.AddRangeAsync(links);
                 await context.SaveChangesAsync();
             }
+
+            // Objectives seeded above, and any that predate periods, belong to the
+            // open cycle. Idempotent: it only touches rows without a period.
+            var currentPeriod = await context.Periods.FirstOrDefaultAsync(p => p.IsCurrent);
+            if (currentPeriod is not null)
+            {
+                var companyObjectivesWithoutPeriod = await context.CompanyObjectives
+                    .Where(co => co.PeriodId == null)
+                    .ToListAsync();
+
+                foreach (var objective in companyObjectivesWithoutPeriod)
+                {
+                    objective.PeriodId = currentPeriod.Id;
+                }
+
+                var okrObjectivesWithoutPeriod = await context.OkrObjectives
+                    .Where(o => o.PeriodId == null)
+                    .ToListAsync();
+
+                foreach (var objective in okrObjectivesWithoutPeriod)
+                {
+                    objective.PeriodId = currentPeriod.Id;
+                }
+
+                if (companyObjectivesWithoutPeriod.Count > 0 || okrObjectivesWithoutPeriod.Count > 0)
+                {
+                    await context.SaveChangesAsync();
+                }
+            }
+        }
+
+        /// <summary>The calendar quarter the given date falls in, named like 2026-Q3.</summary>
+        private static Period Quarter(DateTime reference, bool isCurrent)
+        {
+            var quarter = ((reference.Month - 1) / 3) + 1;
+            var start = new DateTime(reference.Year, ((quarter - 1) * 3) + 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            return new Period
+            {
+                Name = $"{reference.Year}-Q{quarter}",
+                StartDate = start,
+                EndDate = start.AddMonths(3).AddDays(-1),
+                IsCurrent = isCurrent,
+                IsActive = true
+            };
         }
 
         private static Role NewRole(string name, IEnumerable<string> permissions) => new()

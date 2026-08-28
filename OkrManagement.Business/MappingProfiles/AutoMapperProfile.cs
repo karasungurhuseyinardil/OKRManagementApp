@@ -6,6 +6,7 @@ using OkrManagement.ViewModel.KeyResult;
 using OkrManagement.ViewModel.KeyResultTransaction;
 using OkrManagement.ViewModel.Objective;
 using OkrManagement.ViewModel.OkrObjectiveTransaction;
+using OkrManagement.ViewModel.Period;
 using OkrManagement.ViewModel.Role;
 using OkrManagement.ViewModel.Status;
 using OkrManagement.ViewModel.User;
@@ -56,6 +57,9 @@ namespace OkrManagement.Business.MappingProfiles
                     string.IsNullOrEmpty(src.Permissions) ? new List<string>() : src.Permissions.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList()));
 
             CreateMap<AddKeyResultTransactionViewModel, KeyResultTransaction>();
+
+            CreateMap<AddPeriodViewModel, Period>();
+            CreateMap<Period, PeriodViewModel>();
         }
     }
 }
