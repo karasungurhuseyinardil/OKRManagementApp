@@ -13,16 +13,22 @@ namespace OkrManagement.Business.Concrete
     public class CompanyObjectiveManager : ICompanyObjectiveService
     {
         private readonly ICompanyObjectiveDal _companyObjectiveDal;
+        private readonly ICompanyObjectiveOkrObjectiveDal _linkDal;
         private readonly IMapper _mapper;
         private readonly IPeriodService _periodService;
+        private readonly IProgressRollupService _progressRollup;
         private readonly ILogger<CompanyObjectiveManager> _logger;
 
-        public CompanyObjectiveManager(ICompanyObjectiveDal companyObjectiveDal, IMapper mapper,
-            IPeriodService periodService, ILogger<CompanyObjectiveManager> logger)
+        public CompanyObjectiveManager(ICompanyObjectiveDal companyObjectiveDal,
+            ICompanyObjectiveOkrObjectiveDal linkDal, IMapper mapper,
+            IPeriodService periodService, IProgressRollupService progressRollup,
+            ILogger<CompanyObjectiveManager> logger)
         {
             _companyObjectiveDal = companyObjectiveDal;
+            _linkDal = linkDal;
             _mapper = mapper;
             _periodService = periodService;
+            _progressRollup = progressRollup;
             _logger = logger;
         }
 
@@ -77,9 +83,17 @@ namespace OkrManagement.Business.Concrete
 
                 var totalWeight = companyObjectives.Sum(co => co.Weight);
 
+                // One query for the whole page: which of these have department
+                // objectives under them, and therefore a computed progress.
+                var objectiveIds = companyObjectives.Select(co => co.Id).ToList();
+                var linkedIds = (await _linkDal.GetAllAsync(l => objectiveIds.Contains(l.CompanyObjectiveId) && l.IsActive))
+                    .Select(l => l.CompanyObjectiveId)
+                    .ToHashSet();
+
                 foreach (var objective in companyObjectiveViewModels)
                 {
                     objective.TotalWeight = totalWeight;
+                    objective.IsProgressDerived = linkedIds.Contains(objective.Id);
                 }
 
                 return new SuccessDataResult<List<CompanyObjectiveViewModel>>(companyObjectiveViewModels, Messages.CompanyObjectivesListed);
@@ -121,7 +135,10 @@ namespace OkrManagement.Business.Concrete
                 {
                     existingObjective.Weight = companyObjectiveViewModel.Weight.Value;
                 }
-                if (companyObjectiveViewModel.Progress.HasValue)
+                // Derived from the department objectives linked to it, when there
+                // are any; entered by hand only while it stands alone.
+                if (companyObjectiveViewModel.Progress.HasValue &&
+                    !await _progressRollup.CompanyObjectiveProgressIsDerivedAsync(id))
                 {
                     existingObjective.Progress = companyObjectiveViewModel.Progress.Value;
                 }

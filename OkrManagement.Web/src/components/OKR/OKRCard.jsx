@@ -44,6 +44,11 @@ const OKRCard = ({
     const [tempKRProgress, setTempKRProgress] = useState(0);
     const [tempWeight, setTempWeight] = useState(objective.weight || 0);
     const [saving, setSaving] = useState(false);
+
+    // Progress rolls up from key results, so editing it by hand only makes
+    // sense while the objective has none.
+    const progressIsDerived = (objective.keyResults?.length ?? 0) > 0;
+    const progressEditable = canEditProgress && !progressIsDerived && Boolean(onProgressUpdate);
     const [openHistoryKrId, setOpenHistoryKrId] = useState(null);
     const [historyByKrId, setHistoryByKrId] = useState({});
     const [historyLoadingKrId, setHistoryLoadingKrId] = useState(null);
@@ -331,18 +336,23 @@ const OKRCard = ({
                     </div>
                 ) : (
                     <div
-                        className={`progress-display ${canEditProgress && onProgressUpdate ? 'editable' : ''}`}
-                        onClick={() => canEditProgress && onProgressUpdate && handleProgressEdit()}
-                        title={canEditProgress && onProgressUpdate ? 'Click to edit progress' : ''}
+                        className={`progress-display ${progressEditable ? 'editable' : ''}`}
+                        onClick={() => progressEditable && handleProgressEdit()}
+                        title={progressEditable
+                            ? 'Click to edit progress'
+                            : progressIsDerived ? 'Averaged from the key results below' : ''}
                     >
                         <ProgressBar
                             value={objective.progress || 0}
                             size="md"
                         />
-                        {canEditProgress && onProgressUpdate && (
+                        {progressEditable && (
                             <span className="edit-hint">
                                 <Edit2 size={12} />
                             </span>
+                        )}
+                        {progressIsDerived && (
+                            <span className="derived-hint">from key results</span>
                         )}
                     </div>
                 )}

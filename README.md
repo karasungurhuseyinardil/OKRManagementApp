@@ -163,6 +163,31 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 ---
 
+## İlerleme hesabı
+
+İlerleme yukarı akar; elle girilen sayı yalnızca altında bir şey olmayan
+seviyede geçerlidir.
+
+```
+key result ilerlemeleri  --ortalama-->  OkrObjective.Progress
+OkrObjective.Progress    --ağırlıklı-->  CompanyObjective.Progress
+                          (Weight ile)
+```
+
+- Bir hedefin **key result'ı varsa** ilerlemesi türetilir: key result'ların düz
+  ortalaması. İstek gövdesinde gelen `progress` yok sayılır - bir sonraki
+  hesapta zaten üzerine yazılırdı. Arayüz de bu durumda düzenleme yerine
+  "from key results" etiketini gösterir.
+- Key result eklemek, silmek veya ilerlemesini değiştirmek hedefi yeniden
+  hesaplar.
+- Şirket hedefi, kendisine bağlı departman hedeflerinin `Weight` ağırlıklı
+  ortalamasıdır (hepsinin ağırlığı sıfırsa düz ortalama). Bağlı hedefi yoksa
+  elle girilir; listede `isProgressDerived` alanı bunu söyler.
+- Şirket seviyesindeki hesap patlarsa hedefin kendi güncellemesi geri alınmaz;
+  hata loglanır ve şirket rakamı bayat kalır.
+
+---
+
 ## Dönemler
 
 OKR bir döngü işidir: hedefler çeyreklere aittir. `Period` (ad, başlangıç, bitiş,
@@ -234,6 +259,8 @@ iptali.
 - Frontend API adresi `OkrManagement.Web/src/config/api.js` içindedir.
 - Şifre değiştirme `POST /api/Auth/change-password` ucundadır; başarılı olduğunda
   kullanıcının tüm token'ları geçersizleşir, arayüz oturumu kapatır.
+- `PUT /api/KeyResult/{id}` kısmi güncellemedir: yalnızca gönderilen alanlar
+  uygulanır. Sadece `progress` göndermek başlığı silmez.
 - Windows'ta depoyu kısa bir yola klonlayın (`C:\src\...` gibi). En derin dosya
   yolları kök dizinden ~130 karakter; uzun bir üst dizinle birlikte 260 karakter
   sınırına takılabilir. Takılırsanız: `git config --system core.longpaths true`.

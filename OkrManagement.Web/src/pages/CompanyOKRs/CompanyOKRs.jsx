@@ -272,9 +272,12 @@ const CompanyOKRs = () => {
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className={`progress-wrapper ${canEdit ? 'editable' : ''}`}>
+                                    <div className={`progress-wrapper ${canEdit && !objective.isProgressDerived ? 'editable' : ''}`}>
                                         <ProgressBar value={objective.progress || 0} size="md" />
-                                        {canEdit && (
+                                        {objective.isProgressDerived && (
+                                            <span className="derived-hint">from department OKRs</span>
+                                        )}
+                                        {canEdit && !objective.isProgressDerived && (
                                             <button
                                                 className="edit-progress-btn"
                                                 onClick={(e) => {

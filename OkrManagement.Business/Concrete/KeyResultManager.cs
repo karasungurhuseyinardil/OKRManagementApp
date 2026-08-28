@@ -18,14 +18,16 @@ namespace OkrManagement.Business.Concrete
         private readonly IKeyResultDal _keyResultDal;
         private readonly IMapper _mapper;
         private readonly ICurrentUserService _currentUser;
+        private readonly IProgressRollupService _progressRollup;
         private readonly ILogger<KeyResultManager> _logger;
 
         public KeyResultManager(IKeyResultDal keyResultDal, IMapper mapper, ICurrentUserService currentUser,
-            ILogger<KeyResultManager> logger)
+            IProgressRollupService progressRollup, ILogger<KeyResultManager> logger)
         {
             _keyResultDal = keyResultDal;
             _mapper = mapper;
             _currentUser = currentUser;
+            _progressRollup = progressRollup;
             _logger = logger;
         }
 
@@ -48,6 +50,10 @@ namespace OkrManagement.Business.Concrete
             try
             {
                 await _keyResultDal.AddAsync(keyResult);
+
+                // A new key result starts at zero and drags the objective average
+                // down, so the objective has to be recomputed.
+                await _progressRollup.RecalculateForObjectiveAsync(keyResult.OkrObjectiveId);
 
                 return new SuccessDataResult<int>(keyResult.Id, Messages.KeyResultSuccessAdded);
             }
@@ -81,6 +87,9 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _keyResultDal.DeleteAsync(existingKeyResult);
+
+                await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
+
                 return new SuccessResult(Messages.KeyResultSuccessDeleted);
             }
             catch (Exception ex)
@@ -112,14 +121,28 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult("You are not authorized to update this key result.", (int)HttpStatusCode.Forbidden);
                 }
 
-                existingKeyResult.Title = keyResultViewModel.Title;
+                // Partial update: a progress change does not resend the title.
+                if (keyResultViewModel.Title is not null)
+                {
+                    existingKeyResult.Title = keyResultViewModel.Title;
+                }
                 if (keyResultViewModel.TargetDate.HasValue)
                 {
                     existingKeyResult.TargetDate = keyResultViewModel.TargetDate.Value;
                 }
+                if (keyResultViewModel.Progress.HasValue)
+                {
+                    existingKeyResult.Progress = keyResultViewModel.Progress.Value;
+                }
                 existingKeyResult.UpdatedDate = DateTime.UtcNow;
 
                 await _keyResultDal.UpdateAsync(existingKeyResult);
+
+                if (keyResultViewModel.Progress.HasValue)
+                {
+                    await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
+                }
+
                 return new SuccessResult(Messages.KeyResultSuccessUpdated);
             }
             catch (Exception ex)

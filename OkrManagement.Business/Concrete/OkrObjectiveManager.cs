@@ -22,10 +22,12 @@ namespace OkrManagement.Business.Concrete
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
         private readonly IPeriodService _periodService;
+        private readonly IProgressRollupService _progressRollup;
         private readonly ILogger<OkrObjectiveManager> _logger;
 
         public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
-            IPeriodService periodService, ILogger<OkrObjectiveManager> logger)
+            IPeriodService periodService, IProgressRollupService progressRollup,
+            ILogger<OkrObjectiveManager> logger)
         {
             _objectiveDal = objectiveDal;
             _mapper = mapper;
@@ -35,6 +37,7 @@ namespace OkrManagement.Business.Concrete
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _periodService = periodService;
+            _progressRollup = progressRollup;
             _logger = logger;
         }
 
@@ -291,12 +294,22 @@ namespace OkrManagement.Business.Concrete
                     existingObjective.Weight = objectiveViewModel.Weight.Value;
                 if (objectiveViewModel.StatusId.HasValue)
                     existingObjective.StatusId = objectiveViewModel.StatusId.Value;
-                if (objectiveViewModel.Progress.HasValue)
+                // Progress is derived once the objective has key results; accepting
+                // a value here would only be overwritten by the next rollup.
+                if (objectiveViewModel.Progress.HasValue &&
+                    !await _progressRollup.ObjectiveProgressIsDerivedAsync(id))
+                {
                     existingObjective.Progress = objectiveViewModel.Progress.Value;
+                }
 
                 existingObjective.UpdatedDate = DateTime.UtcNow;
 
                 await _objectiveDal.UpdateAsync(existingObjective);
+
+                // Weight and progress both change what the company objective above
+                // this one should read.
+                await _progressRollup.RecalculateForObjectiveAsync(id);
+
                 return new SuccessResult(Messages.ObjectiveUpdatedSuccess);
             }
             catch (Exception ex)

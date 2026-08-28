@@ -532,3 +532,11 @@
         gap: var(--space-1);
     }
 }
+/* Progress that is computed one level down */
+.derived-hint {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    white-space: nowrap;
+}

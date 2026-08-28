@@ -16,5 +16,11 @@ namespace OkrManagement.ViewModel.CompanyObjective
         public int TotalWeight { get; set; }
         public int StatusId { get; set; }
 
+        /// <summary>
+        /// True when department objectives are linked to this one, so its progress
+        /// is computed from them and a value sent by a client is ignored.
+        /// </summary>
+        public bool IsProgressDerived { get; set; }
+
     }
 }
