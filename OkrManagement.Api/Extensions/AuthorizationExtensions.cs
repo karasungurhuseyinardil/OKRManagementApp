@@ -8,20 +8,26 @@ namespace OkrManagement.Api.Extensions
     public static class AuthorizationExtensions
     {
         /// <summary>
-        /// Requires any permission on the given module (e.g. any of
-        /// <c>Users.View|Add|Edit|Delete</c>). Admin always satisfies the policy.
+        /// Requires one exact permission, e.g. <c>Users.Edit</c>. Admin always
+        /// satisfies the policy.
         /// </summary>
-        public static AuthorizationPolicyBuilder RequireModulePermission(
+        /// <remarks>
+        /// Exact, not by module prefix: matching the prefix would let a role
+        /// holding only <c>Users.View</c> through a policy meant for
+        /// <c>Users.Delete</c>.
+        /// </remarks>
+        public static AuthorizationPolicyBuilder RequirePermission(
             this AuthorizationPolicyBuilder builder,
-            string module)
+            string module,
+            string action)
         {
-            var prefix = module + ".";
+            var permission = AppPermissions.For(module, action);
 
             return builder.RequireAssertion(context =>
                 context.User.IsInRole(AppRoles.Admin) ||
                 context.User.Claims.Any(c =>
                     c.Type == AppClaimTypes.Permission &&
-                    c.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
+                    string.Equals(c.Value, permission, StringComparison.OrdinalIgnoreCase)));
         }
 
         public static IServiceCollection AddCurrentUser(this IServiceCollection services)

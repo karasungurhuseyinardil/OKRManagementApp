@@ -1,25 +1,53 @@
 namespace OkrManagement.Common.Security
 {
     /// <summary>
-    /// Authorization policy names. Each maps to a permission module in
-    /// <see cref="AppPermissions"/>; Admin satisfies all of them.
+    /// Authorization policy names. Each names one permission - a module and an
+    /// action - and is satisfied by holding exactly that permission. Admin
+    /// satisfies all of them.
     /// </summary>
+    /// <remarks>
+    /// Policies used to be per module, which meant any permission on a module
+    /// satisfied every policy on it: a role with <c>Users.View</c> could create
+    /// and delete users, and assign roles. Naming the action closes that.
+    /// </remarks>
     public static class AppPolicies
     {
-        public const string ManageUsers = "ManageUsers";
-        public const string ManageRoles = "ManageRoles";
-        public const string ManageDepartments = "ManageDepartments";
-        public const string ManagePeriods = "ManagePeriods";
-        public const string ViewAuditLogs = "ViewAuditLogs";
-        public const string ViewReports = "ViewReports";
+        /// <summary>
+        /// Distinguishes a policy name from the permission it requires, so the
+        /// two cannot be confused where they appear side by side.
+        /// </summary>
+        public const string Prefix = "Perm:";
 
-        /// <summary>Writing company objectives. Read stays open to any signed-in user.</summary>
-        public const string ManageCompanyOkrs = "ManageCompanyOkrs";
+        /// <summary>Policy name for one permission, e.g. <c>Perm:Users.Edit</c>.</summary>
+        public static string For(string module, string action) => $"{Prefix}{module}.{action}";
 
-        /// <summary>Writing department objectives - the objectives a manager files for a team.</summary>
-        public const string ManageTeamOkrs = "ManageTeamOkrs";
+        public const string UsersView = "Perm:Users.View";
+        public const string UsersAdd = "Perm:Users.Add";
+        public const string UsersEdit = "Perm:Users.Edit";
+        public const string UsersDelete = "Perm:Users.Delete";
 
-        public const string ViewOrganizationTree = "ViewOrganizationTree";
+        public const string RolesAdd = "Perm:Roles.Add";
+        public const string RolesEdit = "Perm:Roles.Edit";
+        public const string RolesDelete = "Perm:Roles.Delete";
+
+        public const string DepartmentsAdd = "Perm:Departments.Add";
+        public const string DepartmentsEdit = "Perm:Departments.Edit";
+        public const string DepartmentsDelete = "Perm:Departments.Delete";
+
+        public const string PeriodsAdd = "Perm:Periods.Add";
+        public const string PeriodsEdit = "Perm:Periods.Edit";
+        public const string PeriodsDelete = "Perm:Periods.Delete";
+
+        public const string CompanyOkrsAdd = "Perm:CompanyOKRs.Add";
+        public const string CompanyOkrsEdit = "Perm:CompanyOKRs.Edit";
+        public const string CompanyOkrsDelete = "Perm:CompanyOKRs.Delete";
+
+        public const string TeamOkrsAdd = "Perm:TeamOKRs.Add";
+        public const string TeamOkrsEdit = "Perm:TeamOKRs.Edit";
+
+        public const string AuditLogsView = "Perm:AuditLogs.View";
+        public const string ReportsView = "Perm:Reports.View";
+        public const string OrganizationTreeView = "Perm:OrganizationTree.View";
     }
 
     /// <summary>
@@ -43,6 +71,15 @@ namespace OkrManagement.Common.Security
         public const string Add = "Add";
         public const string Edit = "Edit";
         public const string Delete = "Delete";
+
+        /// <summary>Every module, so startup can register a policy for each permission.</summary>
+        public static readonly string[] AllModules =
+        [
+            Users, Roles, Departments, Periods, AuditLogs,
+            Reports, CompanyOkrs, TeamOkrs, OrganizationTree
+        ];
+
+        public static readonly string[] AllActions = [View, Add, Edit, Delete];
 
         /// <summary>Builds a permission value, e.g. <c>Users.Edit</c>.</summary>
         public static string For(string module, string action) => $"{module}.{action}";

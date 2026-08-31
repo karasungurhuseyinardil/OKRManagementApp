@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Common.Enum;
@@ -13,7 +13,7 @@ namespace OkrManagement.Api.Controllers
     /// the managers that perform the actions.
     /// </summary>
     [ApiController]
-    [Authorize(Policy = AppPolicies.ViewAuditLogs)]
+    [Authorize(Policy = AppPolicies.AuditLogsView)]
     public class AuditLogController : BaseController
     {
         private readonly IAuditLogService _auditLogService;

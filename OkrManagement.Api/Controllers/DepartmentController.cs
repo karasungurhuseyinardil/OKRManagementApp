@@ -32,7 +32,7 @@ namespace OkrManagement.Api.Controllers
         /// Create a new department
         /// </summary>
         [HttpPost]
-        [Authorize(Policy = AppPolicies.ManageDepartments)]
+        [Authorize(Policy = AppPolicies.DepartmentsAdd)]
         public async Task<IActionResult> CreateDepartment([FromBody] DepartmentViewModel departmentViewModel)
         {
             var result = await _departmentService.CreateDepartmentAsync(departmentViewModel);
@@ -44,7 +44,7 @@ namespace OkrManagement.Api.Controllers
         /// Update a department
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Policy = AppPolicies.ManageDepartments)]
+        [Authorize(Policy = AppPolicies.DepartmentsEdit)]
         public async Task<IActionResult> UpdateDepartment(int id, [FromBody] DepartmentViewModel departmentViewModel)
         {
             var result = await _departmentService.UpdateDepartmentAsync(id, departmentViewModel);
@@ -56,7 +56,7 @@ namespace OkrManagement.Api.Controllers
         /// Delete a department
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Policy = AppPolicies.ManageDepartments)]
+        [Authorize(Policy = AppPolicies.DepartmentsDelete)]
         public async Task<IActionResult> DeleteDepartment(int id)
         {
             var result = await _departmentService.DeleteDepartmentAsync(id);

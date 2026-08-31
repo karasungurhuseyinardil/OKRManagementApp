@@ -96,11 +96,29 @@ const AdminPanel = () => {
 
     // Check permissions (support both old and new granular permissions)
     const isAdmin = hasRole('Admin');
-    const canManageUsers = hasPermission('ManageUsers') || hasPermission('Users.View');
-    const canManageRoles = hasPermission('ManageRoles') || hasPermission('Roles.View');
-    const canManageDepartments = hasPermission('ManageDepartments') || hasPermission('Departments.View');
-    const canManagePeriods = hasPermission('ManagePeriods') || hasPermission('Periods.View');
-    const canViewAuditLogs = hasPermission('ViewAuditLogs') || hasPermission('AuditLogs.View');
+    const canManageUsers = hasPermission('Users.View');
+    const canManageRoles = hasPermission('Roles.View');
+    const canManageDepartments = hasPermission('Departments.View');
+    const canManagePeriods = hasPermission('Periods.View');
+    const canViewAuditLogs = hasPermission('AuditLogs.View');
+
+    const canAddUsers = hasPermission('Users.Add');
+    const canEditUsers = hasPermission('Users.Edit');
+    // Deleting a user and granting a role are the same permission on the API:
+    // handing out a role is how someone becomes an admin.
+    const canDeleteUsers = hasPermission('Users.Delete');
+
+    const canAddRoles = hasPermission('Roles.Add');
+    const canEditRoles = hasPermission('Roles.Edit');
+    const canDeleteRoles = hasPermission('Roles.Delete');
+
+    const canAddDepartments = hasPermission('Departments.Add');
+    const canEditDepartments = hasPermission('Departments.Edit');
+    const canDeleteDepartments = hasPermission('Departments.Delete');
+
+    const canAddPeriods = hasPermission('Periods.Add');
+    const canEditPeriods = hasPermission('Periods.Edit');
+    const canDeletePeriods = hasPermission('Periods.Delete');
     const hasAccess = isAdmin || canManageUsers || canManageRoles || canManageDepartments
         || canManagePeriods || canViewAuditLogs;
 
@@ -872,13 +890,15 @@ const AdminPanel = () => {
                                     onChange={(e) => setUserSearch(e.target.value)}
                                 />
                             </label>
-                            <button
-                                className="btn btn-primary"
-                                onClick={() => setIsAddUserModalOpen(true)}
-                            >
-                                <UserPlus size={18} />
-                                Add User
-                            </button>
+                            {canAddUsers && (
+                                <button
+                                    className="btn btn-primary"
+                                    onClick={() => setIsAddUserModalOpen(true)}
+                                >
+                                    <UserPlus size={18} />
+                                    Add User
+                                </button>
+                            )}
                         </div>
                     </div>
 
@@ -926,6 +946,7 @@ const AdminPanel = () => {
                                                     className={`btn btn-sm btn-ghost ${user.isActive ? 'btn-status-active' : 'btn-status-inactive'}`}
                                                     title={user.isActive ? 'Deactivate' : 'Activate'}
                                                     onClick={() => handleToggleUserStatus(user)}
+                                                    hidden={!canEditUsers}
                                                     disabled={user.id === parseInt(getUserId()) || isAdminUser(user) || togglingUserId === user.id}
                                                 >
                                                     {togglingUserId === user.id ? <RefreshCw size={16} className="spin" /> : (user.isActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />)}
@@ -935,6 +956,7 @@ const AdminPanel = () => {
                                                     className="btn btn-sm btn-ghost"
                                                     title="Edit"
                                                     onClick={() => handleEditUser(user)}
+                                                    hidden={!canEditUsers}
                                                     disabled={isAdminUser(user)}
                                                 >
                                                     <Edit2 size={16} />
@@ -944,6 +966,7 @@ const AdminPanel = () => {
                                                     className="btn btn-sm btn-ghost btn-danger"
                                                     title="Delete"
                                                     onClick={() => handleDeleteUser(user.id)}
+                                                    hidden={!canDeleteUsers}
                                                     disabled={user.id === parseInt(getUserId()) || isAdminUser(user)}
                                                 >
                                                     <Trash2 size={16} />
@@ -991,6 +1014,7 @@ const AdminPanel = () => {
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddRoleModalOpen(true)}
+                            hidden={!canAddRoles}
                         >
                             <Plus size={18} />
                             Add Role
@@ -1021,6 +1045,7 @@ const AdminPanel = () => {
                                         className="btn btn-sm btn-ghost"
                                         title="Edit permissions"
                                         onClick={() => handleEditRole(role)}
+                                        hidden={!canEditRoles}
                                     >
                                         <Edit2 size={14} />
                                         Edit
@@ -1029,6 +1054,7 @@ const AdminPanel = () => {
                                         className="btn btn-sm btn-ghost btn-danger"
                                         title={isSystemRole(role) ? `${role.name} sistem rolü silinemez` : 'Delete'}
                                         onClick={() => handleDeleteRole(role.id)}
+                                        hidden={!canDeleteRoles}
                                         disabled={isSystemRole(role)}
                                     >
                                         <Trash2 size={14} />
@@ -1049,6 +1075,7 @@ const AdminPanel = () => {
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddDeptModalOpen(true)}
+                            hidden={!canAddDepartments}
                         >
                             <Plus size={18} />
                             Add Department
@@ -1075,6 +1102,7 @@ const AdminPanel = () => {
                                                     className="btn btn-sm btn-ghost"
                                                     title="Edit"
                                                     onClick={() => handleEditDepartment(dept)}
+                                                    hidden={!canEditDepartments}
                                                 >
                                                     <Edit2 size={16} />
                                                     <span>Edit</span>
@@ -1083,6 +1111,7 @@ const AdminPanel = () => {
                                                     className="btn btn-sm btn-ghost btn-danger"
                                                     title="Delete"
                                                     onClick={() => handleDeleteDepartment(dept.id)}
+                                                    hidden={!canDeleteDepartments}
                                                 >
                                                     <Trash2 size={16} />
                                                     <span>Delete</span>
@@ -1105,6 +1134,7 @@ const AdminPanel = () => {
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddPeriodModalOpen(true)}
+                            hidden={!canAddPeriods}
                         >
                             <Plus size={18} />
                             Add Period
@@ -1142,6 +1172,7 @@ const AdminPanel = () => {
                                                         className="btn btn-sm btn-ghost"
                                                         title="Make this the current period"
                                                         onClick={() => handleSetCurrentPeriod(period.id)}
+                                                        hidden={!canEditPeriods}
                                                     >
                                                         <CalendarCheck size={16} />
                                                         <span>Set current</span>
@@ -1151,6 +1182,7 @@ const AdminPanel = () => {
                                                     className="btn btn-sm btn-ghost"
                                                     title="Edit"
                                                     onClick={() => handleEditPeriod(period)}
+                                                    hidden={!canEditPeriods}
                                                 >
                                                     <Edit2 size={16} />
                                                     <span>Edit</span>
@@ -1159,6 +1191,7 @@ const AdminPanel = () => {
                                                     className="btn btn-sm btn-ghost btn-danger"
                                                     title="Delete"
                                                     onClick={() => handleDeletePeriod(period)}
+                                                    hidden={!canDeletePeriods}
                                                     disabled={period.isCurrent}
                                                 >
                                                     <Trash2 size={16} />

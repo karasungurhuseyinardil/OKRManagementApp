@@ -20,7 +20,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPost("add")]
-        [Authorize(Policy = AppPolicies.ManageCompanyOkrs)]
+        [Authorize(Policy = AppPolicies.CompanyOkrsAdd)]
         public async Task<IActionResult> CreateCompanyObjective([FromBody] AddCompanyObjectiveViewModel companyObjectiveViewModel)
         {
             var result = await _companyObjectiveService.CreateCompanyObjectiveAsync(companyObjectiveViewModel);
@@ -49,7 +49,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Policy = AppPolicies.ManageCompanyOkrs)]
+        [Authorize(Policy = AppPolicies.CompanyOkrsEdit)]
         public async Task<IActionResult> UpdateCompanyObjective([FromBody] UpdateCompanyObjectiveViewModel companyObjectiveViewModel, [FromRoute] int id)
         {
             var result = await _companyObjectiveService.UpdateCompanyObjectiveAsync(companyObjectiveViewModel, id);
@@ -58,7 +58,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Policy = AppPolicies.ManageCompanyOkrs)]
+        [Authorize(Policy = AppPolicies.CompanyOkrsDelete)]
         public async Task<IActionResult> DeleteCompanyObjective([FromRoute] int id)
         {
             var result = await _companyObjectiveService.DeleteCompanyObjectiveAsync(id);

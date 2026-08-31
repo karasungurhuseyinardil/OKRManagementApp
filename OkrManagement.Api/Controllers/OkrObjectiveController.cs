@@ -27,7 +27,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPost("departmentObjectiveCreate")] // Departman Yöneticileri için Okr Ekleme İşlemi
-        [Authorize(Policy = AppPolicies.ManageTeamOkrs)]
+        [Authorize(Policy = AppPolicies.TeamOkrsAdd)]
         public async Task<IActionResult> CreateDepartmentObjective([FromBody] AddDepartmentOkrObjectiveViewModel objectiveViewModel)
         {
             var result = await _objectiveService.CreateDepartmanObjectiveAsync(objectiveViewModel);
@@ -55,7 +55,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPut("departmentObjectivePut/{id}")]  // Departman Yöneticileri için Okr Düzenleme İşlemi
-        [Authorize(Policy = AppPolicies.ManageTeamOkrs)]
+        [Authorize(Policy = AppPolicies.TeamOkrsEdit)]
         public async Task<IActionResult> UpdateDepartmentOkrObjective([FromBody] UpdateDepartmentOkrObjectiveViewModel objectiveViewModel, [FromRoute] int id)
         {
             var result = await _objectiveService.UpdateDepartmentOkrObjectiveAsync(objectiveViewModel, id);

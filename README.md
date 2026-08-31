@@ -156,30 +156,36 @@ Seeder ve frontend izin matrisi bu listeyle uyumlu kalmalıdır.
 
 `Admin` rolü tüm policy'leri karşılar.
 
-Her modülün bir policy'si vardır ve uçlar rol adına değil bu policy'lere bakar:
+Her izin (`Modül.Aksiyon`) için bir policy vardır ve uçlar rol adına değil bu
+policy'lere bakar. Policy adları `Perm:` önekiyle üretilir, örneğin
+`Perm:Users.Delete`; kayıt işlemi `AppPermissions.AllModules` × `AllActions`
+üzerinden döngüyle yapılır, böylece yeni bir modül policy'siz kalamaz.
 
-| Uç | Policy | Modül |
-|---|---|---|
-| Kullanıcı yazma | `ManageUsers` | `Users` |
-| Rol yazma | `ManageRoles` | `Roles` |
-| Departman yazma | `ManageDepartments` | `Departments` |
-| Dönem yazma | `ManagePeriods` | `Periods` |
-| Denetim kaydı okuma | `ViewAuditLogs` | `AuditLogs` |
-| Rapor okuma / export | `ViewReports` | `Reports` |
-| **Şirket hedefi yazma** | `ManageCompanyOkrs` | `CompanyOKRs` |
-| **Departman hedefi yazma** | `ManageTeamOkrs` | `TeamOKRs` |
-| **Organizasyon şeması okuma** | `ViewOrganizationTree` | `OrganizationTree` |
+| Uç | Gereken izin |
+|---|---|
+| `GET /api/User/all` | `Users.View` |
+| Kullanıcı oluşturma / güncelleme / silme | `Users.Add` / `Users.Edit` / `Users.Delete` |
+| Rol atama ve kaldırma | `Users.Delete` |
+| Rol oluşturma / güncelleme / silme | `Roles.Add` / `Roles.Edit` / `Roles.Delete` |
+| Departman yazma | `Departments.Add` / `.Edit` / `.Delete` |
+| Dönem yazma, aktif dönem değiştirme | `Periods.Add` / `.Edit` / `.Delete` |
+| Şirket hedefi yazma | `CompanyOKRs.Add` / `.Edit` / `.Delete` |
+| Departman hedefi açma / düzenleme | `TeamOKRs.Add` / `TeamOKRs.Edit` |
+| Denetim kaydı okuma | `AuditLogs.View` |
+| Rapor okuma / export | `Reports.View` |
+| Organizasyon şeması (`subordinates`) | `OrganizationTree.View` |
 
-Şirket hedeflerini **okumak** yalnızca oturum ister; yazmak `CompanyOKRs` iznine
-bağlıdır ve seeder bu izni sadece Admin'e verir. Manager'ın `TeamOKRs` izinleri
-durduğu için departman hedeflerini açmaya ve düzenlemeye devam eder. Bireysel
-hedeflerde uç seviyesinde izin aranmaz; sahiplik kuralı business katmanındadır.
+Rol atama neden `Users.Delete`? Çünkü birine rol vermek onu Admin yapmanın
+yoludur; modülün en güçlü aksiyonuna bağlanması doğru olan.
 
-> **Bilinen sınır:** `RequireModulePermission` modül seviyesinde çalışır -
-> `TeamOKRs.` ile başlayan *herhangi* bir izin policy'yi geçirir. Yani seeder'da
-> Manager'a bilerek verilmeyen `TeamOKRs.Delete` ayrımı uç noktada
-> zorlanamıyor. Aksiyon bazlı bir kontrol (`RequirePermission(modül, aksiyon)`)
-> ayrı bir iş olarak duruyor.
+Şirket hedeflerini **okumak** yalnızca oturum ister. Bireysel hedeflerde uç
+seviyesinde izin aranmaz; sahiplik kuralı business katmanındadır.
+
+> **Not:** Policy'ler bir zamanlar modül seviyesindeydi ve ön ek eşliyordu.
+> Bu, `Users.View` iznine sahip bir rolün kullanıcı silme ve rol atama
+> uçlarından da geçmesi demekti - yani Manager kendine Admin rolü verebilirdi.
+> Aksiyonun adı artık policy'nin parçası; `RequirePermission(modül, aksiyon)`
+> tam eşleşme arar.
 
 ### Oturum: access + refresh token
 

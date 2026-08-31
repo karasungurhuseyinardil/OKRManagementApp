@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Common.Security;
@@ -8,7 +8,7 @@ using OkrManagement.ViewModel.Report;
 namespace OkrManagement.Api.Controllers
 {
     [ApiController]
-    [Authorize(Policy = AppPolicies.ViewReports)]
+    [Authorize(Policy = AppPolicies.ReportsView)]
     public class ReportController : BaseController
     {
         private readonly IReportService _reportService;

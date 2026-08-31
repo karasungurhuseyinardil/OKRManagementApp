@@ -28,20 +28,23 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
-builder.Services.AddAuthorizationBuilder()
+var authorization = builder.Services.AddAuthorizationBuilder()
     // Every endpoint requires authentication unless it opts out with [AllowAnonymous].
     .SetFallbackPolicy(new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
-        .Build())
-    .AddPolicy(AppPolicies.ManageUsers, p => p.RequireModulePermission(AppPermissions.Users))
-    .AddPolicy(AppPolicies.ManageRoles, p => p.RequireModulePermission(AppPermissions.Roles))
-    .AddPolicy(AppPolicies.ManageDepartments, p => p.RequireModulePermission(AppPermissions.Departments))
-    .AddPolicy(AppPolicies.ManagePeriods, p => p.RequireModulePermission(AppPermissions.Periods))
-    .AddPolicy(AppPolicies.ViewAuditLogs, p => p.RequireModulePermission(AppPermissions.AuditLogs))
-    .AddPolicy(AppPolicies.ViewReports, p => p.RequireModulePermission(AppPermissions.Reports))
-    .AddPolicy(AppPolicies.ManageCompanyOkrs, p => p.RequireModulePermission(AppPermissions.CompanyOkrs))
-    .AddPolicy(AppPolicies.ManageTeamOkrs, p => p.RequireModulePermission(AppPermissions.TeamOkrs))
-    .AddPolicy(AppPolicies.ViewOrganizationTree, p => p.RequireModulePermission(AppPermissions.OrganizationTree));
+        .Build());
+
+// One policy per permission, registered from the same lists the seeder and the
+// frontend matrix use, so a new module cannot arrive without its policies.
+foreach (var module in AppPermissions.AllModules)
+{
+    foreach (var action in AppPermissions.AllActions)
+    {
+        authorization.AddPolicy(
+            AppPolicies.For(module, action),
+            policy => policy.RequirePermission(module, action));
+    }
+}
 
 builder.Services.AddBusinessServices();
 builder.Services.AddDataAccessServices(builder.Configuration);

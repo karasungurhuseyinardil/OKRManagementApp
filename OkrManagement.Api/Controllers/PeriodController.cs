@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Common.Security;
@@ -37,7 +37,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Policy = AppPolicies.ManagePeriods)]
+        [Authorize(Policy = AppPolicies.PeriodsAdd)]
         public async Task<IActionResult> CreatePeriod([FromBody] AddPeriodViewModel periodViewModel)
         {
             var result = await _periodService.CreatePeriodAsync(periodViewModel);
@@ -46,7 +46,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Policy = AppPolicies.ManagePeriods)]
+        [Authorize(Policy = AppPolicies.PeriodsEdit)]
         public async Task<IActionResult> UpdatePeriod([FromRoute] int id, [FromBody] UpdatePeriodViewModel periodViewModel)
         {
             var result = await _periodService.UpdatePeriodAsync(id, periodViewModel);
@@ -56,7 +56,7 @@ namespace OkrManagement.Api.Controllers
 
         /// <summary>Moves the current-period flag onto this period.</summary>
         [HttpPost("{id}/current")]
-        [Authorize(Policy = AppPolicies.ManagePeriods)]
+        [Authorize(Policy = AppPolicies.PeriodsEdit)]
         public async Task<IActionResult> SetCurrentPeriod([FromRoute] int id)
         {
             var result = await _periodService.SetCurrentPeriodAsync(id);
@@ -65,7 +65,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Policy = AppPolicies.ManagePeriods)]
+        [Authorize(Policy = AppPolicies.PeriodsDelete)]
         public async Task<IActionResult> DeletePeriod([FromRoute] int id)
         {
             var result = await _periodService.DeletePeriodAsync(id);

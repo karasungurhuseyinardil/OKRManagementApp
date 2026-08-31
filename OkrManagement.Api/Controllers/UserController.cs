@@ -23,6 +23,7 @@ namespace OkrManagement.Api.Controllers
         /// </summary>
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PagedResult<UserViewModel>))]
         [HttpGet("all")]
+        [Authorize(Policy = AppPolicies.UsersView)]
         public async Task<IActionResult> GetAllUsers(
             [FromQuery] string? search,
             [FromQuery] int? page,
@@ -54,7 +55,7 @@ namespace OkrManagement.Api.Controllers
 
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ManagerViewModel))]
         [HttpGet("subordinates/{id}")]
-        [Authorize(Policy = AppPolicies.ViewOrganizationTree)]
+        [Authorize(Policy = AppPolicies.OrganizationTreeView)]
         public async Task<IActionResult> GetSubordinates([FromRoute] int id)
         {
             var result = await _userService.GetSubordinatesAsync(id);
@@ -69,7 +70,7 @@ namespace OkrManagement.Api.Controllers
         /// Create a new user (requires ManageUsers permission)
         /// </summary>
         [HttpPost("create")]
-        [Authorize(Policy = AppPolicies.ManageUsers)]
+        [Authorize(Policy = AppPolicies.UsersAdd)]
         public async Task<IActionResult> CreateUser([FromBody] CreateUserViewModel userViewModel)
         {
             var result = await _userService.CreateUserAsync(userViewModel);
@@ -84,7 +85,7 @@ namespace OkrManagement.Api.Controllers
         /// Update user (role and active status)
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Policy = AppPolicies.ManageUsers)]
+        [Authorize(Policy = AppPolicies.UsersEdit)]
         public async Task<IActionResult> UpdateUser([FromRoute] int id, [FromBody] UpdateUserViewModel userViewModel)
         {
             var result = await _userService.UpdateUserAsync(id, userViewModel);
@@ -99,7 +100,7 @@ namespace OkrManagement.Api.Controllers
         /// Delete user (soft delete)
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Policy = AppPolicies.ManageUsers)]
+        [Authorize(Policy = AppPolicies.UsersDelete)]
         public async Task<IActionResult> DeleteUser([FromRoute] int id)
         {
             var result = await _userService.DeleteUserAsync(id);
@@ -113,8 +114,10 @@ namespace OkrManagement.Api.Controllers
         /// <summary>
         /// Assign a role to a user
         /// </summary>
+        // Granting a role is how someone becomes an admin, so it follows the
+        // strictest action on the module rather than a plain edit.
         [HttpPost("{userId}/roles/{roleId}")]
-        [Authorize(Policy = AppPolicies.ManageUsers)]
+        [Authorize(Policy = AppPolicies.UsersDelete)]
         public async Task<IActionResult> AssignRole([FromRoute] int userId, [FromRoute] int roleId)
         {
             var result = await _userService.AssignRoleAsync(userId, roleId);
@@ -129,7 +132,7 @@ namespace OkrManagement.Api.Controllers
         /// Remove a role from a user
         /// </summary>
         [HttpDelete("{userId}/roles/{roleId}")]
-        [Authorize(Policy = AppPolicies.ManageUsers)]
+        [Authorize(Policy = AppPolicies.UsersDelete)]
         public async Task<IActionResult> RemoveRole([FromRoute] int userId, [FromRoute] int roleId)
         {
             var result = await _userService.RemoveRoleAsync(userId, roleId);

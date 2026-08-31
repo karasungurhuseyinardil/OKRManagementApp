@@ -33,7 +33,7 @@ namespace OkrManagement.Api.Controllers
         /// Create a new role (requires ManageRoles permission)
         /// </summary>
         [HttpPost]
-        [Authorize(Policy = AppPolicies.ManageRoles)]
+        [Authorize(Policy = AppPolicies.RolesAdd)]
         public async Task<IActionResult> CreateRole([FromBody] RoleViewModel roleViewModel)
         {
             var result = await _roleService.CreateRoleAsync(roleViewModel);
@@ -45,7 +45,7 @@ namespace OkrManagement.Api.Controllers
         /// Update a role (requires ManageRoles permission)
         /// </summary>
         [HttpPut("{id}")]
-        [Authorize(Policy = AppPolicies.ManageRoles)]
+        [Authorize(Policy = AppPolicies.RolesEdit)]
         public async Task<IActionResult> UpdateRole([FromRoute] int id, [FromBody] RoleViewModel roleViewModel)
         {
             var result = await _roleService.UpdateRoleAsync(id, roleViewModel);
@@ -57,7 +57,7 @@ namespace OkrManagement.Api.Controllers
         /// Delete a role (requires ManageRoles permission)
         /// </summary>
         [HttpDelete("{id}")]
-        [Authorize(Policy = AppPolicies.ManageRoles)]
+        [Authorize(Policy = AppPolicies.RolesDelete)]
         public async Task<IActionResult> DeleteRole([FromRoute] int id)
         {
             var result = await _roleService.DeleteRoleAsync(id);
