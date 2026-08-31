@@ -150,6 +150,31 @@ Seeder ve frontend izin matrisi bu listeyle uyumlu kalmalıdır.
 
 `Admin` rolü tüm policy'leri karşılar.
 
+Her modülün bir policy'si vardır ve uçlar rol adına değil bu policy'lere bakar:
+
+| Uç | Policy | Modül |
+|---|---|---|
+| Kullanıcı yazma | `ManageUsers` | `Users` |
+| Rol yazma | `ManageRoles` | `Roles` |
+| Departman yazma | `ManageDepartments` | `Departments` |
+| Dönem yazma | `ManagePeriods` | `Periods` |
+| Denetim kaydı okuma | `ViewAuditLogs` | `AuditLogs` |
+| Rapor okuma / export | `ViewReports` | `Reports` |
+| **Şirket hedefi yazma** | `ManageCompanyOkrs` | `CompanyOKRs` |
+| **Departman hedefi yazma** | `ManageTeamOkrs` | `TeamOKRs` |
+| **Organizasyon şeması okuma** | `ViewOrganizationTree` | `OrganizationTree` |
+
+Şirket hedeflerini **okumak** yalnızca oturum ister; yazmak `CompanyOKRs` iznine
+bağlıdır ve seeder bu izni sadece Admin'e verir. Manager'ın `TeamOKRs` izinleri
+durduğu için departman hedeflerini açmaya ve düzenlemeye devam eder. Bireysel
+hedeflerde uç seviyesinde izin aranmaz; sahiplik kuralı business katmanındadır.
+
+> **Bilinen sınır:** `RequireModulePermission` modül seviyesinde çalışır -
+> `TeamOKRs.` ile başlayan *herhangi* bir izin policy'yi geçirir. Yani seeder'da
+> Manager'a bilerek verilmeyen `TeamOKRs.Delete` ayrımı uç noktada
+> zorlanamıyor. Aksiyon bazlı bir kontrol (`RequirePermission(modül, aksiyon)`)
+> ayrı bir iş olarak duruyor.
+
 ### Oturum: access + refresh token
 
 Login iki token döner:

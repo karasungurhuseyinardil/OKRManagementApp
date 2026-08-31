@@ -12,6 +12,14 @@ namespace OkrManagement.Common.Security
         public const string ManagePeriods = "ManagePeriods";
         public const string ViewAuditLogs = "ViewAuditLogs";
         public const string ViewReports = "ViewReports";
+
+        /// <summary>Writing company objectives. Read stays open to any signed-in user.</summary>
+        public const string ManageCompanyOkrs = "ManageCompanyOkrs";
+
+        /// <summary>Writing department objectives - the objectives a manager files for a team.</summary>
+        public const string ManageTeamOkrs = "ManageTeamOkrs";
+
+        public const string ViewOrganizationTree = "ViewOrganizationTree";
     }
 
     /// <summary>

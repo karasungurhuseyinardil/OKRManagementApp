@@ -25,13 +25,14 @@ import {
 import './CompanyOKRs.css';
 
 const CompanyOKRs = () => {
-    const { hasRole } = useAuth();
+    const { hasPermission } = useAuth();
     const { selectedPeriodId } = usePeriod();
 
-    // Yetki kontrolleri - Sadece Admin şirket OKR'larını düzenleyebilir/silebilir
-    const isAdmin = hasRole('Admin');
-    const canEdit = isAdmin;
-    const canDelete = isAdmin;
+    // Yetki kontrolleri, rol adına değil izin matrisine bakar: API de aynı
+    // CompanyOKRs modülüne bakıyor. Seed'de bu izinler yalnızca Admin'de.
+    const canAdd = hasPermission('CompanyOKRs.Add');
+    const canEdit = hasPermission('CompanyOKRs.Edit');
+    const canDelete = hasPermission('CompanyOKRs.Delete');
 
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -163,13 +164,15 @@ const CompanyOKRs = () => {
                             <RefreshCw size={18} />
                             Refresh
                         </button>
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => setIsAddModalOpen(true)}
-                        >
-                            <Plus size={18} />
-                            Add Objective
-                        </button>
+                        {canAdd && (
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => setIsAddModalOpen(true)}
+                            >
+                                <Plus size={18} />
+                                Add Objective
+                            </button>
+                        )}
                     </div>
                 </div>
                 <p className="page-subtitle">
@@ -299,13 +302,15 @@ const CompanyOKRs = () => {
                         <Building2 size={64} />
                         <h3>No Company OKRs Found</h3>
                         <p>Get started by creating your first company objective</p>
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => setIsAddModalOpen(true)}
-                        >
-                            <Plus size={18} />
-                            Add Objective
-                        </button>
+                        {canAdd && (
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => setIsAddModalOpen(true)}
+                            >
+                                <Plus size={18} />
+                                Add Objective
+                            </button>
+                        )}
                     </div>
                 )}
             </div>

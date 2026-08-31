@@ -54,6 +54,7 @@ namespace OkrManagement.Api.Controllers
 
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ManagerViewModel))]
         [HttpGet("subordinates/{id}")]
+        [Authorize(Policy = AppPolicies.ViewOrganizationTree)]
         public async Task<IActionResult> GetSubordinates([FromRoute] int id)
         {
             var result = await _userService.GetSubordinatesAsync(id);

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.ViewModel.CompanyObjective;
 
@@ -19,7 +20,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPost("add")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Policy = AppPolicies.ManageCompanyOkrs)]
         public async Task<IActionResult> CreateCompanyObjective([FromBody] AddCompanyObjectiveViewModel companyObjectiveViewModel)
         {
             var result = await _companyObjectiveService.CreateCompanyObjectiveAsync(companyObjectiveViewModel);
@@ -48,7 +49,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Policy = AppPolicies.ManageCompanyOkrs)]
         public async Task<IActionResult> UpdateCompanyObjective([FromBody] UpdateCompanyObjectiveViewModel companyObjectiveViewModel, [FromRoute] int id)
         {
             var result = await _companyObjectiveService.UpdateCompanyObjectiveAsync(companyObjectiveViewModel, id);
@@ -57,7 +58,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Policy = AppPolicies.ManageCompanyOkrs)]
         public async Task<IActionResult> DeleteCompanyObjective([FromRoute] int id)
         {
             var result = await _companyObjectiveService.DeleteCompanyObjectiveAsync(id);

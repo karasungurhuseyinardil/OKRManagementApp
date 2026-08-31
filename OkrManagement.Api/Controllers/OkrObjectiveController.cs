@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.ViewModel.Objective;
 
@@ -26,7 +27,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPost("departmentObjectiveCreate")] // Departman Yöneticileri için Okr Ekleme İşlemi
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Policy = AppPolicies.ManageTeamOkrs)]
         public async Task<IActionResult> CreateDepartmentObjective([FromBody] AddDepartmentOkrObjectiveViewModel objectiveViewModel)
         {
             var result = await _objectiveService.CreateDepartmanObjectiveAsync(objectiveViewModel);
@@ -54,7 +55,7 @@ namespace OkrManagement.Api.Controllers
         }
 
         [HttpPut("departmentObjectivePut/{id}")]  // Departman Yöneticileri için Okr Düzenleme İşlemi
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Policy = AppPolicies.ManageTeamOkrs)]
         public async Task<IActionResult> UpdateDepartmentOkrObjective([FromBody] UpdateDepartmentOkrObjectiveViewModel objectiveViewModel, [FromRoute] int id)
         {
             var result = await _objectiveService.UpdateDepartmentOkrObjectiveAsync(objectiveViewModel, id);
