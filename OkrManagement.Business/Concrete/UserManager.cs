@@ -5,6 +5,7 @@ using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Concrete;
 using OkrManagement.Business.Constants;
 using OkrManagement.Common.Enum;
+using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -82,6 +83,9 @@ namespace OkrManagement.Business.Concrete
                     UpdatedDate = DateTime.UtcNow
                 };
 
+                user.NormalizedSearch = SearchNormalizer.Combine(
+                    user.FirstName, user.LastName, user.EmailAddress);
+
                 await _userDal.AddAsync(user);
 
                 var userRole = new UserRole
@@ -157,6 +161,11 @@ namespace OkrManagement.Business.Concrete
                         user.SecurityStamp = Guid.NewGuid().ToString("N");
                     }
                 }
+
+                // Any of the three may have changed; recomputing all of them is
+                // cheaper than working out which.
+                user.NormalizedSearch = SearchNormalizer.Combine(
+                    user.FirstName, user.LastName, user.EmailAddress);
 
                 user.UpdatedDate = DateTime.UtcNow;
                 await _userDal.UpdateAsync(user);

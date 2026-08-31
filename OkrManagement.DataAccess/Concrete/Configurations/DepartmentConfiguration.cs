@@ -9,6 +9,7 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         public void Configure(EntityTypeBuilder<Department> builder)
         {
             builder.Property(d => d.Name).IsRequired().HasMaxLength(150);
+            builder.Property(d => d.NormalizedName).IsRequired().HasMaxLength(150);
             builder.HasIndex(d => d.Name).IsUnique();
         }
     }

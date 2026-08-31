@@ -29,11 +29,15 @@ import {
 import './TeamOKRs.css';
 
 const TeamOKRs = () => {
-    const { getUserId, hasRole } = useAuth();
+    const { getUserId, hasRole, hasPermission } = useAuth();
     const { selectedPeriodId } = usePeriod();
 
-    // Manager veya Admin rolü olanlar takım OKR'larını düzenleyebilir/silebilir
+    // Manager veya Admin rolü olanlar takım OKR'larını düzenleyebilir
     const isManager = hasRole('Manager') || hasRole('Admin');
+
+    // Silme ayrı bir izin: API de TeamOKRs.Delete arıyor ve seed'de bu izin
+    // Manager'da yok. Rolle kapılamak, verilmeyen yetkiyi arayüzde göstermek olurdu.
+    const canDeleteOkrs = hasPermission('TeamOKRs.Delete');
 
     const [subordinates, setSubordinates] = useState([]);
     const [selectedUserId, setSelectedUserId] = useState(null);
@@ -349,7 +353,7 @@ const TeamOKRs = () => {
                                         showActions={isManager}
                                         expandable={true}
                                         canEditProgress={isManager}
-                                        onDelete={isManager ? handleDeleteObjective : undefined}
+                                        onDelete={canDeleteOkrs ? handleDeleteObjective : undefined}
                                         onProgressUpdate={isManager ? handleProgressUpdate : undefined}
                                         onKeyResultProgressUpdate={isManager ? handleKeyResultProgressUpdate : undefined}
                                     />

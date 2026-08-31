@@ -105,13 +105,14 @@ public class UserListingTests : ApiTestBase
 
         var stats = await ReadAsync<JsonElement>(await client.GetAsync("/api/User/stats"));
 
-        Assert.Equal(4, stats.GetProperty("totalUsers").GetInt32());
+        var totalUsers = stats.GetProperty("totalUsers").GetInt32();
+
+        // Four are seeded; other tests in this class add and deactivate people,
+        // and they share a database, so the counts are bounded rather than pinned.
+        Assert.True(totalUsers >= 4);
         Assert.Equal(1, stats.GetProperty("adminCount").GetInt32());
         Assert.Equal(1, stats.GetProperty("managerCount").GetInt32());
-
-        // Not pinned to 4: another test in this class deactivates someone, and
-        // the two share a database.
-        Assert.InRange(stats.GetProperty("activeUsers").GetInt32(), 1, 4);
+        Assert.InRange(stats.GetProperty("activeUsers").GetInt32(), 1, totalUsers);
     }
 
     [Fact]
@@ -156,6 +157,45 @@ public class UserListingTests : ApiTestBase
 
         Assert.True(after.GetProperty("isActive").GetBoolean());
         Assert.Equal(rolesBefore, after.GetProperty("role").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Search_ignores_case_and_Turkish_letters()
+    {
+        using var admin = await CreateAdminClientAsync();
+
+        (await admin.PostAsJsonAsync("/api/User/create", new
+        {
+            firstName = "Şule",
+            lastName = "Çağrı",
+            emailAddress = "sule.cagri@example.com",
+            password = "sulecagri123",
+            roleId = 3,
+            departmentID = 1
+        })).EnsureSuccessStatusCode();
+
+        // One user, every spelling someone might reach for - including an
+        // English keyboard with no Turkish letters on it.
+        string[] terms = ["şule", "ŞULE", "sule", "SULE", "çağrı", "cagri", "CAGRI"];
+
+        foreach (var term in terms)
+        {
+            var page = await ReadPageAsync(admin, $"/api/User/all?search={Uri.EscapeDataString(term)}");
+
+            Assert.Equal(1, page.GetProperty("totalCount").GetInt32());
+            Assert.Equal("Şule", page.GetProperty("items")[0].GetProperty("firstName").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Search_still_matches_a_department_name()
+    {
+        using var admin = await CreateAdminClientAsync();
+
+        var page = await ReadPageAsync(admin, "/api/User/all?search=engineering");
+
+        // Two seeded users sit in Engineering.
+        Assert.Equal(2, page.GetProperty("totalCount").GetInt32());
     }
 
     private async Task<JsonElement> FindUserAsync(HttpClient client, int userId)

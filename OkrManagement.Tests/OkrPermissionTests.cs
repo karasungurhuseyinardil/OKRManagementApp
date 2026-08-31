@@ -125,6 +125,81 @@ public class OkrPermissionTests : ApiTestBase
     }
 
     [Fact]
+    public async Task A_manager_may_edit_but_not_delete_someone_elses_objective()
+    {
+        using var manager = await CreateManagerClientAsync();
+        using var owner = await CreateUserClientAsync();
+
+        var create = await owner.PostAsJsonAsync("/api/OkrObjective/create", new
+        {
+            title = "Belongs to someone else",
+            weight = 10,
+            createdByUserId = RegularUserId
+        });
+        create.EnsureSuccessStatusCode();
+
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await owner.GetAsync($"/api/OkrObjective/{RegularUserId}"));
+        Assert.NotNull(objectives);
+
+        var objectiveId = objectives
+            .Last(o => o.GetProperty("title").GetString() == "Belongs to someone else")
+            .GetProperty("id").GetInt32();
+
+        // TeamOKRs.Edit is in the manager's matrix.
+        var edit = await manager.PutAsJsonAsync($"/api/OkrObjective/{objectiveId}", new { progress = 55 });
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+
+        // TeamOKRs.Delete is deliberately not, and a role name can no longer
+        // stand in for it.
+        var delete = await manager.DeleteAsync($"/api/OkrObjective/{objectiveId}");
+        Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_admin_can_delete_someone_elses_objective()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var owner = await CreateUserClientAsync();
+
+        var create = await owner.PostAsJsonAsync("/api/OkrObjective/create", new
+        {
+            title = "An admin may remove this",
+            weight = 10,
+            createdByUserId = RegularUserId
+        });
+        create.EnsureSuccessStatusCode();
+
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await owner.GetAsync($"/api/OkrObjective/{RegularUserId}"));
+        Assert.NotNull(objectives);
+
+        var objectiveId = objectives
+            .Last(o => o.GetProperty("title").GetString() == "An admin may remove this")
+            .GetProperty("id").GetInt32();
+
+        var delete = await admin.DeleteAsync($"/api/OkrObjective/{objectiveId}");
+
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_company_objective_detail_carries_its_key_results()
+    {
+        using var client = await CreateUserClientAsync();
+
+        var detail = await ReadAsync<JsonElement>(await client.GetAsync("/api/CompanyObjective/2"));
+
+        var withKeyResults = detail.GetProperty("okrObjectives").EnumerateArray()
+            .Where(o => o.GetProperty("keyResults").GetArrayLength() > 0)
+            .ToList();
+
+        // The seeded objectives under this company objective have key results,
+        // and the detail view renders the same expandable card as every other page.
+        Assert.NotEmpty(withKeyResults);
+    }
+
+    [Fact]
     public async Task Reading_the_org_chart_follows_the_OrganizationTree_permission()
     {
         // Every seeded role has OrganizationTree.View, so nobody loses the chart.

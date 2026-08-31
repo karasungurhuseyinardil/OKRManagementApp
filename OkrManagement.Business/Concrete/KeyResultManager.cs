@@ -83,11 +83,9 @@ namespace OkrManagement.Business.Concrete
                  // Check ownership
                 var currentUserId = _currentUser.UserId;
                 
-                var isAdminOrManager = _currentUser.IsAdminOrManager();
-
-                if (existingKeyResult.OwnerId != currentUserId && !isAdminOrManager)
+                if (existingKeyResult.OwnerId != currentUserId && !_currentUser.CanDeleteOthersOkrs())
                 {
-                    return new ErrorResult("You are not authorized to delete this key result.", (int)HttpStatusCode.Forbidden);
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
                 await _keyResultDal.DeleteAsync(existingKeyResult);
@@ -120,12 +118,9 @@ namespace OkrManagement.Business.Concrete
                 // Check ownership
                 var currentUserId = _currentUser.UserId;
                 
-                var isAdminOrManager = _currentUser.IsAdminOrManager();
-
-                // Assuming OwnerId is the field on KeyResult
-                if (existingKeyResult.OwnerId != currentUserId && !isAdminOrManager)
+                if (existingKeyResult.OwnerId != currentUserId && !_currentUser.CanEditOthersOkrs())
                 {
-                    return new ErrorResult("You are not authorized to update this key result.", (int)HttpStatusCode.Forbidden);
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
                 // Partial update: a progress change does not resend the title.

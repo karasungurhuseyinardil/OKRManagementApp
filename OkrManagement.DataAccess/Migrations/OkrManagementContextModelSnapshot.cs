@@ -147,6 +147,11 @@ namespace OkrManagement.DataAccess.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("UpdatedDate")
                         .HasColumnType("TEXT");
 
@@ -583,6 +588,11 @@ namespace OkrManagement.DataAccess.Migrations
 
                     b.Property<int?>("ManagerID")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("NormalizedSearch")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

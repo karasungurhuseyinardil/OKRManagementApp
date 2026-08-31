@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using OkrManagement.Core.DataAccess.Concrete.EntityFramework;
 using OkrManagement.Common.Security;
+using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.DataAccess.Concrete.Context;
@@ -86,13 +87,13 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var term = search.Trim();
+                // Folded the same way the stored copies were, so "İlker", "ilker"
+                // and "ILKER" all reach the same rows.
+                var term = SearchNormalizer.Normalize(search);
 
                 query = query.Where(u =>
-                    u.FirstName.Contains(term) ||
-                    u.LastName.Contains(term) ||
-                    u.EmailAddress.Contains(term) ||
-                    (u.Departments != null && u.Departments.Name.Contains(term)));
+                    u.NormalizedSearch.Contains(term) ||
+                    (u.Departments != null && u.Departments.NormalizedName.Contains(term)));
             }
 
             // Counted before paging, so the client knows how many pages there are.

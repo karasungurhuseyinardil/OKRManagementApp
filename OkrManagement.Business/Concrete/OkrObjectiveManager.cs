@@ -158,7 +158,7 @@ namespace OkrManagement.Business.Concrete
                 var objectiveUser = await _okrObjectiveUserDal
                     .GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == _currentUser.UserId);
 
-                if (objectiveUser == null && !_currentUser.IsAdminOrManager())
+                if (objectiveUser == null && !_currentUser.CanDeleteOthersOkrs())
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
@@ -181,7 +181,7 @@ namespace OkrManagement.Business.Concrete
         {
             // Personal objectives are visible to their owner; admins and managers
             // see everyone's, which is what the team and organization views need.
-            if (userId != _currentUser.UserId && !_currentUser.IsAdminOrManager())
+            if (userId != _currentUser.UserId && !_currentUser.CanViewOthersOkrs())
             {
                 return new ErrorDataResult<List<OkrObjectiveViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -284,12 +284,13 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                // Ownership lives in the OkrObjectiveUser link table; admins and
-                // managers may act on objectives they do not personally own.
+                // Ownership lives in the OkrObjectiveUser link table; holding
+                // TeamOKRs.Edit is what lets someone change an objective they do
+                // not personally own.
                 var objectiveUser = await _okrObjectiveUserDal
                     .GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == _currentUser.UserId);
 
-                if (objectiveUser == null && !_currentUser.IsAdminOrManager())
+                if (objectiveUser == null && !_currentUser.CanEditOthersOkrs())
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }

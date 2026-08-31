@@ -5,6 +5,9 @@ namespace OkrManagement.Entity.Concrete
     public class Department : BaseEntity
     {
         public string Name { get; set; } = null!;
+
+        /// <summary>Name folded for searching - see SearchNormalizer.</summary>
+        public string NormalizedName { get; set; } = string.Empty;
         public int? DepartmentManagerID { get; set; }
         public DateTime CreatedDate { get; set; }
         public DateTime UpdatedDate { get; set; }

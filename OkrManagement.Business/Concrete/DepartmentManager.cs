@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -59,6 +60,7 @@ namespace OkrManagement.Business.Concrete
                 department.CreatedDate = DateTime.UtcNow;
                 department.UpdatedDate = DateTime.UtcNow;
                 department.IsActive = true;
+                department.NormalizedName = SearchNormalizer.Normalize(department.Name);
                 await _departmentDal.AddAsync(department);
 
                 return new SuccessResult(Messages.DepartmentAdded);
@@ -92,6 +94,7 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 department.Name = departmentViewModel.Name;
+                department.NormalizedName = SearchNormalizer.Normalize(department.Name);
                 department.UpdatedDate = DateTime.UtcNow;
                 await _departmentDal.UpdateAsync(department);
 

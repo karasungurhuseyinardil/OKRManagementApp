@@ -19,6 +19,12 @@ namespace OkrManagement.Entity.Concrete
         public int? DepartmentID { get; set; }
         public int? ManagerID { get; set; }
         public string EmailAddress { get; set; } = null!;
+
+        /// <summary>
+        /// Name and e-mail folded for searching - see SearchNormalizer. Kept as
+        /// a column because SQLite cannot fold Turkish letters in a query.
+        /// </summary>
+        public string NormalizedSearch { get; set; } = string.Empty;
         public DateTime CreatedDate { get; set; }
         public DateTime UpdatedDate { get; set; }
 

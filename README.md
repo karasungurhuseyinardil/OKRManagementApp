@@ -279,8 +279,14 @@ GET /api/User/all?search=&page=1&pageSize=25
   `hasNext`, `hasPrevious`.
 - `pageSize` sunucuda 1-100 arasına, `page` en az 1'e sıkıştırılır; istemci ne
   gönderirse göndersin tüm tabloyu tek istekte alamaz.
-- Arama ad, soyad, e-posta ve departman adında geçer. SQLite `LIKE` kullanılır;
-  büyük/küçük harf duyarsızlığı ASCII ile sınırlıdır (`İ`/`ı` eşleşmez).
+- Arama ad, soyad, e-posta ve departman adında geçer; büyük/küçük harf ve
+  Türkçe harf duyarsızdır: `Şule`, `ŞULE` ve `sule` aynı kaydı bulur.
+  SQLite `LIKE`'ı yalnızca ASCII için duyarsız olduğundan, katlanmış bir kopya
+  ayrı kolonda tutulur (`User.NormalizedSearch`, `Department.NormalizedName`) ve
+  arama terimi de aynı şekilde katlanır - bkz. `SearchNormalizer`. Noktalı ve
+  noktasız i tek harfe iner, `ş/ğ/ü/ö/ç` ASCII karşılıklarına düşer; İngilizce
+  klavyeyle `sule` yazan da `Şule`'yi bulur.
+- Denetim kaydı araması bu katlamayı kullanmaz; orada `LIKE` doğrudan çalışır.
 - Sıralama ada, sonra soyada, sonra id'ye göredir. Deterministik sıra olmadan
   SQLite aynı satırı iki farklı sayfada verebilir.
 

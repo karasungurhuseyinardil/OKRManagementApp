@@ -25,6 +25,11 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 .ThenInclude(coo => coo.Objective)
                 .ThenInclude(o => o.OkrObjectiveUsers)
                 .ThenInclude(ou => ou.User)
+                // Key results too: the detail view renders the same OKR card as
+                // every other page, and that card expands into them.
+                .Include(co => co.CompanyObjectiveOkrObjectives)
+                .ThenInclude(coo => coo.Objective)
+                .ThenInclude(o => o.KeyResults)
                 .FirstOrDefaultAsync(co => co.Id == companyObjectiveId && co.IsActive);
 
             if (companyObjective == null)
@@ -46,7 +51,17 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 .Select(ou => ou.User)
                 .FirstOrDefault(u => u != null) is { } owner
                     ? $"{owner.FirstName} {owner.LastName}"
-                    : "Unknown"
+                    : "Unknown",
+             KeyResults = coo.Objective.KeyResults
+                .Where(kr => kr.IsActive)
+                .Select(kr => new KeyResultViewModel
+                {
+                    Id = kr.Id,
+                    Title = kr.Title,
+                    TargetDate = kr.TargetDate,
+                    CreatedDate = kr.CreatedDate,
+                    Progress = kr.Progress
+                }).ToList()
          }).ToList();
 
             var totalWeight = okrObjectives.Sum(o => o.Weight);

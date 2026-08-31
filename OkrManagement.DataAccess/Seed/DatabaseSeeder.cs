@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using OkrManagement.Common.Security;
+using OkrManagement.Core.Utilities;
 using OkrManagement.DataAccess.Concrete.Context;
 using OkrManagement.Entity.Concrete;
 
@@ -160,6 +161,32 @@ namespace OkrManagement.DataAccess.Seed
                     Quarter(today, isCurrent: true),
                     Quarter(today.AddMonths(3), isCurrent: false));
 
+                await context.SaveChangesAsync();
+            }
+
+            // Searchable copies for rows written before the column existed, and for
+            // the seeded rows above. Idempotent: only empty values are filled.
+            var usersWithoutSearch = await context.Users
+                .Where(u => u.NormalizedSearch == "")
+                .ToListAsync();
+
+            foreach (var user in usersWithoutSearch)
+            {
+                user.NormalizedSearch = SearchNormalizer.Combine(
+                    user.FirstName, user.LastName, user.EmailAddress);
+            }
+
+            var departmentsWithoutSearch = await context.Departments
+                .Where(d => d.NormalizedName == "")
+                .ToListAsync();
+
+            foreach (var department in departmentsWithoutSearch)
+            {
+                department.NormalizedName = SearchNormalizer.Normalize(department.Name);
+            }
+
+            if (usersWithoutSearch.Count > 0 || departmentsWithoutSearch.Count > 0)
+            {
                 await context.SaveChangesAsync();
             }
 

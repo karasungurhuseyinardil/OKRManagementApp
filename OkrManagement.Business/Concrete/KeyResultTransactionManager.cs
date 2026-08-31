@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -97,6 +97,6 @@ namespace OkrManagement.Business.Concrete
         /// write it too, which is what the team views and the admin panel need.
         /// </summary>
         private bool IsOwnerOrElevated(KeyResult keyResult) =>
-            keyResult.OwnerId == _currentUser.UserId || _currentUser.IsAdminOrManager();
+            keyResult.OwnerId == _currentUser.UserId || _currentUser.CanViewOthersOkrs();
     }
 }
