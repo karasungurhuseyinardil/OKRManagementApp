@@ -163,6 +163,46 @@ namespace OkrManagement.DataAccess.Seed
                 await context.SaveChangesAsync();
             }
 
+            // Departments are seeded before users, so they cannot name a manager
+            // at the time. Without one, IsUserDepartmentManagerAsync is false for
+            // everyone and the department objective flow rejects every caller.
+            // Idempotent: only departments still missing a manager are touched.
+            var departmentsWithoutManager = await context.Departments
+                .Where(d => d.DepartmentManagerID == null)
+                .ToListAsync();
+
+            if (departmentsWithoutManager.Count > 0)
+            {
+                // Each demo manager runs the department they belong to, and the
+                // teams whose members report to them.
+                var managerEmailByDepartment = new Dictionary<string, string>
+                {
+                    ["IT Department"] = "admin@example.com",
+                    ["Engineering"] = "manager@example.com",
+                    ["QA"] = "manager@example.com"
+                };
+
+                var userIdByEmail = await context.Users
+                    .ToDictionaryAsync(u => u.EmailAddress, u => u.Id);
+
+                var assigned = false;
+
+                foreach (var department in departmentsWithoutManager)
+                {
+                    if (managerEmailByDepartment.TryGetValue(department.Name, out var email) &&
+                        userIdByEmail.TryGetValue(email, out var userId))
+                    {
+                        department.DepartmentManagerID = userId;
+                        assigned = true;
+                    }
+                }
+
+                if (assigned)
+                {
+                    await context.SaveChangesAsync();
+                }
+            }
+
             // Seed Company Objectives
             if (!await context.CompanyObjectives.AnyAsync())
             {

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace OkrManagement.Tests;
 
@@ -80,10 +81,13 @@ public class OkrPermissionTests : ApiTestBase
     }
 
     [Fact]
-    public async Task A_manager_gets_past_the_endpoint_for_department_objectives()
+    public async Task A_department_manager_can_file_a_department_objective()
     {
         using var manager = await CreateManagerClientAsync();
 
+        // Two gates, both of which the seeded manager passes: TeamOKRs.Add at the
+        // endpoint, and the business rule that only a department manager may file
+        // one - the seeder makes them Engineering's.
         var response = await manager.PostAsJsonAsync("/api/OkrObjective/departmentObjectiveCreate", new
         {
             title = "Department objective",
@@ -92,14 +96,13 @@ public class OkrPermissionTests : ApiTestBase
             createdByUserId = ManagerUserId
         });
 
-        // TeamOKRs.Add is in the manager's matrix, so the policy lets them
-        // through. Whether they may file this particular objective is a business
-        // rule - only a department manager can - and the seeded manager runs no
-        // department, so the answer is still no. The difference is visible in the
-        // body: a policy rejection has none, a business rejection explains itself.
-        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        Assert.Contains("departman yöneticisi", body);
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await manager.GetAsync($"/api/OkrObjective/{ManagerUserId}"));
+
+        Assert.NotNull(objectives);
+        Assert.Contains(objectives, o => o.GetProperty("title").GetString() == "Department objective");
     }
 
     [Fact]

@@ -76,6 +76,12 @@ Uygulama http://localhost:5173 adresinde açılır.
 | user@example.com | user-seed-password | User |
 | test@example.com | test-seed-password | User |
 
+Seed ayrıca departman yöneticilerini atar: `admin` IT Department'ı, `manager`
+Engineering ve QA'i yönetir. Bu olmadan `IsUserDepartmentManagerAsync` herkes
+için `false` döner ve departman hedefi açma akışı hiç kullanılamaz. Atama
+idempotenttir: yalnızca yöneticisi boş departmanlara dokunur, dolayısıyla mevcut
+bir veritabanı da açılışta tamamlanır.
+
 ---
 
 ## Mimari
