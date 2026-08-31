@@ -28,6 +28,9 @@
         public const string ReportGenerated = "Rapor başarılı bir şekilde oluşturuldu.";
         public const string ReportFailed = "Rapor oluşturulurken bir hata oluştu.";
 
+        public const string RefreshTokenInvalid = "Oturum bilgisi geçersiz. Lütfen tekrar giriş yapın.";
+        public const string LoggedOut = "Oturum kapatıldı.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";

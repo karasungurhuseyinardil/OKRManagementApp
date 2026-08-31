@@ -12,12 +12,13 @@
 
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
-import { 
-  API_BASE_URL, 
-  TOKEN_KEY, 
-  USER_KEY, 
-  MOCK_MODE, 
-  DEMO_USERS 
+import {
+  API_BASE_URL,
+  TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+  USER_KEY,
+  MOCK_MODE,
+  DEMO_USERS
 } from '../config/api';
 
 class AuthService {
@@ -44,10 +45,11 @@ class AuthService {
         password
       });
       
-      const { token, message } = response.data;
-      
+      const { token, refreshToken, message } = response.data;
+
       if (token) {
         this.setToken(token);
+        this.setRefreshToken(refreshToken);
         const decodedToken = this.decodeToken(token);
         
         if (decodedToken) {
@@ -165,7 +167,73 @@ class AuthService {
    */
   logout() {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+  }
+
+  /**
+   * Ends the session server-side as well, so the refresh token cannot mint new
+   * access tokens after the browser has forgotten it.
+   */
+  async logoutRemote() {
+    const refreshToken = this.getRefreshToken();
+
+    if (refreshToken && !MOCK_MODE) {
+      try {
+        await axios.post(`${API_BASE_URL}/Auth/logout`, { refreshToken });
+      } catch (error) {
+        // A session that cannot be ended remotely is still ended locally.
+        console.error('Error ending the session remotely:', error);
+      }
+    }
+
+    this.logout();
+  }
+
+  setRefreshToken(token) {
+    if (token) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, token);
+    }
+  }
+
+  getRefreshToken() {
+    return localStorage.getItem(REFRESH_TOKEN_KEY);
+  }
+
+  /**
+   * Trades the stored refresh token for a new pair. The old one is spent by the
+   * API, so the new pair has to replace it here.
+   *
+   * @returns {Promise<string|null>} the new access token, or null when the
+   *   session cannot be renewed and the user has to sign in again.
+   */
+  async refreshSession() {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      return null;
+    }
+
+    try {
+      const response = await axios.post(`${API_BASE_URL}/Auth/refresh`, { refreshToken });
+      const { token, refreshToken: rotated } = response.data;
+
+      if (!token) {
+        return null;
+      }
+
+      this.setToken(token);
+      this.setRefreshToken(rotated);
+
+      const decodedToken = this.decodeToken(token);
+      if (decodedToken) {
+        this.setUserData(decodedToken);
+      }
+
+      return token;
+    } catch (error) {
+      console.error('Error refreshing the session:', error);
+      return null;
+    }
   }
 
   /**

@@ -26,6 +26,7 @@ namespace OkrManagement.DataAccess.Concrete.Context
         public DbSet<Period> Periods => Set<Period>();
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

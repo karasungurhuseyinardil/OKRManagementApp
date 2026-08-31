@@ -16,6 +16,8 @@ namespace OkrManagement.Business.Concrete
             _options = options;
         }
 
+        public DateTime AccessTokenExpiresAt => DateTime.UtcNow.AddMinutes(_options.AccessTokenMinutes);
+
         public string GenerateToken(List<Claim> authClaims)
         {
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SecretKey));
@@ -23,7 +25,7 @@ namespace OkrManagement.Business.Concrete
             var token = new JwtSecurityToken(
                 issuer: _options.ValidIssuerUrl,
                 audience: _options.ValidAudienceUrl,
-                expires: DateTime.UtcNow.AddDays(_options.ExpireDays),
+                expires: AccessTokenExpiresAt,
                 claims: authClaims,
                 signingCredentials: new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
 

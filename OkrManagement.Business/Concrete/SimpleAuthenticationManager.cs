@@ -3,8 +3,10 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Business.Options;
 using OkrManagement.Common.Enum;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Abstractions;
@@ -28,6 +30,8 @@ namespace OkrManagement.Business.Concrete
         private readonly IDepartmentService _departmentService;
         private readonly IUserDal _userDal;
         private readonly IRoleDal _roleDal;
+        private readonly IRefreshTokenDal _refreshTokenDal;
+        private readonly JwtOptions _jwtOptions;
         private readonly ICurrentUserService _currentUser;
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<SimpleAuthenticationManager> _logger;
@@ -38,6 +42,8 @@ namespace OkrManagement.Business.Concrete
             IDepartmentService departmentService,
             IUserDal userDal,
             IRoleDal roleDal,
+            IRefreshTokenDal refreshTokenDal,
+            JwtOptions jwtOptions,
             ICurrentUserService currentUser,
             IAuditLogService auditLog,
             ILogger<SimpleAuthenticationManager> logger)
@@ -47,6 +53,8 @@ namespace OkrManagement.Business.Concrete
             _departmentService = departmentService;
             _userDal = userDal;
             _roleDal = roleDal;
+            _refreshTokenDal = refreshTokenDal;
+            _jwtOptions = jwtOptions;
             _currentUser = currentUser;
             _auditLog = auditLog;
             _logger = logger;
@@ -112,10 +120,119 @@ namespace OkrManagement.Business.Concrete
 
             claims.AddRange(permissions.Select(p => new Claim(AppClaimTypes.Permission, p)));
 
-            var token = _tokenService.GenerateToken(claims);
+            var tokens = new AuthTokensViewModel
+            {
+                Token = _tokenService.GenerateToken(claims),
+                AccessTokenExpiresAt = _tokenService.AccessTokenExpiresAt,
+                RefreshToken = await IssueRefreshTokenAsync(userInDb.Id)
+            };
 
-            return new SuccessDataResult<string>(token, Messages.UserAuthenticated);
+            return new SuccessDataResult<AuthTokensViewModel>(tokens, Messages.UserAuthenticated);
         }
+
+        public async Task<IResult> RefreshAsync(string refreshToken)
+        {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+            {
+                return new ErrorResult(Messages.RefreshTokenInvalid, (int)HttpStatusCode.Unauthorized);
+            }
+
+            try
+            {
+                var stored = await _refreshTokenDal.GetByHashAsync(HashRefreshToken(refreshToken));
+                if (stored is null)
+                {
+                    return new ErrorResult(Messages.RefreshTokenInvalid, (int)HttpStatusCode.Unauthorized);
+                }
+
+                // A token that was already spent being presented again means two
+                // parties hold it, and only one of them is its owner. End every
+                // session rather than guess which.
+                if (stored.RevokedDate is not null)
+                {
+                    _logger.LogWarning("A revoked refresh token was reused for user {UserId}; all sessions revoked.", stored.UserId);
+                    await _refreshTokenDal.RevokeAllForUserAsync(stored.UserId);
+
+                    return new ErrorResult(Messages.RefreshTokenInvalid, (int)HttpStatusCode.Unauthorized);
+                }
+
+                if (!stored.IsUsable(DateTime.UtcNow))
+                {
+                    return new ErrorResult(Messages.RefreshTokenInvalid, (int)HttpStatusCode.Unauthorized);
+                }
+
+                var user = await _userDal.GetAsync(u => u.Id == stored.UserId);
+                if (user is null || !user.IsActive)
+                {
+                    await _refreshTokenDal.RevokeAllForUserAsync(stored.UserId);
+                    return new ErrorResult(Messages.RefreshTokenInvalid, (int)HttpStatusCode.Unauthorized);
+                }
+
+                // Rotation: the presented token is spent before a new one is issued.
+                stored.RevokedDate = DateTime.UtcNow;
+                await _refreshTokenDal.UpdateAsync(stored);
+
+                return await GenerateTokenForUser(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Refreshing a session failed.");
+                return new ErrorResult(Messages.GeneralException, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> LogoutAsync(string refreshToken)
+        {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+            {
+                // Nothing to end. Signing out is not worth an error.
+                return new SuccessResult(Messages.LoggedOut);
+            }
+
+            try
+            {
+                var stored = await _refreshTokenDal.GetByHashAsync(HashRefreshToken(refreshToken));
+
+                if (stored is not null && stored.RevokedDate is null)
+                {
+                    stored.RevokedDate = DateTime.UtcNow;
+                    await _refreshTokenDal.UpdateAsync(stored);
+                }
+
+                return new SuccessResult(Messages.LoggedOut);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ending a session failed.");
+                return new ErrorResult(Messages.GeneralException, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        private async Task<string> IssueRefreshTokenAsync(int userId)
+        {
+            // 256 bits of randomness: guessing one is not a threat worth modelling.
+            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+                .Replace('+', '-').Replace('/', '_').TrimEnd('=');
+
+            await _refreshTokenDal.AddAsync(new RefreshToken
+            {
+                UserId = userId,
+                TokenHash = HashRefreshToken(token),
+                ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenDays),
+                CreatedDate = DateTime.UtcNow,
+                IsActive = true
+            });
+
+            return token;
+        }
+
+        /// <summary>
+        /// Only the hash is stored, so reading the table does not hand anyone a
+        /// usable session. No salt: the token is already 256 random bits, which
+        /// leaves nothing for a dictionary to try.
+        /// </summary>
+        private static string HashRefreshToken(string token) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
         public async Task<IResult> ChangePasswordAsync(ChangePasswordViewModel model)
         {
@@ -146,6 +263,10 @@ namespace OkrManagement.Business.Concrete
                 user.SecurityStamp = Guid.NewGuid().ToString("N");
 
                 await _userDal.UpdateAsync(user);
+
+                // The stamp kills the access tokens; without this the refresh
+                // tokens would quietly mint new ones.
+                await _refreshTokenDal.RevokeAllForUserAsync(user.Id);
 
                 await _auditLog.RecordAsync(AuditAction.PasswordChanged, nameof(User), user.Id,
                     $"Şifre değiştirildi: {user.EmailAddress}");

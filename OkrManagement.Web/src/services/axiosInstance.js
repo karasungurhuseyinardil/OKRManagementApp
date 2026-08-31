@@ -12,6 +12,9 @@ import axios from 'axios';
 import { API_BASE_URL, TOKEN_KEY } from '../config/api';
 import { authService } from './authService';
 
+// Shared across requests so concurrent 401s trigger one refresh, not several.
+let refreshPromise = null;
+
 // Create axios instance with default configuration
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -58,15 +61,38 @@ axiosInstance.interceptors.response.use(
     return response;
   },
   async (error) => {
-    // Handle 401 Unauthorized
-    if (error.response?.status === 401) {
-      // Token is invalid or expired
-      // Clear authentication and redirect to login
+    const original = error.config;
+
+    // Handle 401 Unauthorized: the access token is short-lived, so the usual
+    // cause is expiry rather than a real authorization failure. Try the refresh
+    // token once, then give up and send the user to the login page.
+    if (error.response?.status === 401 && original && !original._retried) {
+      original._retried = true;
+
+      // While one refresh is in flight, every other 401 waits for it instead of
+      // starting its own: the API rotates the token, so a second refresh with
+      // the same one would look like a stolen token and kill the session.
+      refreshPromise ??= authService.refreshSession().finally(() => {
+        refreshPromise = null;
+      });
+
+      const token = await refreshPromise;
+
+      if (token) {
+        original.headers.Authorization = `Bearer ${token}`;
+        return axiosInstance(original);
+      }
+
       authService.logout();
-      
-      // Redirect to login page
       window.location.href = '/login';
-      
+
+      return Promise.reject(error);
+    }
+
+    if (error.response?.status === 401) {
+      authService.logout();
+      window.location.href = '/login';
+
       return Promise.reject(error);
     }
     

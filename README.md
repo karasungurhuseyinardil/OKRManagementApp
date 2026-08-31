@@ -150,13 +150,34 @@ Seeder ve frontend izin matrisi bu listeyle uyumlu kalmalıdır.
 
 `Admin` rolü tüm policy'leri karşılar.
 
+### Oturum: access + refresh token
+
+Login iki token döner:
+
+| | Ömür | İş |
+|---|---|---|
+| access token (JWT) | `JWTAuth:AccessTokenMinutes`, varsayılan 60 dk | her isteğin `Authorization` başlığı |
+| refresh token | `JWTAuth:RefreshTokenDays`, varsayılan 14 gün | süresi dolan access token'ı yenilemek |
+
+- `POST /api/Auth/refresh` refresh token'ı **harcar**: eskisi iptal edilir, yeni
+  bir çift döner. İstemci dönen yeni refresh token'ı saklamak zorundadır.
+- Harcanmış bir token tekrar sunulursa, o token iki kişide demektir ve biri
+  sahibi değildir: kullanıcının **tüm** oturumları kapatılır.
+- Refresh token veritabanında **SHA-256 özeti** olarak durur. Tabloyu okuyan
+  kimse elindekiyle oturum açamaz. Tuz yok - token zaten 256 bit rastgele,
+  sözlük saldırısına konu değil.
+- `POST /api/Auth/logout` tek oturumu kapatır. Arayüz çıkışta bunu çağırır.
+
 ### Token iptali
 
 Her kullanıcının bir `SecurityStamp` değeri vardır; login sırasında token'a
 `security_stamp` claim'i olarak yazılır ve her istekte veritabanındaki değerle
 karşılaştırılır. Şifre değişikliği, pasife alma ve rol değişikliği bu değeri
-yeniler; böylece süresi dolmamış token'lar da anında geçersizleşir. Maliyeti
-istek başına bir kullanıcı sorgusudur.
+yeniler; böylece süresi dolmamış access token'lar da anında geçersizleşir.
+Maliyeti istek başına bir kullanıcı sorgusudur.
+
+Aynı olaylar refresh token'ları da iptal eder - yoksa access token'lar ölürken
+refresh token sessizce yenilerini basmaya devam ederdi.
 
 Bu değişiklik dağıtıldığında eski token'lar `security_stamp` claim'i
 taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.

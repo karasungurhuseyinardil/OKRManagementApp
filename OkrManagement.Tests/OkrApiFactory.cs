@@ -26,7 +26,8 @@ public class OkrApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("JWTAuth:SecretKey", "integration-tests-signing-key-0123456789");
         builder.UseSetting("JWTAuth:ValidIssuerURL", "http://localhost");
         builder.UseSetting("JWTAuth:ValidAudienceURL", "http://localhost");
-        builder.UseSetting("JWTAuth:ExpireDays", "1");
+        builder.UseSetting("JWTAuth:AccessTokenMinutes", "60");
+        builder.UseSetting("JWTAuth:RefreshTokenDays", "14");
     }
 
     protected override void Dispose(bool disposing)

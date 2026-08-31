@@ -21,18 +21,49 @@ namespace OkrManagement.Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] UserLoginViewModel userLogin)
         {
-            var result = await _authenticationService.Login(userLogin);
+            return HandleTokens(await _authenticationService.Login(userLogin));
+        }
 
-            if (result is SuccessDataResult<string> successResult)
+        /// <summary>
+        /// Trades a refresh token for a new pair. The token presented is spent,
+        /// so a client must store the one that comes back.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("refresh")]
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestViewModel request)
+        {
+            return HandleTokens(await _authenticationService.RefreshAsync(request.RefreshToken));
+        }
+
+        /// <summary>Ends this session. Anonymous: the expired access token is not the point.</summary>
+        [AllowAnonymous]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestViewModel request)
+        {
+            var result = await _authenticationService.LogoutAsync(request.RefreshToken);
+
+            return HandleResult(result);
+        }
+
+        private IActionResult HandleTokens(OkrManagement.Core.Utilities.Results.IResult result)
+        {
+            if (result is SuccessDataResult<AuthTokensViewModel> success)
             {
-                return Ok(new { Token = successResult.Data, Message = successResult.Message });
-            }
-            else if (result is ErrorResult errorResult)
-            {
-                return StatusCode(errorResult.StatusCode, errorResult.Message);
+                return Ok(new
+                {
+                    success.Data.Token,
+                    success.Data.RefreshToken,
+                    success.Data.AccessTokenExpiresAt,
+                    Message = success.Message
+                });
             }
 
-            return StatusCode((int)HttpStatusCode.InternalServerError, "İşlem hatası");
+            if (result is IErrorResult error)
+            {
+                return StatusCode(error.StatusCode, new { message = error.Message });
+            }
+
+            return StatusCode((int)HttpStatusCode.InternalServerError, new { message = "İşlem hatası" });
         }
 
         /// <summary>

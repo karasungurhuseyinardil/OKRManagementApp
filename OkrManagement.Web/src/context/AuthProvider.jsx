@@ -67,7 +67,9 @@ export const AuthProvider = ({ children }) => {
      * Logout handler
      */
     const logout = useCallback(() => {
-        authService.logout();
+        // Fire and forget: the local session ends either way, and waiting on the
+        // network to sign out would only make the UI feel stuck.
+        authService.logoutRemote();
         setUser(null);
         setIsAuthenticated(false);
     }, []);

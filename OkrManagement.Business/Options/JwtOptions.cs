@@ -18,8 +18,15 @@ namespace OkrManagement.Business.Options
 
         public string SecretKey { get; set; } = string.Empty;
 
-        /// <summary>Token lifetime in days.</summary>
-        public int ExpireDays { get; set; } = 1;
+        /// <summary>
+        /// Access token lifetime. Short on purpose: it cannot be revoked before
+        /// it expires except by the per-request security stamp check, and the
+        /// refresh token is what keeps a session alive.
+        /// </summary>
+        public int AccessTokenMinutes { get; set; } = 60;
+
+        /// <summary>How long a session can be kept alive without signing in again.</summary>
+        public int RefreshTokenDays { get; set; } = 14;
 
         /// <summary>
         /// Throws with an actionable message when the section is not usable,
@@ -48,9 +55,14 @@ namespace OkrManagement.Business.Options
                     $"{SectionName}:ValidIssuerURL and {SectionName}:ValidAudienceURL must both be configured.");
             }
 
-            if (ExpireDays <= 0)
+            if (AccessTokenMinutes <= 0)
             {
-                throw new InvalidOperationException($"{SectionName}:Expire must be a positive number of days.");
+                throw new InvalidOperationException($"{SectionName}:AccessTokenMinutes must be a positive number of minutes.");
+            }
+
+            if (RefreshTokenDays <= 0)
+            {
+                throw new InvalidOperationException($"{SectionName}:RefreshTokenDays must be a positive number of days.");
             }
         }
     }

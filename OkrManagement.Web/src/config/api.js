@@ -23,6 +23,7 @@ export const ENVIRONMENTS = {
 
 // Token storage keys
 export const TOKEN_KEY = 'okr_access_token';
+export const REFRESH_TOKEN_KEY = 'okr_refresh_token';
 export const USER_KEY = 'okr_user_data';
 
 // Token expiration handling
