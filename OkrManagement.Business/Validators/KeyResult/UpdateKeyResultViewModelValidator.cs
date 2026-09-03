@@ -21,6 +21,10 @@ namespace OkrManagement.Business.Validators.KeyResult
             RuleFor(x => x.Progress)
                 .InclusiveBetween(0, 100).WithMessage("İlerleme 0 ile 100 arasında olmalıdır.")
                 .When(x => x.Progress.HasValue);
+
+            RuleFor(x => x.Weight)
+                .InclusiveBetween(1, 100).WithMessage("Ağırlık 1 ile 100 arasında olmalıdır.")
+                .When(x => x.Weight.HasValue);
         }
     }
 }

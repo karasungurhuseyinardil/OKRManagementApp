@@ -19,6 +19,10 @@ namespace OkrManagement.Business.Validators.KeyResult
 
             RuleFor(x => x.OkrObjectiveId)
                 .GreaterThan(0).WithMessage("OKR Hedef ID'si pozitif bir tam sayı olmalıdır.");
+
+            RuleFor(x => x.Weight)
+                .InclusiveBetween(1, 100).WithMessage("Ağırlık 1 ile 100 arasında olmalıdır.")
+                .When(x => x.Weight.HasValue);
         }
     }
 }

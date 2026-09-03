@@ -33,7 +33,7 @@ const UserOKRs = () => {
     const [isAddKRModalOpen, setIsAddKRModalOpen] = useState(false);
     const [selectedObjectiveId, setSelectedObjectiveId] = useState(null);
     const [newObjective, setNewObjective] = useState({ title: '', weight: 10, companyObjectiveId: 1 });
-    const [newKeyResult, setNewKeyResult] = useState({ title: '', targetDate: '' });
+    const [newKeyResult, setNewKeyResult] = useState({ title: '', targetDate: '', weight: 1 });
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -92,7 +92,7 @@ const UserOKRs = () => {
                 createdByUserId: userId,
                 okrObjectiveId: selectedObjectiveId
             });
-            setNewKeyResult({ title: '', targetDate: '' });
+            setNewKeyResult({ title: '', targetDate: '', weight: 1 });
             setIsAddKRModalOpen(false);
             await fetchObjectives();
         } catch (err) {
@@ -430,6 +430,22 @@ const UserOKRs = () => {
                                         onChange={(e) => setNewKeyResult({ ...newKeyResult, targetDate: e.target.value })}
                                         required
                                     />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Weight</label>
+                                    <input
+                                        type="number"
+                                        className="form-input"
+                                        min={1}
+                                        max={100}
+                                        value={newKeyResult.weight}
+                                        onChange={(e) => setNewKeyResult({ ...newKeyResult, weight: Number(e.target.value) })}
+                                        required
+                                    />
+                                    <span className="form-hint">
+                                        How much this key result counts towards the objective. Leave it at 1
+                                        for an equal share.
+                                    </span>
                                 </div>
                             </div>
                             <div className="modal-footer">

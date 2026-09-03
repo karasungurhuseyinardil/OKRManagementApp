@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -105,6 +106,81 @@ public class ProgressRollupTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Key_results_count_towards_the_objective_by_their_weight()
+    {
+        using var client = await CreateUserClientAsync();
+
+        var objectiveId = await CreateObjectiveAsync(client, "Weighted rollup");
+
+        // One key result carries three times what the other does.
+        var heavy = await AddKeyResultAsync(client, objectiveId, "Carries most of it", weight: 3);
+        var light = await AddKeyResultAsync(client, objectiveId, "Carries the rest", weight: 1);
+
+        await SetProgressAsync(client, heavy, 100);
+        await SetProgressAsync(client, light, 0);
+
+        // (100*3 + 0*1) / 4
+        Assert.Equal(75, await ReadObjectiveProgressAsync(client, objectiveId));
+    }
+
+    [Fact]
+    public async Task Changing_a_weight_recomputes_the_objective()
+    {
+        using var client = await CreateUserClientAsync();
+
+        var objectiveId = await CreateObjectiveAsync(client, "Reweighted");
+
+        var first = await AddKeyResultAsync(client, objectiveId, "Done", weight: 1);
+        var second = await AddKeyResultAsync(client, objectiveId, "Not started", weight: 1);
+
+        await SetProgressAsync(client, first, 100);
+        Assert.Equal(50, await ReadObjectiveProgressAsync(client, objectiveId));
+
+        // Nothing about progress changed; only what each key result is worth.
+        (await client.PutAsJsonAsync($"/api/KeyResult/{second}", new { weight = 3 }))
+            .EnsureSuccessStatusCode();
+
+        // (100*1 + 0*3) / 4
+        Assert.Equal(25, await ReadObjectiveProgressAsync(client, objectiveId));
+    }
+
+    [Fact]
+    public async Task A_key_result_without_a_weight_counts_the_same_as_its_siblings()
+    {
+        using var client = await CreateUserClientAsync();
+
+        var objectiveId = await CreateObjectiveAsync(client, "No weights given");
+
+        var first = await AddKeyResultAsync(client, objectiveId, "First one");
+        await AddKeyResultAsync(client, objectiveId, "Second one");
+
+        await SetProgressAsync(client, first, 100);
+
+        // Unweighted key results still average plainly, as they did before
+        // weights existed.
+        Assert.Equal(50, await ReadObjectiveProgressAsync(client, objectiveId));
+    }
+
+    [Fact]
+    public async Task A_weight_outside_the_allowed_range_is_refused()
+    {
+        using var client = await CreateUserClientAsync();
+
+        var objectiveId = await CreateObjectiveAsync(client, "Bad weight");
+
+        var response = await client.PostAsJsonAsync("/api/KeyResult/create", new
+        {
+            title = "Weighs nothing",
+            targetDate = DateTime.UtcNow.AddMonths(2),
+            createdByUserId = RegularUserId,
+            okrObjectiveId = objectiveId,
+            weight = 0
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task A_key_result_change_reaches_the_company_objective_above_it()
     {
         using var admin = await CreateAdminClientAsync();
@@ -176,14 +252,15 @@ public class ProgressRollupTests : ApiTestBase
         return objectives.Last(o => o.GetProperty("title").GetString() == title).GetProperty("id").GetInt32();
     }
 
-    private static async Task<int> AddKeyResultAsync(HttpClient client, int objectiveId, string title)
+    private static async Task<int> AddKeyResultAsync(HttpClient client, int objectiveId, string title, int? weight = null)
     {
         var response = await client.PostAsJsonAsync("/api/KeyResult/create", new
         {
             title,
             targetDate = DateTime.UtcNow.AddMonths(2),
             createdByUserId = RegularUserId,
-            okrObjectiveId = objectiveId
+            okrObjectiveId = objectiveId,
+            weight
         });
         response.EnsureSuccessStatusCode();
 

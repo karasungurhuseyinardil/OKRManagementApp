@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OkrManagement.Business.Abstract;
 using OkrManagement.DataAccess.Abstract;
 
@@ -39,8 +39,13 @@ namespace OkrManagement.Business.Concrete
             // An objective with no key results is tracked by hand; leave it alone.
             if (keyResults.Count > 0)
             {
-                // Key results carry no weight of their own, so they count equally.
-                var progress = (int)Math.Round(keyResults.Average(kr => (double)(kr.Progress ?? 0)));
+                // Weighted by each key result's share. Every key result carries at
+                // least 1, so the total is never zero and equal weights give the
+                // plain average this used to compute.
+                var totalWeight = keyResults.Sum(kr => Math.Max(kr.Weight, 1));
+
+                var progress = (int)Math.Round(
+                    keyResults.Sum(kr => (double)(kr.Progress ?? 0) * Math.Max(kr.Weight, 1)) / totalWeight);
 
                 if (objective.Progress != progress)
                 {

@@ -370,6 +370,11 @@ const OKRCard = ({
                                     <span className="kr-date">
                                         Target: {formatDate(kr.targetDate)}
                                     </span>
+                                    {kr.weight > 1 && (
+                                        <span className="kr-weight" title="Share of the objective">
+                                            &times;{kr.weight}
+                                        </span>
+                                    )}
                                     <button
                                         className={`btn btn-ghost btn-icon btn-xs kr-history-btn ${openHistoryKrId === kr.id ? 'active' : ''}`}
                                         onClick={() => handleHistoryToggle(kr.id)}

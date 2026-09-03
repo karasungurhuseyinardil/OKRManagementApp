@@ -334,13 +334,16 @@ loglanır ve akış devam eder.
 seviyede geçerlidir.
 
 ```
-key result ilerlemeleri  --ortalama-->  OkrObjective.Progress
+key result ilerlemeleri  --ağırlıklı-->  OkrObjective.Progress
+                          (KeyResult.Weight ile)
 OkrObjective.Progress    --ağırlıklı-->  CompanyObjective.Progress
-                          (Weight ile)
+                          (OkrObjective.Weight ile)
 ```
 
-- Bir hedefin **key result'ı varsa** ilerlemesi türetilir: key result'ların düz
-  ortalaması. İstek gövdesinde gelen `progress` yok sayılır - bir sonraki
+- Bir hedefin **key result'ı varsa** ilerlemesi türetilir: key result'ların
+  `Weight` ağırlıklı ortalaması. Ağırlık verilmezse 1'dir, dolayısıyla eşit
+  ağırlıklar düz ortalamayı verir - ağırlıklar eklenmeden önceki davranış. Geçerli
+  aralık 1-100; ağırlık değişince hedef yeniden hesaplanır. İstek gövdesinde gelen `progress` yok sayılır - bir sonraki
   hesapta zaten üzerine yazılırdı. Arayüz de bu durumda düzenleme yerine
   "from key results" etiketini gösterir.
 - Key result eklemek, silmek veya ilerlemesini değiştirmek hedefi yeniden

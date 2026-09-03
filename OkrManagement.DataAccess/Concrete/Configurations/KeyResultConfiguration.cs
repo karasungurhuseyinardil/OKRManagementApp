@@ -9,6 +9,7 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         public void Configure(EntityTypeBuilder<KeyResult> builder)
         {
             builder.Property(k => k.Title).IsRequired().HasMaxLength(300);
+            builder.Property(k => k.Weight).HasDefaultValue(1);
 
             builder.HasOne(k => k.Owner)
                 .WithMany()

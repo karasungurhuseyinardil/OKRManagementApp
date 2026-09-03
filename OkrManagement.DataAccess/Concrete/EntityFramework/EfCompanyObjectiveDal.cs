@@ -60,7 +60,8 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     Title = kr.Title,
                     TargetDate = kr.TargetDate,
                     CreatedDate = kr.CreatedDate,
-                    Progress = kr.Progress
+                    Progress = kr.Progress,
+                    Weight = kr.Weight
                 }).ToList()
          }).ToList();
 

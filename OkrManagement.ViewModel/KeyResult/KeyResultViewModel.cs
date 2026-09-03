@@ -7,5 +7,8 @@
         public DateTime TargetDate { get; set; }
         public DateTime CreatedDate { get; set; }
         public decimal? Progress { get; set; }
+
+        /// <summary>Share of the objective this key result carries.</summary>
+        public int Weight { get; set; }
     }
 }

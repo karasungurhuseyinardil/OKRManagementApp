@@ -46,6 +46,7 @@ namespace OkrManagement.Business.Concrete
 
             var keyResult = _mapper.Map<KeyResult>(keyResultViewModel);
             keyResult.OwnerId = keyResultViewModel.CreatedByUserId;
+            keyResult.Weight = keyResultViewModel.Weight ?? 1;
             keyResult.Progress = 0;
             keyResult.CreatedDate = DateTime.UtcNow;
             keyResult.UpdatedDate = DateTime.UtcNow;
@@ -136,11 +137,16 @@ namespace OkrManagement.Business.Concrete
                 {
                     existingKeyResult.Progress = keyResultViewModel.Progress.Value;
                 }
+                if (keyResultViewModel.Weight.HasValue)
+                {
+                    existingKeyResult.Weight = keyResultViewModel.Weight.Value;
+                }
                 existingKeyResult.UpdatedDate = DateTime.UtcNow;
 
                 await _keyResultDal.UpdateAsync(existingKeyResult);
 
-                if (keyResultViewModel.Progress.HasValue)
+                // Weight changes the objective's number just as progress does.
+                if (keyResultViewModel.Progress.HasValue || keyResultViewModel.Weight.HasValue)
                 {
                     await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
                 }

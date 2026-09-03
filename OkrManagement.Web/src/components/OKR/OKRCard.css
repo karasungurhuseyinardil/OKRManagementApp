@@ -164,6 +164,16 @@
 }
 
 /* Progress history */
+.kr-weight {
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: rgba(var(--primary-rgb), 0.12);
+    color: var(--primary);
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 .kr-history-btn {
     color: var(--text-muted);
     flex-shrink: 0;

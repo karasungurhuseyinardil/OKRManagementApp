@@ -7,6 +7,13 @@ namespace OkrManagement.Entity.Concrete
         public string Title { get; set; } = null!;
         public int OwnerId { get; set; }
         public int OkrObjectiveId { get; set; }
+
+        /// <summary>
+        /// How much this key result counts towards its objective. Defaults to 1,
+        /// which is what every key result written before weights existed carries,
+        /// so equal weighting stays the behaviour until someone changes it.
+        /// </summary>
+        public int Weight { get; set; } = 1;
         public DateTime TargetDate { get; set; }
         public DateTime CreatedDate { get; set; }
         public DateTime UpdatedDate { get; set; }

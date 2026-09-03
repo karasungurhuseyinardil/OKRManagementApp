@@ -9,5 +9,6 @@
         public string? Title { get; set; }
         public DateTime? TargetDate { get; set; }
         public int? Progress { get; set; }
+        public int? Weight { get; set; }
     }
 }
