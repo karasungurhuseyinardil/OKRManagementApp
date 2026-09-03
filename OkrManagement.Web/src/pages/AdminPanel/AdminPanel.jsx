@@ -226,11 +226,15 @@ const AdminPanel = () => {
         setAuditPage(1);
     }, [auditSearch, auditAction]);
 
-    // Set default newUser values when roles/departments load
+    // Set default newUser values when roles/departments load. The default role
+    // is derived from the roles in state right here, so the effect depends on
+    // the data rather than on a helper redefined on every render.
     useEffect(() => {
+        const assignable = roles.filter(r => r.name !== 'Admin');
+
         setNewUser(prev => ({
             ...prev,
-            roleId: prev.roleId || getDefaultRoleId(),
+            roleId: prev.roleId || (assignable.length > 0 ? assignable[0].id : null),
             departmentID: prev.departmentID || (departments.length > 0 ? departments[0].id : null)
         }));
     }, [roles, departments]);

@@ -4,7 +4,7 @@
  * Displays team/department level objectives
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import {
@@ -50,18 +50,7 @@ const TeamOKRs = () => {
     const [selectedKeyResultId, setSelectedKeyResultId] = useState('');
     const [assigning, setAssigning] = useState(false);
 
-    useEffect(() => {
-        fetchSubordinates();
-    }, []);
-
-    useEffect(() => {
-        if (selectedUserId) {
-            fetchUserOkrs(selectedUserId);
-        }
-        // Switching the period in the header re-reads the member's OKRs.
-    }, [selectedUserId, selectedPeriodId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const fetchSubordinates = async () => {
+    const fetchSubordinates = useCallback(async () => {
         setLoading(true);
         setError(null);
 
@@ -83,9 +72,9 @@ const TeamOKRs = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [getUserId]);
 
-    const fetchUserOkrs = async (userId) => {
+    const fetchUserOkrs = useCallback(async (userId) => {
         setOkrsLoading(true);
 
         try {
@@ -97,7 +86,19 @@ const TeamOKRs = () => {
         } finally {
             setOkrsLoading(false);
         }
-    };
+    }, [selectedPeriodId]);
+
+    useEffect(() => {
+        fetchSubordinates();
+    }, [fetchSubordinates]);
+
+    // Switching the period in the header re-reads the member's OKRs, because
+    // fetchUserOkrs itself changes with the period.
+    useEffect(() => {
+        if (selectedUserId) {
+            fetchUserOkrs(selectedUserId);
+        }
+    }, [selectedUserId, fetchUserOkrs]);
 
     const calculateStats = () => {
         const totalOkrs = userOkrs.length;
