@@ -393,6 +393,16 @@ class AuthService {
    * @param {string} permission - Permission to check
    * @returns {boolean} - True if user has permission
    */
+  /**
+   * True while the account is on a password an administrator set. The API
+   * refuses everything but changing it, so the UI sends the user there.
+   */
+  mustChangePassword() {
+    const userData = this.getUserData();
+
+    return userData?.must_change_password === 'true' || userData?.must_change_password === true;
+  }
+
   hasPermission(permission) {
     // Admin always has all permissions
     if (this.hasRole('Admin')) return true;

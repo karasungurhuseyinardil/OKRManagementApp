@@ -19,7 +19,7 @@ import {
 import './Profile.css';
 
 const Profile = () => {
-    const { getUserName, getUserEmail, logout } = useAuth();
+    const { getUserName, getUserEmail, logout, mustChangePassword } = useAuth();
     const navigate = useNavigate();
 
     const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -68,6 +68,16 @@ const Profile = () => {
                 </div>
                 <p className="page-subtitle">Your account details and password</p>
             </div>
+
+            {mustChangePassword() && (
+                <div className="notice-message">
+                    <AlertCircle size={20} />
+                    <span>
+                        Hesabınız yönetici tarafından verilen geçici bir şifrede. Devam
+                        edebilmek için yeni bir şifre belirleyin.
+                    </span>
+                </div>
+            )}
 
             <div className="profile-identity card">
                 <div className="profile-field">

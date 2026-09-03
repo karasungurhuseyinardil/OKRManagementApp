@@ -109,6 +109,15 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     /**
+     * The account is on a temporary password and can do nothing until it is
+     * replaced. Read from the stored token on each call, so it survives a page
+     * reload and needs no state of its own.
+     */
+    const mustChangePassword = useCallback(() => {
+        return authService.mustChangePassword();
+    }, []);
+
+    /**
      * Get user email
      * @returns {string|null}
      */
@@ -135,6 +144,7 @@ export const AuthProvider = ({ children }) => {
         getUserRoles,
         hasRole,
         hasPermission,
+        mustChangePassword,
         getUserEmail,
         getUserName
     };

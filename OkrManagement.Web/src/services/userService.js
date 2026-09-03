@@ -47,6 +47,21 @@ export const userService = {
   },
 
   /**
+   * Puts a user on a generated temporary password they must replace on their
+   * next sign-in. The password comes back once, here - the API has no mail
+   * channel, so the administrator passes it on themselves.
+   *
+   * @returns {Promise<string>} the temporary password
+   */
+  async resetPassword(id) {
+    if (MOCK_MODE) {
+      return 'mock-temporary-password';
+    }
+    const response = await axiosInstance.post(`/User/${id}/reset-password`);
+    return response.data?.data ?? '';
+  },
+
+  /**
    * Headline counts, computed by the API rather than by downloading every user.
    */
   async getStats() {

@@ -15,6 +15,12 @@ namespace OkrManagement.Entity.Concrete
         /// against this value on every request.
         /// </summary>
         public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>
+        /// Set when an administrator resets the password. The account works only
+        /// far enough to choose a new one until it is cleared.
+        /// </summary>
+        public bool MustChangePassword { get; set; }
         public DateTime? StartWorkDate { get; set; }
         public int? DepartmentID { get; set; }
         public int? ManagerID { get; set; }

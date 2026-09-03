@@ -4,7 +4,7 @@
  * Displays all company-level objectives and their key results
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService } from '../../services';
@@ -45,12 +45,7 @@ const CompanyOKRs = () => {
     const [editingProgressId, setEditingProgressId] = useState(null);
     const [tempProgress, setTempProgress] = useState(0);
 
-    useEffect(() => {
-        fetchObjectives();
-        // Switching the period in the header re-reads the page against it.
-    }, [selectedPeriodId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const fetchObjectives = async () => {
+    const fetchObjectives = useCallback(async () => {
         setLoading(true);
         setError(null);
 
@@ -63,7 +58,13 @@ const CompanyOKRs = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [selectedPeriodId]);
+
+    // fetchObjectives changes with the selected period, so switching it in the
+    // header re-reads the page.
+    useEffect(() => {
+        fetchObjectives();
+    }, [fetchObjectives]);
 
     const fetchObjectiveDetails = async (id) => {
         try {

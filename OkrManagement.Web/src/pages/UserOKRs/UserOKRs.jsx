@@ -4,7 +4,7 @@
  * Displays the current user's personal objectives and key results
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import { okrObjectiveService, keyResultService, keyResultTransactionService } from '../../services';
@@ -36,12 +36,7 @@ const UserOKRs = () => {
     const [newKeyResult, setNewKeyResult] = useState({ title: '', targetDate: '', weight: 1 });
     const [submitting, setSubmitting] = useState(false);
 
-    useEffect(() => {
-        fetchObjectives();
-        // Switching the period in the header re-reads the page against it.
-    }, [selectedPeriodId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const fetchObjectives = async () => {
+    const fetchObjectives = useCallback(async () => {
         setLoading(true);
         setError(null);
 
@@ -57,7 +52,13 @@ const UserOKRs = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [getUserId, selectedPeriodId]);
+
+    // fetchObjectives changes with the selected period, so switching it in the
+    // header re-reads the page.
+    useEffect(() => {
+        fetchObjectives();
+    }, [fetchObjectives]);
 
     const handleAddObjective = async (e) => {
         e.preventDefault();

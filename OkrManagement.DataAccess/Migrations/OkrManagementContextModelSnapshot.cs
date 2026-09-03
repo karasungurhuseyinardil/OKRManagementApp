@@ -594,6 +594,9 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Property<int?>("ManagerID")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("NormalizedSearch")
                         .IsRequired()
                         .HasMaxLength(512)

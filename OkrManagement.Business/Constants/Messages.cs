@@ -31,6 +31,10 @@
         public const string RefreshTokenInvalid = "Oturum bilgisi geçersiz. Lütfen tekrar giriş yapın.";
         public const string LoggedOut = "Oturum kapatıldı.";
 
+        public const string PasswordReset = "Geçici şifre oluşturuldu. Kullanıcı ilk girişte yeni şifre belirlemek zorundadır.";
+        public const string PasswordResetFailed = "Şifre sıfırlanırken bir hata oluştu.";
+        public const string MustChangePasswordFirst = "Devam etmeden önce şifrenizi değiştirmeniz gerekiyor.";
+
         public const string DepartmentAdded = "Departman başarılı bir şekilde kaydedildi.";
         public const string DepartmentsListed = "Departmanlar başarılı bir şekilde listelendi.";
         public const string DepartmentListed = "Departman başarılı bir şekilde listelendi.";

@@ -1,4 +1,4 @@
-namespace OkrManagement.Common.Enum
+﻿namespace OkrManagement.Common.Enum
 {
     /// <summary>
     /// Actions worth keeping a record of: the ones that change who can do what,
@@ -26,6 +26,7 @@ namespace OkrManagement.Common.Enum
         PeriodCurrentChanged = 30,
         PeriodDeleted = 31,
 
-        PasswordChanged = 40
+        PasswordChanged = 40,
+        PasswordReset = 41
     }
 }

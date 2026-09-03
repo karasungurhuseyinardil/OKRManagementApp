@@ -205,6 +205,29 @@ Login iki token döner:
   sözlük saldırısına konu değil.
 - `POST /api/Auth/logout` tek oturumu kapatır. Arayüz çıkışta bunu çağırır.
 
+### Şifre sıfırlama
+
+Şifresini unutan kullanıcı için akış yönetici üzerinden ilerler:
+`POST /api/User/{id}/reset-password` (`Users.Edit` izni) rastgele bir geçici
+şifre üretir, kullanıcıyı ona alır ve `MustChangePassword` işaretini koyar.
+
+- Geçici şifre yanıtta **bir kez** döner; yönetici kullanıcıya kendisi iletir.
+  Veritabanında yalnızca hash'i durur, ikinci kez gösterilemez - kaybolursa
+  yeniden sıfırlanır.
+- Sıfırlama `SecurityStamp`'i yeniler ve refresh token'ları iptal eder: eski
+  şifreyle açılmış tüm oturumlar anında kapanır.
+- İşaret duruyorken hesap yalnızca **iki şey** yapabilir: şifre değiştirmek ve
+  çıkış yapmak. Bunu `MustChangePasswordMiddleware` uygular - policy olsaydı her
+  uca tek tek eklenmesi ve bir sonrakinde unutulması gerekirdi. Diğer isteklere
+  `403` ve `{ mustChangePassword: true }` döner; arayüz kullanıcıyı Profil
+  sayfasına yönlendirir.
+- `POST /api/Auth/change-password` başarılı olduğunda işaret kalkar.
+- Sıfırlama denetim kaydına `PasswordReset` olarak yazılır.
+
+Kendi kendine "şifremi unuttum" akışı **yok**: e-posta kanalı olmadan güvenli
+bir token teslimi mümkün değil. Mail altyapısı eklendiğinde bu uç, token'ı
+yöneticiye değil kullanıcıya gönderecek şekilde genişletilebilir.
+
 ### Token iptali
 
 Her kullanıcının bir `SecurityStamp` değeri vardır; login sırasında token'a

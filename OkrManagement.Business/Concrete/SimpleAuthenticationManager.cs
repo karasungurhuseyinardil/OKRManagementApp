@@ -105,7 +105,8 @@ namespace OkrManagement.Business.Concrete
                 new(ClaimTypes.Surname, userInDb.LastName ?? string.Empty),
                 new(ClaimTypes.Email, userInDb.EmailAddress ?? string.Empty),
                 new(AppClaimTypes.IsDepartmentManager, isDepartmentManager ? "true" : "false"),
-                new(AppClaimTypes.SecurityStamp, userInDb.SecurityStamp)
+                new(AppClaimTypes.SecurityStamp, userInDb.SecurityStamp),
+                new(AppClaimTypes.MustChangePassword, userInDb.MustChangePassword ? "true" : "false")
             };
 
             claims.AddRange(roleNames.Select(role => new Claim(ClaimTypes.Role, role)));
@@ -124,6 +125,7 @@ namespace OkrManagement.Business.Concrete
             {
                 Token = _tokenService.GenerateToken(claims),
                 AccessTokenExpiresAt = _tokenService.AccessTokenExpiresAt,
+                MustChangePassword = userInDb.MustChangePassword,
                 RefreshToken = await IssueRefreshTokenAsync(userInDb.Id)
             };
 
@@ -257,6 +259,9 @@ namespace OkrManagement.Business.Concrete
 
                 user.PasswordHash = HashPassword(model.NewPassword);
                 user.UpdatedDate = DateTime.UtcNow;
+
+                // Choosing their own password is exactly what a reset was waiting for.
+                user.MustChangePassword = false;
 
                 // Every token issued before this point stops working, including any
                 // the old password may have leaked into.

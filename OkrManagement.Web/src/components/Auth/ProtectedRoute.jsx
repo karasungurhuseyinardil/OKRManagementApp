@@ -9,7 +9,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 
 const ProtectedRoute = ({ children, requiredRoles = [] }) => {
-    const { isAuthenticated, isLoading, hasRole } = useAuth();
+    const { isAuthenticated, isLoading, hasRole, mustChangePassword } = useAuth();
     const location = useLocation();
 
     // Show loading state while checking authentication
@@ -25,6 +25,12 @@ const ProtectedRoute = ({ children, requiredRoles = [] }) => {
     if (!isAuthenticated) {
         // Save the attempted URL for redirecting after login
         return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+
+    // An account on a temporary password may only reach the page that changes
+    // it. The API refuses the rest regardless; this keeps the UI honest about it.
+    if (mustChangePassword() && location.pathname !== '/profile') {
+        return <Navigate to="/profile" replace />;
     }
 
     // Check for required roles

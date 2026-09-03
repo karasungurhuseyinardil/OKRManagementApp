@@ -99,6 +99,21 @@ namespace OkrManagement.Api.Controllers
         /// <summary>
         /// Delete user (soft delete)
         /// </summary>
+        /// <summary>
+        /// Replaces the user's password with a generated one they must change on
+        /// their next sign-in. The temporary password comes back once, in this
+        /// response, for the administrator to pass on - the API has no mail
+        /// channel to send it through.
+        /// </summary>
+        [HttpPost("{id}/reset-password")]
+        [Authorize(Policy = AppPolicies.UsersEdit)]
+        public async Task<IActionResult> ResetPassword([FromRoute] int id)
+        {
+            var result = await _userService.ResetPasswordAsync(id);
+
+            return HandleResult(result);
+        }
+
         [HttpDelete("{id}")]
         [Authorize(Policy = AppPolicies.UsersDelete)]
         public async Task<IActionResult> DeleteUser([FromRoute] int id)

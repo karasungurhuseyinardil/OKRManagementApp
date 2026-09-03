@@ -1,4 +1,4 @@
-namespace OkrManagement.ViewModel.Authentication
+﻿namespace OkrManagement.ViewModel.Authentication
 {
     /// <summary>What a successful sign-in or refresh hands back.</summary>
     public class AuthTokensViewModel
@@ -9,5 +9,11 @@ namespace OkrManagement.ViewModel.Authentication
         public string RefreshToken { get; set; } = string.Empty;
 
         public DateTime AccessTokenExpiresAt { get; set; }
+
+        /// <summary>
+        /// The account is on a password an administrator set. The client should
+        /// send the user to change it; the API refuses everything else anyway.
+        /// </summary>
+        public bool MustChangePassword { get; set; }
     }
 }

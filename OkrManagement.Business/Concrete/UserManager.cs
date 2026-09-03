@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
+using System.Security.Cryptography;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Concrete;
 using OkrManagement.Business.Constants;
@@ -26,6 +27,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IOkrObjectiveTransactionDal _okrObjectiveTransactionDal;
         private readonly IKeyResultTransactionDal _keyResultTransactionDal;
         private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
+        private readonly IRefreshTokenDal _refreshTokenDal;
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<UserManager> _logger;
 
@@ -40,6 +42,7 @@ namespace OkrManagement.Business.Concrete
             IOkrObjectiveTransactionDal okrObjectiveTransactionDal,
             IKeyResultTransactionDal keyResultTransactionDal,
             IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal,
+            IRefreshTokenDal refreshTokenDal,
             IAuditLogService auditLog,
             ILogger<UserManager> logger)
         {
@@ -53,6 +56,7 @@ namespace OkrManagement.Business.Concrete
             _okrObjectiveTransactionDal = okrObjectiveTransactionDal;
             _keyResultTransactionDal = keyResultTransactionDal;
             _keyResultOkrObjectiveDal = keyResultOkrObjectiveDal;
+            _refreshTokenDal = refreshTokenDal;
             _auditLog = auditLog;
             _logger = logger;
         }
@@ -217,6 +221,52 @@ namespace OkrManagement.Business.Concrete
                 await _unitOfWork.RollbackTransactionAsync();
                 return new ErrorResult(Messages.UserUpdatedFailed, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        public async Task<IDataResult<string>> ResetPasswordAsync(int userId)
+        {
+            try
+            {
+                var user = await _userDal.GetAsync(u => u.Id == userId);
+                if (user is null)
+                {
+                    return new ErrorDataResult<string>(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                var temporaryPassword = GenerateTemporaryPassword();
+
+                user.PasswordHash = SimpleAuthenticationManager.HashPassword(temporaryPassword);
+                user.MustChangePassword = true;
+                user.UpdatedDate = DateTime.UtcNow;
+
+                // Whoever held the old password loses every live session with it.
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+
+                await _userDal.UpdateAsync(user);
+                await _refreshTokenDal.RevokeAllForUserAsync(user.Id);
+
+                await _auditLog.RecordAsync(AuditAction.PasswordReset, nameof(User), user.Id,
+                    $"Şifre sıfırlandı: {user.EmailAddress}");
+
+                return new SuccessDataResult<string>(temporaryPassword, Messages.PasswordReset);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UserManager.ResetPasswordAsync failed for user {UserId}.", userId);
+                return new ErrorDataResult<string>(Messages.PasswordResetFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        /// <summary>
+        /// Readable enough to pass along by hand, random enough not to be worth
+        /// guessing in the minutes before it is replaced. Ambiguous characters are
+        /// left out so nobody types l for 1.
+        /// </summary>
+        private static string GenerateTemporaryPassword()
+        {
+            const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+            return RandomNumberGenerator.GetString(alphabet, 14);
         }
 
         public async Task<IResult> DeleteUserAsync(int id)

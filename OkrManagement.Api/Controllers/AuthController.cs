@@ -54,6 +54,7 @@ namespace OkrManagement.Api.Controllers
                     success.Data.Token,
                     success.Data.RefreshToken,
                     success.Data.AccessTokenExpiresAt,
+                    success.Data.MustChangePassword,
                     Message = success.Message
                 });
             }

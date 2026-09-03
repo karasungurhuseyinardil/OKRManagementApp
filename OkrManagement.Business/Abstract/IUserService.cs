@@ -22,6 +22,14 @@ namespace OkrManagement.Business.Abstract
 
         Task<IResult> DeleteUserAsync(int id);
 
+        /// <summary>
+        /// Replaces a user's password with a generated one and requires them to
+        /// choose a new password before the account does anything else. The
+        /// temporary password is returned once, for the administrator to pass on;
+        /// it is not stored anywhere in readable form.
+        /// </summary>
+        Task<IDataResult<string>> ResetPasswordAsync(int userId);
+
         Task<IResult> AssignRoleAsync(int userId, int roleId);
 
         Task<IResult> RemoveRoleAsync(int userId, int roleId);

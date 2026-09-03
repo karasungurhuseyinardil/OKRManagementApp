@@ -779,3 +779,24 @@ select.form-input option {
     text-align: center;
     color: var(--text-muted);
 }
+
+/* Temporary password */
+.temporary-password {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: var(--space-3) 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+}
+
+.temporary-password code {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-primary);
+    word-break: break-all;
+}

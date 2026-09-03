@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using OkrManagement.Api.Extensions;
+using OkrManagement.Api.Middleware;
 using OkrManagement.Api.Services;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Common.Security;
@@ -108,6 +109,9 @@ app.UseCors(CorsPolicyName);
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After authorization, so it reads a principal that has already been checked.
+app.UseMiddleware<MustChangePasswordMiddleware>();
 
 app.MapControllers();
 

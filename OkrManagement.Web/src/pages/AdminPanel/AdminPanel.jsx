@@ -4,7 +4,7 @@
  * Admin-only page for managing users, roles and departments
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import {
     userService,
@@ -39,7 +39,9 @@ import {
     Search,
     ChevronLeft,
     ChevronRight,
-    ScrollText
+    ScrollText,
+    KeyRound,
+    Copy
 } from 'lucide-react';
 import './AdminPanel.css';
 
@@ -180,34 +182,17 @@ const AdminPanel = () => {
     const [submitting, setSubmitting] = useState(false);
     const [togglingUserId, setTogglingUserId] = useState(null);
 
+    // Shown once, right after a reset: the API does not store the temporary
+    // password in readable form and will not hand it over a second time.
+    const [resetResult, setResetResult] = useState(null);
+    const [resettingUserId, setResettingUserId] = useState(null);
+
     // Delete confirmation
     const [deleteConfirm, setDeleteConfirm] = useState({ show: false, type: null, id: null, name: '' });
 
     // System roles that cannot be deleted (but permissions can be edited)
     const SYSTEM_ROLES = ['Admin', 'Manager', 'User'];
     const isSystemRole = (role) => SYSTEM_ROLES.some(sr => sr.toLowerCase() === role.name?.toLowerCase());
-
-    useEffect(() => {
-        fetchUsers(true);
-        fetchRoles();
-        fetchDepartments();
-        fetchPeriods();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // The mount effect above already loaded page one; this one is for the
-    // searches and page changes that follow, debounced so typing does not fire a
-    // request per keystroke.
-    const isFirstUserFetch = useRef(true);
-
-    useEffect(() => {
-        if (isFirstUserFetch.current) {
-            isFirstUserFetch.current = false;
-            return undefined;
-        }
-
-        const timer = setTimeout(() => fetchUsers(), 300);
-        return () => clearTimeout(timer);
-    }, [userSearch, userPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // A new search starts from the first page rather than from wherever the
     // previous one left off.
@@ -216,15 +201,40 @@ const AdminPanel = () => {
     }, [userSearch]);
 
     useEffect(() => {
+        setAuditPage(1);
+    }, [auditSearch, auditAction]);
+
+    // Reference data, fetched once. Each of these callbacks is stable, so this
+    // runs on mount and not again.
+    useEffect(() => {
+        fetchRoles();
+        fetchDepartments();
+        fetchPeriods();
+    }, [fetchRoles, fetchDepartments, fetchPeriods]);
+
+    // fetchUsers changes with the search term and the page, so this covers both
+    // the first load and every one after it. The first is immediate; the rest are
+    // debounced, so typing does not fire a request per keystroke.
+    const isFirstUserFetch = useRef(true);
+
+    useEffect(() => {
+        if (isFirstUserFetch.current) {
+            isFirstUserFetch.current = false;
+            fetchUsers(true);
+            return undefined;
+        }
+
+        const timer = setTimeout(() => fetchUsers(), 300);
+        return () => clearTimeout(timer);
+    }, [fetchUsers]);
+
+    // Only while the tab is open: nothing else on this page needs the log.
+    useEffect(() => {
         if (activeTab !== 'audit') return undefined;
 
         const timer = setTimeout(() => fetchAuditLogs(), 300);
         return () => clearTimeout(timer);
-    }, [activeTab, auditSearch, auditAction, auditPage]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    useEffect(() => {
-        setAuditPage(1);
-    }, [auditSearch, auditAction]);
+    }, [activeTab, fetchAuditLogs]);
 
     // Set default newUser values when roles/departments load. The default role
     // is derived from the roles in state right here, so the effect depends on
@@ -254,7 +264,7 @@ const AdminPanel = () => {
         }
     }, [error]);
 
-    const fetchUsers = async (isInitial = false) => {
+    const fetchUsers = useCallback(async (isInitial = false) => {
         if (isInitial) setLoading(true);
         setError(null);
 
@@ -281,9 +291,9 @@ const AdminPanel = () => {
         } finally {
             if (isInitial) setLoading(false);
         }
-    };
+    }, [userSearch, userPage]);
 
-    const fetchAuditLogs = async () => {
+    const fetchAuditLogs = useCallback(async () => {
         try {
             const result = await auditLogService.getPage({
                 action: auditAction,
@@ -296,16 +306,16 @@ const AdminPanel = () => {
             console.error('Error fetching audit logs:', err);
             setError('Error loading the audit log.');
         }
-    };
+    }, [auditAction, auditSearch, auditPage]);
 
-    const fetchPeriods = async () => {
+    const fetchPeriods = useCallback(async () => {
         try {
             setPeriods(await periodService.getAll());
         } catch (err) {
             console.error('Error fetching periods:', err);
             setError('Error loading periods.');
         }
-    };
+    }, []);
 
     const reloadPeriods = async () => {
         await fetchPeriods();
@@ -381,7 +391,7 @@ const AdminPanel = () => {
         }
     };
 
-    const fetchRoles = async () => {
+    const fetchRoles = useCallback(async () => {
         try {
             if (MOCK_MODE) {
                 // Keep default MOCK_ROLES
@@ -394,9 +404,9 @@ const AdminPanel = () => {
             // Fallback to basic roles if API fails
             setRoles(MOCK_ROLES);
         }
-    };
+    }, []);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             if (MOCK_MODE) return;
             const result = await departmentService.getAll();
@@ -404,7 +414,7 @@ const AdminPanel = () => {
         } catch (err) {
             console.error('Error fetching departments:', err);
         }
-    };
+    }, []);
 
     // Get available roles for assignment (exclude Admin - only 1 admin allowed)
     const getAssignableRoles = () => {
@@ -550,6 +560,28 @@ const AdminPanel = () => {
             setError('Error updating user status.');
         } finally {
             setTogglingUserId(null);
+        }
+    };
+
+    const handleResetPassword = async (user) => {
+        const name = `${user.firstName} ${user.lastName}`;
+
+        if (!window.confirm(
+            `Reset the password for ${name}? Their current password stops working ` +
+            `immediately and every session they have is signed out.`
+        )) return;
+
+        setResettingUserId(user.id);
+        setError(null);
+
+        try {
+            const temporaryPassword = await userService.resetPassword(user.id);
+            setResetResult({ name, email: user.emailAddress, temporaryPassword });
+        } catch (err) {
+            console.error('Error resetting password:', err);
+            setError(err.response?.data?.message || 'Error resetting the password.');
+        } finally {
+            setResettingUserId(null);
         }
     };
 
@@ -965,6 +997,16 @@ const AdminPanel = () => {
                                                 >
                                                     <Edit2 size={16} />
                                                     <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    className="btn btn-sm btn-ghost"
+                                                    title="Reset password"
+                                                    onClick={() => handleResetPassword(user)}
+                                                    hidden={!canEditUsers}
+                                                    disabled={resettingUserId === user.id}
+                                                >
+                                                    <KeyRound size={16} />
+                                                    <span>{resettingUserId === user.id ? '...' : 'Reset'}</span>
                                                 </button>
                                                 <button
                                                     className="btn btn-sm btn-ghost btn-danger"
@@ -1431,6 +1473,49 @@ const AdminPanel = () => {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Temporary Password Modal */}
+            {resetResult && (
+                <div className="modal-overlay" onClick={() => setResetResult(null)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Temporary Password</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setResetResult(null)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <div className="modal-body">
+                            <p className="form-hint">
+                                Give this to {resetResult.name} ({resetResult.email}). They will be
+                                asked to choose their own password before they can do anything else.
+                            </p>
+                            <div className="temporary-password">
+                                <code>{resetResult.temporaryPassword}</code>
+                                <button
+                                    className="btn btn-sm btn-ghost"
+                                    title="Copy"
+                                    onClick={() => navigator.clipboard?.writeText(resetResult.temporaryPassword)}
+                                >
+                                    <Copy size={16} />
+                                    Copy
+                                </button>
+                            </div>
+                            <p className="form-hint">
+                                It is shown once. The API stores only its hash and cannot repeat it -
+                                reset again if it is lost.
+                            </p>
+                        </div>
+                        <div className="modal-footer">
+                            <button className="btn btn-primary" onClick={() => setResetResult(null)}>
+                                Done
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

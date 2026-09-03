@@ -18,5 +18,11 @@ namespace OkrManagement.Common.Security
         /// or a deactivation revokes tokens that have not expired yet.
         /// </summary>
         public const string SecurityStamp = "security_stamp";
+
+        /// <summary>
+        /// "true" while the account is on a password an administrator set. The
+        /// API refuses everything but changing it and signing out.
+        /// </summary>
+        public const string MustChangePassword = "must_change_password";
     }
 }

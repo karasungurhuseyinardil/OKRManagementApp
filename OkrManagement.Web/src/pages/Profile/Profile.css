@@ -87,3 +87,15 @@
 .success-message span {
     flex: 1;
 }
+
+/* Forced password change */
+.notice-message {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid rgba(var(--primary-rgb), 0.35);
+    border-radius: var(--radius-md);
+    background: rgba(var(--primary-rgb), 0.1);
+    color: var(--text-primary);
+}
