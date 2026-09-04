@@ -162,6 +162,32 @@ public class AuditLogTests : ApiTestBase
     }
 
     [Fact]
+    public async Task The_search_ignores_case_and_Turkish_letters()
+    {
+        using var admin = await CreateAdminClientAsync();
+
+        // Summaries are written in Turkish, so searching them has to fold the
+        // same way the user list does.
+        (await admin.PostAsJsonAsync("/api/User/create", new
+        {
+            firstName = "Şükrü",
+            lastName = "Çelik",
+            emailAddress = "sukru.celik@example.com",
+            password = "sukrucelik123",
+            roleId = 3,
+            departmentID = 1
+        })).EnsureSuccessStatusCode();
+
+        foreach (var term in new[] { "kullanıcı oluşturuldu", "KULLANICI", "kullanici olusturuldu" })
+        {
+            var page = await ReadPageAsync(admin, $"/api/AuditLog?search={Uri.EscapeDataString(term)}");
+
+            Assert.Contains(page.GetProperty("items").EnumerateArray(),
+                e => e.GetProperty("summary").GetString()!.Contains("Şükrü"));
+        }
+    }
+
+    [Fact]
     public async Task Nothing_is_recorded_for_an_action_that_failed()
     {
         using var admin = await CreateAdminClientAsync();

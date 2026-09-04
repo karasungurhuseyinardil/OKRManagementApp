@@ -309,7 +309,8 @@ GET /api/User/all?search=&page=1&pageSize=25
   arama terimi de aynı şekilde katlanır - bkz. `SearchNormalizer`. Noktalı ve
   noktasız i tek harfe iner, `ş/ğ/ü/ö/ç` ASCII karşılıklarına düşer; İngilizce
   klavyeyle `sule` yazan da `Şule`'yi bulur.
-- Denetim kaydı araması bu katlamayı kullanmaz; orada `LIKE` doğrudan çalışır.
+- Denetim kaydı araması da aynı katlamayı kullanır (`AuditLog.NormalizedSearch`):
+  özet, aktör ve varlık tipi tek alanda katlanmış olarak tutulur.
 - Sıralama ada, sonra soyada, sonra id'ye göredir. Deterministik sıra olmadan
   SQLite aynı satırı iki farklı sayfada verebilir.
 
@@ -366,7 +367,8 @@ OkrObjective.Progress    --ağırlıklı-->  CompanyObjective.Progress
 - Bir hedefin **key result'ı varsa** ilerlemesi türetilir: key result'ların
   `Weight` ağırlıklı ortalaması. Ağırlık verilmezse 1'dir, dolayısıyla eşit
   ağırlıklar düz ortalamayı verir - ağırlıklar eklenmeden önceki davranış. Geçerli
-  aralık 1-100; ağırlık değişince hedef yeniden hesaplanır. İstek gövdesinde gelen `progress` yok sayılır - bir sonraki
+  aralık 1-100; ağırlık değişince hedef yeniden hesaplanır. Ağırlık kartta
+  `×N` rozetiyle görünür ve düzenleme yetkisi olan onu tıklayıp değiştirebilir. İstek gövdesinde gelen `progress` yok sayılır - bir sonraki
   hesapta zaten üzerine yazılırdı. Arayüz de bu durumda düzenleme yerine
   "from key results" etiketini gösterir.
 - Key result eklemek, silmek veya ilerlemesini değiştirmek hedefi yeniden

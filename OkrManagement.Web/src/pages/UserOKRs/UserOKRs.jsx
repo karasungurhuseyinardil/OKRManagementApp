@@ -150,6 +150,16 @@ const UserOKRs = () => {
         }
     };
 
+    const handleKeyResultWeightUpdate = async (keyResultId, weight) => {
+        try {
+            await keyResultService.update(keyResultId, { weight });
+            await fetchObjectives();
+        } catch (err) {
+            console.error('Error updating key result weight:', err);
+            setError('Failed to update the Key Result weight. Please try again.');
+        }
+    };
+
     const handleWeightUpdate = async (objectiveId, newWeight) => {
         try {
             await okrObjectiveService.updateWeight(objectiveId, newWeight);
@@ -307,6 +317,7 @@ const UserOKRs = () => {
                                     onDelete={handleDeleteObjective}
                                     onProgressUpdate={handleProgressUpdate}
                                     onKeyResultProgressUpdate={handleKeyResultProgressUpdate}
+                                    onKeyResultWeightUpdate={handleKeyResultWeightUpdate}
                                     onWeightUpdate={handleWeightUpdate}
                                 />
                                 <button

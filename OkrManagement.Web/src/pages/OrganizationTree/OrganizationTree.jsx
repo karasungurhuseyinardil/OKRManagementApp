@@ -24,67 +24,74 @@ import {
 } from 'lucide-react';
 import './OrganizationTree.css';
 
+/**
+ * Walks one person's reporting line into a tree, depth-first.
+ *
+ * Outside the component on purpose: it reads nothing from it, and a
+ * useCallback that recurses would be naming itself before its own
+ * declaration finishes.
+ */
+const buildSubordinateTree = async (userId, depth = 0, maxDepth = 5) => {
+    if (depth >= maxDepth) return null;
+
+    try {
+        let userData;
+        let subordinates = [];
+
+        if (MOCK_MODE) {
+            // Mock mode: build tree from DEMO_USERS
+            const user = DEMO_USERS.find(u => u.id === userId);
+            if (!user) return null;
+
+            userData = {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                departmentName: user.departmentName,
+                roles: user.roles
+            };
+
+            // Find subordinates (users whose managerId matches this userId)
+            const directReports = DEMO_USERS.filter(u => u.managerId === userId);
+            for (const sub of directReports) {
+                const subTree = await buildSubordinateTree(sub.id, depth + 1, maxDepth);
+                if (subTree) {
+                    subordinates.push(subTree);
+                }
+            }
+        } else {
+            // Real API mode
+            const userResult = await userService.getById(userId);
+            userData = userResult.Data || userResult.data;
+
+            const subResult = await userService.getSubordinates(userId);
+            const subList = subResult.Data || subResult.data || [];
+
+            for (const sub of subList) {
+                const subTree = await buildSubordinateTree(sub.id, depth + 1, maxDepth);
+                if (subTree) {
+                    subordinates.push(subTree);
+                }
+            }
+        }
+
+        return {
+            ...userData,
+            subordinates,
+            hasSubordinates: subordinates.length > 0
+        };
+    } catch (err) {
+        console.error(`Error building tree for user ${userId}:`, err);
+        return null;
+    }
+};
+
 const OrganizationTree = () => {
     const { getUserId, getUserName } = useAuth();
     const [treeData, setTreeData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [expandedNodes, setExpandedNodes] = useState(new Set());
-
-    const buildSubordinateTree = useCallback(async (userId, depth = 0, maxDepth = 5) => {
-        if (depth >= maxDepth) return null;
-
-        try {
-            let userData;
-            let subordinates = [];
-
-            if (MOCK_MODE) {
-                // Mock mode: build tree from DEMO_USERS
-                const user = DEMO_USERS.find(u => u.id === userId);
-                if (!user) return null;
-
-                userData = {
-                    id: user.id,
-                    firstName: user.firstName,
-                    lastName: user.lastName,
-                    departmentName: user.departmentName,
-                    roles: user.roles
-                };
-
-                // Find subordinates (users whose managerId matches this userId)
-                const directReports = DEMO_USERS.filter(u => u.managerId === userId);
-                for (const sub of directReports) {
-                    const subTree = await buildSubordinateTree(sub.id, depth + 1, maxDepth);
-                    if (subTree) {
-                        subordinates.push(subTree);
-                    }
-                }
-            } else {
-                // Real API mode
-                const userResult = await userService.getById(userId);
-                userData = userResult.Data || userResult.data;
-
-                const subResult = await userService.getSubordinates(userId);
-                const subList = subResult.Data || subResult.data || [];
-
-                for (const sub of subList) {
-                    const subTree = await buildSubordinateTree(sub.id, depth + 1, maxDepth);
-                    if (subTree) {
-                        subordinates.push(subTree);
-                    }
-                }
-            }
-
-            return {
-                ...userData,
-                subordinates,
-                hasSubordinates: subordinates.length > 0
-            };
-        } catch (err) {
-            console.error(`Error building tree for user ${userId}:`, err);
-            return null;
-        }
-    }, []);
 
     const fetchOrganizationTree = useCallback(async () => {
         setLoading(true);
@@ -111,7 +118,7 @@ const OrganizationTree = () => {
         } finally {
             setLoading(false);
         }
-    }, [getUserId, buildSubordinateTree]);
+    }, [getUserId]);
 
     useEffect(() => {
         fetchOrganizationTree();

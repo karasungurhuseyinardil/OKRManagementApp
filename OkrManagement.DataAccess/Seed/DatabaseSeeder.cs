@@ -176,6 +176,16 @@ namespace OkrManagement.DataAccess.Seed
                     user.FirstName, user.LastName, user.EmailAddress);
             }
 
+            var auditLogsWithoutSearch = await context.AuditLogs
+                .Where(a => a.NormalizedSearch == "")
+                .ToListAsync();
+
+            foreach (var entry in auditLogsWithoutSearch)
+            {
+                entry.NormalizedSearch = SearchNormalizer.Combine(
+                    entry.Summary, entry.ActorEmail, entry.EntityType);
+            }
+
             var departmentsWithoutSearch = await context.Departments
                 .Where(d => d.NormalizedName == "")
                 .ToListAsync();
@@ -185,7 +195,8 @@ namespace OkrManagement.DataAccess.Seed
                 department.NormalizedName = SearchNormalizer.Normalize(department.Name);
             }
 
-            if (usersWithoutSearch.Count > 0 || departmentsWithoutSearch.Count > 0)
+            if (usersWithoutSearch.Count > 0 || departmentsWithoutSearch.Count > 0 ||
+                auditLogsWithoutSearch.Count > 0)
             {
                 await context.SaveChangesAsync();
             }

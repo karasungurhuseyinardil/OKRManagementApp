@@ -4,6 +4,7 @@ using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
 using OkrManagement.Common.Enum;
 using OkrManagement.Core.Abstractions;
+using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -37,6 +38,7 @@ namespace OkrManagement.Business.Concrete
                     EntityType = entityType,
                     EntityId = entityId,
                     Summary = summary,
+                    NormalizedSearch = SearchNormalizer.Combine(summary, _currentUser.Email, entityType),
                     CreatedDate = DateTime.UtcNow,
                     IsActive = true
                 });

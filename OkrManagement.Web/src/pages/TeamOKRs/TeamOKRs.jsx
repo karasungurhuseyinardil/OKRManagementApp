@@ -197,6 +197,18 @@ const TeamOKRs = () => {
         }
     };
 
+    const handleKeyResultWeightUpdate = async (keyResultId, weight) => {
+        try {
+            await keyResultService.update(keyResultId, { weight });
+            if (selectedUserId) {
+                await fetchUserOkrs(selectedUserId);
+            }
+        } catch (err) {
+            console.error('Error updating key result weight:', err);
+            setError('Failed to update the Key Result weight. Please try again.');
+        }
+    };
+
     const handleDeleteObjective = async (id) => {
         if (!window.confirm('Are you sure you want to delete this objective?')) return;
 
@@ -357,6 +369,7 @@ const TeamOKRs = () => {
                                         onDelete={canDeleteOkrs ? handleDeleteObjective : undefined}
                                         onProgressUpdate={isManager ? handleProgressUpdate : undefined}
                                         onKeyResultProgressUpdate={isManager ? handleKeyResultProgressUpdate : undefined}
+                                        onKeyResultWeightUpdate={isManager ? handleKeyResultWeightUpdate : undefined}
                                     />
                                 ))}
                             </div>

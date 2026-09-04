@@ -194,60 +194,39 @@ const AdminPanel = () => {
     const SYSTEM_ROLES = ['Admin', 'Manager', 'User'];
     const isSystemRole = (role) => SYSTEM_ROLES.some(sr => sr.toLowerCase() === role.name?.toLowerCase());
 
-    // A new search starts from the first page rather than from wherever the
-    // previous one left off.
-    useEffect(() => {
+    // A search change and a page reset are one action, so they happen together
+    // where the search is typed rather than in an effect watching it.
+    const changeUserSearch = (value) => {
+        setUserSearch(value);
         setUserPage(1);
-    }, [userSearch]);
+    };
 
-    useEffect(() => {
+    const changeAuditSearch = (value) => {
+        setAuditSearch(value);
         setAuditPage(1);
-    }, [auditSearch, auditAction]);
+    };
 
-    // Reference data, fetched once. Each of these callbacks is stable, so this
-    // runs on mount and not again.
-    useEffect(() => {
-        fetchRoles();
-        fetchDepartments();
-        fetchPeriods();
-    }, [fetchRoles, fetchDepartments, fetchPeriods]);
+    const changeAuditAction = (value) => {
+        setAuditAction(value);
+        setAuditPage(1);
+    };
 
-    // fetchUsers changes with the search term and the page, so this covers both
-    // the first load and every one after it. The first is immediate; the rest are
-    // debounced, so typing does not fire a request per keystroke.
-    const isFirstUserFetch = useRef(true);
-
-    useEffect(() => {
-        if (isFirstUserFetch.current) {
-            isFirstUserFetch.current = false;
-            fetchUsers(true);
-            return undefined;
-        }
-
-        const timer = setTimeout(() => fetchUsers(), 300);
-        return () => clearTimeout(timer);
-    }, [fetchUsers]);
-
-    // Only while the tab is open: nothing else on this page needs the log.
-    useEffect(() => {
-        if (activeTab !== 'audit') return undefined;
-
-        const timer = setTimeout(() => fetchAuditLogs(), 300);
-        return () => clearTimeout(timer);
-    }, [activeTab, fetchAuditLogs]);
-
-    // Set default newUser values when roles/departments load. The default role
-    // is derived from the roles in state right here, so the effect depends on
-    // the data rather than on a helper redefined on every render.
-    useEffect(() => {
+    // The dialog picks its defaults when it opens, from whatever reference data
+    // has arrived by then.
+    const openAddUserModal = () => {
         const assignable = roles.filter(r => r.name !== 'Admin');
 
-        setNewUser(prev => ({
-            ...prev,
-            roleId: prev.roleId || (assignable.length > 0 ? assignable[0].id : null),
-            departmentID: prev.departmentID || (departments.length > 0 ? departments[0].id : null)
-        }));
-    }, [roles, departments]);
+        setNewUser({
+            firstName: '',
+            lastName: '',
+            emailAddress: '',
+            password: '',
+            departmentID: departments.length > 0 ? departments[0].id : null,
+            roleId: assignable.length > 0 ? assignable[0].id : null
+        });
+
+        setIsAddUserModalOpen(true);
+    };
 
     // Auto-hide messages after 3 seconds
     useEffect(() => {
@@ -264,9 +243,7 @@ const AdminPanel = () => {
         }
     }, [error]);
 
-    const fetchUsers = useCallback(async (isInitial = false) => {
-        if (isInitial) setLoading(true);
-        setError(null);
+    const fetchUsers = useCallback(async () => {
 
         try {
             if (MOCK_MODE) {
@@ -289,7 +266,7 @@ const AdminPanel = () => {
             console.error('Error fetching users:', err);
             setError('Error loading users.');
         } finally {
-            if (isInitial) setLoading(false);
+            setLoading(false);
         }
     }, [userSearch, userPage]);
 
@@ -415,6 +392,38 @@ const AdminPanel = () => {
             console.error('Error fetching departments:', err);
         }
     }, []);
+
+    // Reference data, fetched once. Each of these callbacks is stable, so this
+    // runs on mount and not again.
+    useEffect(() => {
+        fetchRoles();
+        fetchDepartments();
+        fetchPeriods();
+    }, [fetchRoles, fetchDepartments, fetchPeriods]);
+
+    // fetchUsers changes with the search term and the page, so this covers both
+    // the first load and every one after it. The first is immediate; the rest are
+    // debounced, so typing does not fire a request per keystroke.
+    const isFirstUserFetch = useRef(true);
+
+    useEffect(() => {
+        if (isFirstUserFetch.current) {
+            isFirstUserFetch.current = false;
+            fetchUsers();
+            return undefined;
+        }
+
+        const timer = setTimeout(() => fetchUsers(), 300);
+        return () => clearTimeout(timer);
+    }, [fetchUsers]);
+
+    // Only while the tab is open: nothing else on this page needs the log.
+    useEffect(() => {
+        if (activeTab !== 'audit') return undefined;
+
+        const timer = setTimeout(() => fetchAuditLogs(), 300);
+        return () => clearTimeout(timer);
+    }, [activeTab, fetchAuditLogs]);
 
     // Get available roles for assignment (exclude Admin - only 1 admin allowed)
     const getAssignableRoles = () => {
@@ -923,13 +932,13 @@ const AdminPanel = () => {
                                     className="search-input"
                                     placeholder="Search name, e-mail or department"
                                     value={userSearch}
-                                    onChange={(e) => setUserSearch(e.target.value)}
+                                    onChange={(e) => changeUserSearch(e.target.value)}
                                 />
                             </label>
                             {canAddUsers && (
                                 <button
                                     className="btn btn-primary"
-                                    onClick={() => setIsAddUserModalOpen(true)}
+                                    onClick={openAddUserModal}
                                 >
                                     <UserPlus size={18} />
                                     Add User
@@ -1262,7 +1271,7 @@ const AdminPanel = () => {
                             <select
                                 className="form-input audit-action-filter"
                                 value={auditAction}
-                                onChange={(e) => setAuditAction(e.target.value)}
+                                onChange={(e) => changeAuditAction(e.target.value)}
                             >
                                 <option value="">All actions</option>
                                 {AUDIT_ACTIONS.map((action) => (
@@ -1276,7 +1285,7 @@ const AdminPanel = () => {
                                     className="search-input"
                                     placeholder="Search actor or summary"
                                     value={auditSearch}
-                                    onChange={(e) => setAuditSearch(e.target.value)}
+                                    onChange={(e) => changeAuditSearch(e.target.value)}
                                 />
                             </label>
                         </div>

@@ -1,4 +1,4 @@
-using OkrManagement.Common.Enum;
+﻿using OkrManagement.Common.Enum;
 using OkrManagement.Core.Entities.Concrete;
 
 namespace OkrManagement.Entity.Concrete
@@ -29,5 +29,11 @@ namespace OkrManagement.Entity.Concrete
         public string Summary { get; set; } = null!;
 
         public DateTime CreatedDate { get; set; }
+
+        /// <summary>
+        /// Summary, actor and entity type folded for searching - see
+        /// SearchNormalizer. Written once with the row; nothing edits a log entry.
+        /// </summary>
+        public string NormalizedSearch { get; set; } = string.Empty;
     }
 }

@@ -166,12 +166,37 @@
 /* Progress history */
 .kr-weight {
     padding: 1px var(--space-2);
+    border: none;
     border-radius: var(--radius-sm);
     background: rgba(var(--primary-rgb), 0.12);
     color: var(--primary);
     font-size: 0.7rem;
     font-weight: 700;
     white-space: nowrap;
+}
+
+.kr-weight.editable {
+    cursor: pointer;
+}
+
+.kr-weight.editable:hover {
+    background: rgba(var(--primary-rgb), 0.24);
+}
+
+.kr-weight-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.kr-weight-input {
+    width: 56px;
+    padding: 1px var(--space-2);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+    color: var(--text-primary);
+    font-size: 0.72rem;
 }
 
 .kr-history-btn {

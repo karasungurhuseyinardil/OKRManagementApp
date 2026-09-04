@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OkrManagement.Common.Enum;
 using OkrManagement.Core.DataAccess.Concrete.EntityFramework;
+using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.DataAccess.Concrete.Context;
@@ -29,12 +30,11 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var term = search.Trim();
+                // Folded the same way the stored copy was, so "Şifre" and "sifre"
+                // reach the same rows - see SearchNormalizer.
+                var term = SearchNormalizer.Normalize(search);
 
-                query = query.Where(a =>
-                    a.Summary.Contains(term) ||
-                    (a.ActorEmail != null && a.ActorEmail.Contains(term)) ||
-                    a.EntityType.Contains(term));
+                query = query.Where(a => a.NormalizedSearch.Contains(term));
             }
 
             var totalCount = await query.CountAsync();

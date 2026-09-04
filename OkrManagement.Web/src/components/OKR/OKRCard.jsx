@@ -31,6 +31,7 @@ const OKRCard = ({
     onDelete,
     onProgressUpdate,
     onKeyResultProgressUpdate,
+    onKeyResultWeightUpdate,
     onWeightUpdate,
     showActions = true,
     expandable = true,
@@ -39,6 +40,8 @@ const OKRCard = ({
     const [isExpanded, setIsExpanded] = useState(false);
     const [editingProgress, setEditingProgress] = useState(false);
     const [editingKRProgress, setEditingKRProgress] = useState(null);
+    const [editingKRWeight, setEditingKRWeight] = useState(null);
+    const [tempKRWeight, setTempKRWeight] = useState(1);
     const [editingWeight, setEditingWeight] = useState(false);
     const [tempProgress, setTempProgress] = useState(objective.progress || 0);
     const [tempKRProgress, setTempKRProgress] = useState(0);
@@ -157,6 +160,31 @@ const OKRCard = ({
     const handleKRProgressCancel = () => {
         setTempKRProgress(0);
         setEditingKRProgress(null);
+    };
+
+    const handleKRWeightEdit = (kr) => {
+        setTempKRWeight(kr.weight || 1);
+        setEditingKRWeight(kr.id);
+    };
+
+    const handleKRWeightSave = async (krId) => {
+        if (onKeyResultWeightUpdate) {
+            setSaving(true);
+            try {
+                await onKeyResultWeightUpdate(krId, tempKRWeight);
+                setEditingKRWeight(null);
+            } catch (err) {
+                console.error('Error updating key result weight:', err);
+            } finally {
+                setSaving(false);
+            }
+        } else {
+            setEditingKRWeight(null);
+        }
+    };
+
+    const handleKRWeightCancel = () => {
+        setEditingKRWeight(null);
     };
 
     // Weight editing handlers
@@ -370,10 +398,51 @@ const OKRCard = ({
                                     <span className="kr-date">
                                         Target: {formatDate(kr.targetDate)}
                                     </span>
-                                    {kr.weight > 1 && (
-                                        <span className="kr-weight" title="Share of the objective">
-                                            &times;{kr.weight}
+                                    {editingKRWeight === kr.id ? (
+                                        <span className="kr-weight-edit">
+                                            <input
+                                                type="number"
+                                                className="kr-weight-input"
+                                                value={tempKRWeight}
+                                                onChange={(e) => setTempKRWeight(
+                                                    Math.max(1, Math.min(100, parseInt(e.target.value) || 1))
+                                                )}
+                                                min="1"
+                                                max="100"
+                                                autoFocus
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') handleKRWeightSave(kr.id);
+                                                    if (e.key === 'Escape') handleKRWeightCancel();
+                                                }}
+                                            />
+                                            <button
+                                                className="btn btn-xs btn-success"
+                                                onClick={() => handleKRWeightSave(kr.id)}
+                                                disabled={saving}
+                                                title="Save"
+                                            >
+                                                <Check size={12} />
+                                            </button>
+                                            <button
+                                                className="btn btn-xs btn-ghost"
+                                                onClick={handleKRWeightCancel}
+                                                disabled={saving}
+                                                title="Cancel"
+                                            >
+                                                <X size={12} />
+                                            </button>
                                         </span>
+                                    ) : (
+                                        <button
+                                            className={`kr-weight ${canEditProgress && onKeyResultWeightUpdate ? 'editable' : ''}`}
+                                            onClick={() => canEditProgress && onKeyResultWeightUpdate && handleKRWeightEdit(kr)}
+                                            disabled={!canEditProgress || !onKeyResultWeightUpdate}
+                                            title={canEditProgress && onKeyResultWeightUpdate
+                                                ? 'Click to edit this key result\'s share'
+                                                : 'Share of the objective'}
+                                        >
+                                            &times;{kr.weight || 1}
+                                        </button>
                                     )}
                                     <button
                                         className={`btn btn-ghost btn-icon btn-xs kr-history-btn ${openHistoryKrId === kr.id ? 'active' : ''}`}

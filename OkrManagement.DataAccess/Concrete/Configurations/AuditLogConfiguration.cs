@@ -11,6 +11,7 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
             builder.Property(a => a.EntityType).IsRequired().HasMaxLength(50);
             builder.Property(a => a.Summary).IsRequired().HasMaxLength(500);
             builder.Property(a => a.ActorEmail).HasMaxLength(256);
+            builder.Property(a => a.NormalizedSearch).IsRequired().HasMaxLength(1000);
 
             // The log is read newest first, sometimes narrowed to one action.
             builder.HasIndex(a => a.CreatedDate);
