@@ -107,18 +107,34 @@ public class AuditLogTests : ApiTestBase
     public async Task A_password_change_is_recorded()
     {
         using var admin = await CreateAdminClientAsync();
-        using var user = await CreateManagerClientAsync();
+
+        // Its own account: changing a seeded user's password would leave every
+        // other test in this class unable to sign in as them.
+        const string email = "changes.their.password@example.com";
+        const string password = "changesthem123";
+
+        (await admin.PostAsJsonAsync("/api/User/create", new
+        {
+            firstName = "Changes",
+            lastName = "Password",
+            emailAddress = email,
+            password,
+            roleId = 3,
+            departmentID = 1
+        })).EnsureSuccessStatusCode();
+
+        using var user = await CreateClientAsAsync(email, password);
 
         (await user.PostAsJsonAsync("/api/Auth/change-password", new
         {
-            currentPassword = "manager-seed-password",
-            newPassword = "a-longer-manager-password"
+            currentPassword = password,
+            newPassword = "a-password-they-picked"
         })).EnsureSuccessStatusCode();
 
         var page = await ReadPageAsync(admin, "/api/AuditLog?action=PasswordChanged");
 
         Assert.Contains(page.GetProperty("items").EnumerateArray(),
-            e => e.GetProperty("summary").GetString()!.Contains("manager@example.com"));
+            e => e.GetProperty("summary").GetString()!.Contains(email));
     }
 
     [Fact]
