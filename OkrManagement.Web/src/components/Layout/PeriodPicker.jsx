@@ -26,7 +26,7 @@ const PeriodPicker = () => {
             >
                 {periods.map((period) => (
                     <option key={period.id} value={period.id}>
-                        {period.name}{period.isCurrent ? ' (current)' : ''}
+                        {period.name}{period.isCurrent ? ' (current)' : period.isClosed ? ' (closed)' : ''}
                     </option>
                 ))}
             </select>

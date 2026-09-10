@@ -64,6 +64,28 @@ namespace OkrManagement.Api.Controllers
             return HandleResult(result);
         }
 
+        /// <summary>
+        /// Marks the cycle finished. Its objectives keep reading and reporting;
+        /// nothing writes to them afterwards.
+        /// </summary>
+        [HttpPost("{id}/close")]
+        [Authorize(Policy = AppPolicies.PeriodsEdit)]
+        public async Task<IActionResult> ClosePeriod([FromRoute] int id)
+        {
+            var result = await _periodService.ClosePeriodAsync(id);
+
+            return HandleResult(result);
+        }
+
+        [HttpPost("{id}/reopen")]
+        [Authorize(Policy = AppPolicies.PeriodsEdit)]
+        public async Task<IActionResult> ReopenPeriod([FromRoute] int id)
+        {
+            var result = await _periodService.ReopenPeriodAsync(id);
+
+            return HandleResult(result);
+        }
+
         [HttpDelete("{id}")]
         [Authorize(Policy = AppPolicies.PeriodsDelete)]
         public async Task<IActionResult> DeletePeriod([FromRoute] int id)

@@ -154,6 +154,11 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 period.IsCurrent = true;
+
+                // Making a closed cycle current reopens it: new objectives land
+                // in the current one, and they cannot land somewhere sealed.
+                period.IsClosed = false;
+
                 await _periodDal.UpdateAsync(period);
                 await _periodDal.ClearCurrentExceptAsync(period.Id);
 
@@ -167,6 +172,81 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "PeriodManager.SetCurrentPeriodAsync failed.");
                 return new ErrorResult(Messages.PeriodFailedUpdated, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        public async Task<IResult> ClosePeriodAsync(int id)
+        {
+            try
+            {
+                var period = await _periodDal.GetAsync(p => p.Id == id && p.IsActive);
+                if (period is null)
+                {
+                    return new ErrorResult(Messages.PeriodNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                // Closing the cycle everything is being written into would stop the
+                // application dead. Move the flag on first.
+                if (period.IsCurrent)
+                {
+                    return new ErrorResult(Messages.PeriodCurrentNotClosable, (int)HttpStatusCode.BadRequest);
+                }
+
+                if (!period.IsClosed)
+                {
+                    period.IsClosed = true;
+                    await _periodDal.UpdateAsync(period);
+
+                    await _auditLog.RecordAsync(AuditAction.PeriodClosed, nameof(Period), id,
+                        $"Dönem kapatıldı: {period.Name}");
+                }
+
+                return new SuccessResult(Messages.PeriodClosed);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PeriodManager.ClosePeriodAsync failed for period {PeriodId}.", id);
+                return new ErrorResult(Messages.PeriodFailedUpdated, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IResult> ReopenPeriodAsync(int id)
+        {
+            try
+            {
+                var period = await _periodDal.GetAsync(p => p.Id == id && p.IsActive);
+                if (period is null)
+                {
+                    return new ErrorResult(Messages.PeriodNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                if (period.IsClosed)
+                {
+                    period.IsClosed = false;
+                    await _periodDal.UpdateAsync(period);
+
+                    await _auditLog.RecordAsync(AuditAction.PeriodReopened, nameof(Period), id,
+                        $"Dönem yeniden açıldı: {period.Name}");
+                }
+
+                return new SuccessResult(Messages.PeriodReopened);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PeriodManager.ReopenPeriodAsync failed for period {PeriodId}.", id);
+                return new ErrorResult(Messages.PeriodFailedUpdated, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<bool> IsPeriodClosedAsync(int? periodId)
+        {
+            if (periodId is not int id)
+            {
+                // An objective with no period predates them and belongs to no
+                // cycle, so no cycle can have closed over it.
+                return false;
+            }
+
+            return (await _periodDal.GetAsync(p => p.Id == id))?.IsClosed == true;
         }
 
         public async Task<IResult> DeletePeriodAsync(int id)

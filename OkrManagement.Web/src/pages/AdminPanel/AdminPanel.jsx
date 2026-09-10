@@ -36,6 +36,8 @@ import {
     Pencil,
     CalendarRange,
     CalendarCheck,
+    Lock,
+    LockOpen,
     Search,
     ChevronLeft,
     ChevronRight,
@@ -341,6 +343,29 @@ const AdminPanel = () => {
             setError(err.response?.data?.message || 'Error updating period.');
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleTogglePeriodClosed = async (period) => {
+        if (period.isClosed
+            ? !window.confirm(`Reopen ${period.name}? Its objectives become editable again.`)
+            : !window.confirm(
+                `Close ${period.name}? Everything in it stays readable and keeps reporting, ` +
+                `but nothing can be changed until it is reopened.`)) return;
+
+        try {
+            if (period.isClosed) {
+                await periodService.reopen(period.id);
+                setSuccessMessage('Period reopened.');
+            } else {
+                await periodService.close(period.id);
+                setSuccessMessage('Period closed.');
+            }
+
+            await reloadPeriods();
+        } catch (err) {
+            console.error('Error changing the period state:', err);
+            setError(err.response?.data?.message || 'Error changing the period state.');
         }
     };
 
@@ -1216,8 +1241,10 @@ const AdminPanel = () => {
                                         <td>
                                             {period.isCurrent ? (
                                                 <span className="status-badge active">Current</span>
-                                            ) : (
+                                            ) : period.isClosed ? (
                                                 <span className="status-badge inactive">Closed</span>
+                                            ) : (
+                                                <span className="status-badge">Open</span>
                                             )}
                                         </td>
                                         <td>
@@ -1231,6 +1258,19 @@ const AdminPanel = () => {
                                                     >
                                                         <CalendarCheck size={16} />
                                                         <span>Set current</span>
+                                                    </button>
+                                                )}
+                                                {!period.isCurrent && (
+                                                    <button
+                                                        className="btn btn-sm btn-ghost"
+                                                        title={period.isClosed
+                                                            ? 'Reopen this period for editing'
+                                                            : 'Close this period to further changes'}
+                                                        onClick={() => handleTogglePeriodClosed(period)}
+                                                        hidden={!canEditPeriods}
+                                                    >
+                                                        {period.isClosed ? <LockOpen size={16} /> : <Lock size={16} />}
+                                                        <span>{period.isClosed ? 'Reopen' : 'Close'}</span>
                                                     </button>
                                                 )}
                                                 <button

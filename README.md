@@ -397,6 +397,25 @@ OKR bir döngü işidir: hedefler çeyreklere aittir. `Period` (ad, başlangıç
 - Dönem yönetimi `Periods` izin modülüne bağlıdır (Admin panelindeki Periods
   sekmesi). Okuma herkese açıktır, çünkü dönem seçici her OKR ekranında var.
 
+### Dönem kapatma
+
+Gözden geçirilmiş bir çeyrek, gözden geçirmenin altından değişmemeli.
+`POST /api/Period/{id}/close` dönemi kapatır (`Periods.Edit`), `.../reopen`
+geri açar.
+
+- Kapalı dönem **okunur ve raporlanır**; değişmez. Hedef ve key result
+  oluşturma, güncelleme, silme, ilerleme kaydı - hepsi `400` döner.
+- **Aktif dönem kapatılamaz**: yeni hedeflerin düştüğü yeri mühürlemek
+  uygulamayı durdurur. Önce başka bir dönemi aktif yap.
+- Kapalı bir dönemi aktif yapmak onu **yeniden açar**; ikisi bir arada tutarsız
+  olurdu.
+- Devir kapalı dönemden **dışarı** çalışır (zaten amacı bu), **içine** çalışmaz.
+- Kapatma ve açma denetim kaydına yazılır.
+
+Arayüzde: Admin panelinde Periods sekmesinde Close/Reopen ve `Current / Open /
+Closed` rozeti; dönem seçicide `(closed)` etiketi; My OKRs kapalı dönemde
+düzenleme sunmuyor ve alt başlıkta salt-okunur olduğunu söylüyor.
+
 ### Dönem devri
 
 Biten çeyrekte tamamlanmamış hedefler `POST /api/OkrObjective/carry-over`

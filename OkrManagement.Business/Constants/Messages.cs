@@ -57,6 +57,10 @@
         public const string PeriodCurrentNotFound = "Tanımlı bir aktif dönem yok.";
         public const string PeriodCurrentChanged = "Aktif dönem güncellendi.";
         public const string PeriodCurrentNotDeletable = "Aktif dönem silinemez. Önce başka bir dönemi aktif yapın.";
+        public const string PeriodClosed = "Dönem kapatıldı.";
+        public const string PeriodReopened = "Dönem yeniden açıldı.";
+        public const string PeriodCurrentNotClosable = "Aktif dönem kapatılamaz. Önce başka bir dönemi aktif yapın.";
+        public const string PeriodIsClosed = "Bu dönem kapatıldı; içindeki hedefler değiştirilemez.";
 
         public const string UserAdded = "Kullanıcı başarılı bir şekilde kaydedildi.";
         public const string UserAddedFailed = "Kullanıcı eklenirken bir hata gerçekleşti.";

@@ -73,6 +73,12 @@ namespace OkrManagement.Business.Concrete
                 objective.IsActive = true;
                 objective.PeriodId = objectiveViewModel.PeriodId ?? await _periodService.GetCurrentPeriodIdAsync();
 
+                if (await _periodService.IsPeriodClosedAsync(objective.PeriodId))
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+                }
+
                 await _objectiveDal.AddAsync(objective);
 
                 // Oluşturulan departman hedefinin hangi şirket hedefine bağlı olduğunu eklemek için
@@ -122,6 +128,11 @@ namespace OkrManagement.Business.Concrete
                 objective.IsActive = true;
                 objective.PeriodId = objectiveViewModel.PeriodId ?? await _periodService.GetCurrentPeriodIdAsync();
 
+                if (await _periodService.IsPeriodClosedAsync(objective.PeriodId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+                }
+
                 await _unitOfWork.BeginTransactionAsync();
 
                 await _objectiveDal.AddAsync(objective);
@@ -165,6 +176,11 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
+                if (await _periodService.IsPeriodClosedAsync(existingObjective.PeriodId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+                }
+
                 await _objectiveDal.DeleteAsync(existingObjective);
 
                 await _auditLog.RecordAsync(AuditAction.ObjectiveDeleted, nameof(OkrObjective), id,
@@ -198,6 +214,13 @@ namespace OkrManagement.Business.Concrete
             if (targetPeriod is null || periods.Data?.Any(p => p.Id == model.FromPeriodId) != true)
             {
                 return new ErrorDataResult<CarryOverResultViewModel>(Messages.PeriodNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            // Copying out of a closed cycle is the whole point; copying into one
+            // is writing to it.
+            if (targetPeriod.IsClosed)
+            {
+                return new ErrorDataResult<CarryOverResultViewModel>(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
             }
 
             try
@@ -359,6 +382,12 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
                 }
 
+                if (await _periodService.IsPeriodClosedAsync(existingObjective.PeriodId))
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+                }
+
                 existingObjective.Title = objectiveViewModel.Title;
                 existingObjective.Weight = objectiveViewModel.Weight;
                 existingObjective.UpdatedDate = DateTime.UtcNow;
@@ -417,6 +446,11 @@ namespace OkrManagement.Business.Concrete
                 if (objectiveUser == null && !_currentUser.CanEditOthersOkrs())
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                }
+
+                if (await _periodService.IsPeriodClosedAsync(existingObjective.PeriodId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
                 // Only update fields that are provided (partial update support)

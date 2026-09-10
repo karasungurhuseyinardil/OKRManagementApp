@@ -16,15 +16,20 @@ namespace OkrManagement.Business.Concrete
     {
         private readonly IKeyResultTransactionDal _keyResultTransactionDal;
         private readonly IKeyResultDal _keyResultDal;
+        private readonly IOkrObjectiveDal _objectiveDal;
+        private readonly IPeriodService _periodService;
         private readonly IMapper _mapper;
         private readonly ICurrentUserService _currentUser;
         private readonly ILogger<KeyResultTransactionManager> _logger;
 
-        public KeyResultTransactionManager(IKeyResultTransactionDal keyResultTransactionDal, IKeyResultDal keyResultDal, IMapper mapper,
+        public KeyResultTransactionManager(IKeyResultTransactionDal keyResultTransactionDal, IKeyResultDal keyResultDal,
+            IOkrObjectiveDal objectiveDal, IPeriodService periodService, IMapper mapper,
             ICurrentUserService currentUser, ILogger<KeyResultTransactionManager> logger)
         {
             _keyResultTransactionDal = keyResultTransactionDal;
             _keyResultDal = keyResultDal;
+            _objectiveDal = objectiveDal;
+            _periodService = periodService;
             _mapper = mapper;
             _currentUser = currentUser;
             _logger = logger;
@@ -41,6 +46,11 @@ namespace OkrManagement.Business.Concrete
             if (!IsOwnerOrElevated(keyResult))
             {
                 return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
+            if (await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, keyResult.OkrObjectiveId))
+            {
+                return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
             }
 
             try

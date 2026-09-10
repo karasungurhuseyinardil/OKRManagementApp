@@ -42,6 +42,20 @@ export const periodService = {
     return response.data;
   },
 
+  /**
+   * Marks a cycle finished. Its objectives keep reading and reporting; the API
+   * refuses every write to them afterwards.
+   */
+  async close(id) {
+    const response = await axiosInstance.post(`/Period/${id}/close`);
+    return response.data;
+  },
+
+  async reopen(id) {
+    const response = await axiosInstance.post(`/Period/${id}/reopen`);
+    return response.data;
+  },
+
   async setCurrent(id) {
     const response = await axiosInstance.post(`/Period/${id}/current`);
     return response.data;

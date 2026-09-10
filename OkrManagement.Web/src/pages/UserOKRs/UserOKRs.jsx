@@ -26,7 +26,11 @@ import './UserOKRs.css';
 
 const UserOKRs = () => {
     const { getUserId } = useAuth();
-    const { periods, selectedPeriodId, selectPeriod } = usePeriod();
+    const { periods, selectedPeriod, selectedPeriodId, selectPeriod } = usePeriod();
+
+    // A closed period is read-only. The API refuses the writes either way;
+    // this keeps the page from offering them.
+    const periodIsClosed = selectedPeriod?.isClosed === true;
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -277,17 +281,21 @@ const UserOKRs = () => {
                                 Carry Over
                             </button>
                         )}
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => setIsAddModalOpen(true)}
-                        >
-                            <Plus size={18} />
-                            Add Objective
-                        </button>
+                        {!periodIsClosed && (
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => setIsAddModalOpen(true)}
+                            >
+                                <Plus size={18} />
+                                Add Objective
+                            </button>
+                        )}
                     </div>
                 </div>
                 <p className="page-subtitle">
-                    Track and manage your personal objectives and key results
+                    {periodIsClosed
+                        ? `${selectedPeriod?.name} is closed - these objectives are read-only`
+                        : 'Track and manage your personal objectives and key results'}
                 </p>
             </div>
 
@@ -370,14 +378,14 @@ const UserOKRs = () => {
                             <div key={objective.id} className="objective-wrapper">
                                 <OKRCard
                                     objective={objective}
-                                    showActions={true}
+                                    showActions={!periodIsClosed}
                                     expandable={true}
-                                    canEditProgress={true}
-                                    onDelete={handleDeleteObjective}
-                                    onProgressUpdate={handleProgressUpdate}
-                                    onKeyResultProgressUpdate={handleKeyResultProgressUpdate}
-                                    onKeyResultWeightUpdate={handleKeyResultWeightUpdate}
-                                    onWeightUpdate={handleWeightUpdate}
+                                    canEditProgress={!periodIsClosed}
+                                    onDelete={periodIsClosed ? undefined : handleDeleteObjective}
+                                    onProgressUpdate={periodIsClosed ? undefined : handleProgressUpdate}
+                                    onKeyResultProgressUpdate={periodIsClosed ? undefined : handleKeyResultProgressUpdate}
+                                    onKeyResultWeightUpdate={periodIsClosed ? undefined : handleKeyResultWeightUpdate}
+                                    onWeightUpdate={periodIsClosed ? undefined : handleWeightUpdate}
                                 />
                                 <button
                                     className="btn btn-secondary btn-sm add-kr-btn"

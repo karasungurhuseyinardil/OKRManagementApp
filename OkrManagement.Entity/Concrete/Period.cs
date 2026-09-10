@@ -18,6 +18,13 @@ namespace OkrManagement.Entity.Concrete
         /// </summary>
         public bool IsCurrent { get; set; }
 
+        /// <summary>
+        /// A finished cycle. Its objectives still read and still report; nothing
+        /// writes to them, so a quarter that has been reviewed cannot change
+        /// underneath the review.
+        /// </summary>
+        public bool IsClosed { get; set; }
+
         public ICollection<CompanyObjective> CompanyObjectives { get; set; } = [];
         public ICollection<OkrObjective> OkrObjectives { get; set; } = [];
     }

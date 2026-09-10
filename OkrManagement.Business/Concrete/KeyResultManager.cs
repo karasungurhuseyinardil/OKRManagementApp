@@ -17,17 +17,22 @@ namespace OkrManagement.Business.Concrete
     public class KeyResultManager : IKeyResultService
     {
         private readonly IKeyResultDal _keyResultDal;
+        private readonly IOkrObjectiveDal _objectiveDal;
+        private readonly IPeriodService _periodService;
         private readonly IMapper _mapper;
         private readonly ICurrentUserService _currentUser;
         private readonly IProgressRollupService _progressRollup;
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<KeyResultManager> _logger;
 
-        public KeyResultManager(IKeyResultDal keyResultDal, IMapper mapper, ICurrentUserService currentUser,
+        public KeyResultManager(IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal,
+            IPeriodService periodService, IMapper mapper, ICurrentUserService currentUser,
             IProgressRollupService progressRollup, IAuditLogService auditLog,
             ILogger<KeyResultManager> logger)
         {
             _keyResultDal = keyResultDal;
+            _objectiveDal = objectiveDal;
+            _periodService = periodService;
             _mapper = mapper;
             _currentUser = currentUser;
             _progressRollup = progressRollup;
@@ -47,6 +52,11 @@ namespace OkrManagement.Business.Concrete
             var keyResult = _mapper.Map<KeyResult>(keyResultViewModel);
             keyResult.OwnerId = keyResultViewModel.CreatedByUserId;
             keyResult.Weight = keyResultViewModel.Weight ?? 1;
+
+            if (await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, keyResult.OkrObjectiveId))
+            {
+                return new ErrorDataResult<int>(default, Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+            }
             keyResult.Progress = 0;
             keyResult.CreatedDate = DateTime.UtcNow;
             keyResult.UpdatedDate = DateTime.UtcNow;
@@ -89,6 +99,11 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
+                if (await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, existingKeyResult.OkrObjectiveId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+                }
+
                 await _keyResultDal.DeleteAsync(existingKeyResult);
 
                 await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
@@ -122,6 +137,11 @@ namespace OkrManagement.Business.Concrete
                 if (existingKeyResult.OwnerId != currentUserId && !_currentUser.CanEditOthersOkrs())
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                }
+
+                if (await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, existingKeyResult.OkrObjectiveId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
                 // Partial update: a progress change does not resend the title.

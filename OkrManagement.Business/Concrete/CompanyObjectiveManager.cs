@@ -43,6 +43,12 @@ namespace OkrManagement.Business.Concrete
             companyObjective.UpdatedDate = DateTime.UtcNow;
             companyObjective.IsActive = true;
             companyObjective.PeriodId = companyObjectiveViewModel.PeriodId ?? await _periodService.GetCurrentPeriodIdAsync();
+
+            if (await _periodService.IsPeriodClosedAsync(companyObjective.PeriodId))
+            {
+                return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+            }
+
             try
             {
                 await _companyObjectiveDal.AddAsync(companyObjective);
@@ -64,6 +70,11 @@ namespace OkrManagement.Business.Concrete
                 if (existingObjective == null)
                 {
                     return new ErrorResult(Messages.CompanyObjectiveNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                if (await _periodService.IsPeriodClosedAsync(existingObjective.PeriodId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
                 await _companyObjectiveDal.DeleteAsync(existingObjective);
@@ -131,6 +142,11 @@ namespace OkrManagement.Business.Concrete
                 if (existingObjective == null)
                 {
                     return new ErrorResult(Messages.CompanyObjectiveNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                if (await _periodService.IsPeriodClosedAsync(existingObjective.PeriodId))
+                {
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
                 // Sadece gönderilen alanları güncelle
