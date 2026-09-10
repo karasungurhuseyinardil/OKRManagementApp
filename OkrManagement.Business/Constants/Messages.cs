@@ -102,6 +102,9 @@
         public const string ObjectiveNotFound = "Hedef bulunamadı.";
         public const string ObjectivesListedSuccess = "Hedefler başarılı bir şekilde listelendi.";
         public const string ObjectivesListedFailed = "Hedefler listelenirken bir hata oluştu.";
+        public const string ObjectivesCarriedOver = "Hedefler yeni döneme taşındı.";
+        public const string ObjectivesCarryOverFailed = "Hedefler taşınırken bir hata oluştu.";
+        public const string CarryOverSamePeriod = "Kaynak ve hedef dönem aynı olamaz.";
 
         public const string SuggestionSuccess = "İşlem başarıyla gerçekleşti.";
         public const string SuggestionNotFound = "İşlem bulunamadı.";

@@ -15,6 +15,13 @@ namespace OkrManagement.Business.Abstract
 
         Task<IResult> DeleteObjectiveAsync(int id);
 
+        /// <summary>
+        /// Copies the caller's unfinished objectives, with their key results, from
+        /// one cycle into another. Progress starts over; an objective already
+        /// finished, or already carried, is left where it is.
+        /// </summary>
+        Task<IDataResult<CarryOverResultViewModel>> CarryOverObjectivesAsync(CarryOverObjectivesViewModel model);
+
         /// <summary>A user's objectives, optionally narrowed to one period.</summary>
         Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId, int? periodId = null);
     }

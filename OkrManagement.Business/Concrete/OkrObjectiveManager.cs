@@ -20,6 +20,7 @@ namespace OkrManagement.Business.Concrete
         private readonly ICompanyObjectiveOkrObjectiveDal _companyObjective_OkrObjectiveDal;
         private readonly IDepartmentService _departmentService;
         private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
+        private readonly IKeyResultDal _keyResultDal;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
         private readonly IPeriodService _periodService;
@@ -27,7 +28,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<OkrObjectiveManager> _logger;
 
-        public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
+        public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IKeyResultDal keyResultDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
             IPeriodService periodService, IProgressRollupService progressRollup,
             IAuditLogService auditLog, ILogger<OkrObjectiveManager> logger)
         {
@@ -36,6 +37,7 @@ namespace OkrManagement.Business.Concrete
             _companyObjective_OkrObjectiveDal = companyObjective_OkrObjectiveDal;
             _departmentService = departmentService;
             _okrObjectiveUserDal = okrObjectiveUserDal;
+            _keyResultDal = keyResultDal;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _periodService = periodService;
@@ -174,6 +176,128 @@ namespace OkrManagement.Business.Concrete
             {
                 _logger.LogError(ex, "OkrObjectiveManager.DeleteObjectiveAsync failed.");
                 return new ErrorResult(Messages.ObjectiveDeletedFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IDataResult<CarryOverResultViewModel>> CarryOverObjectivesAsync(CarryOverObjectivesViewModel model)
+        {
+            var userId = _currentUser.UserId;
+            if (userId <= 0)
+            {
+                return new ErrorDataResult<CarryOverResultViewModel>(Messages.NotAuthorized, (int)HttpStatusCode.Unauthorized);
+            }
+
+            if (model.FromPeriodId == model.ToPeriodId)
+            {
+                return new ErrorDataResult<CarryOverResultViewModel>(Messages.CarryOverSamePeriod, (int)HttpStatusCode.BadRequest);
+            }
+
+            var periods = await _periodService.GetAllPeriodsAsync();
+            var targetPeriod = periods.Data?.FirstOrDefault(p => p.Id == model.ToPeriodId);
+
+            if (targetPeriod is null || periods.Data?.Any(p => p.Id == model.FromPeriodId) != true)
+            {
+                return new ErrorDataResult<CarryOverResultViewModel>(Messages.PeriodNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            try
+            {
+                // Only the caller's own objectives: carrying someone else's work
+                // into a new quarter is not a decision this endpoint makes.
+                var ownedIds = (await _okrObjectiveUserDal.GetAllAsync(ou => ou.UserId == userId && ou.IsActive))
+                    .Select(ou => ou.OkrObjectiveId)
+                    .ToList();
+
+                var sourceObjectives = await _objectiveDal.GetAllAsync(o =>
+                    ownedIds.Contains(o.Id) && o.IsActive && o.PeriodId == model.FromPeriodId);
+
+                // A finished objective has nowhere to go, and one carried by an
+                // earlier run is already there. Titles identify it: the copy is a
+                // new row and shares nothing else with its source.
+                var titlesInTarget = (await _objectiveDal.GetAllAsync(o =>
+                        ownedIds.Contains(o.Id) && o.IsActive && o.PeriodId == model.ToPeriodId))
+                    .Select(o => o.Title)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                var toCarry = sourceObjectives
+                    .Where(o => (o.Progress ?? 0) < 100 && !titlesInTarget.Contains(o.Title))
+                    .ToList();
+
+                var result = new CarryOverResultViewModel
+                {
+                    SkippedObjectiveCount = sourceObjectives.Count - toCarry.Count
+                };
+
+                if (toCarry.Count == 0)
+                {
+                    return new SuccessDataResult<CarryOverResultViewModel>(result, Messages.ObjectivesCarriedOver);
+                }
+
+                await _unitOfWork.BeginTransactionAsync();
+
+                foreach (var source in toCarry)
+                {
+                    var copy = new OkrObjective
+                    {
+                        Title = source.Title,
+                        Weight = source.Weight,
+                        Progress = 0,
+                        StatusId = (int)OkrStatus.DevamEdiyor,
+                        PeriodId = model.ToPeriodId,
+                        CreatedDate = DateTime.UtcNow,
+                        UpdatedDate = DateTime.UtcNow,
+                        IsActive = true
+                    };
+
+                    await _objectiveDal.AddAsync(copy);
+
+                    await _okrObjectiveUserDal.AddAsync(new OkrObjectiveUser
+                    {
+                        UserId = userId,
+                        OkrObjectiveId = copy.Id,
+                        IsActive = true
+                    });
+
+                    var keyResults = await _keyResultDal.GetAllAsync(kr =>
+                        kr.OkrObjectiveId == source.Id && kr.IsActive);
+
+                    foreach (var keyResult in keyResults)
+                    {
+                        await _keyResultDal.AddAsync(new KeyResult
+                        {
+                            Title = keyResult.Title,
+                            Weight = keyResult.Weight,
+                            OwnerId = userId,
+                            OkrObjectiveId = copy.Id,
+                            Progress = 0,
+                            // The old target date is in the past by definition, so
+                            // the copy is due at the end of the cycle it moved into.
+                            TargetDate = targetPeriod.EndDate,
+                            CreatedDate = DateTime.UtcNow,
+                            UpdatedDate = DateTime.UtcNow,
+                            IsActive = true
+                        });
+
+                        result.CopiedKeyResultCount++;
+                    }
+
+                    result.CopiedObjectiveCount++;
+                }
+
+                await _unitOfWork.CommitTransactionAsync();
+
+                await _auditLog.RecordAsync(AuditAction.ObjectivesCarriedOver, nameof(Period), model.ToPeriodId,
+                    $"{result.CopiedObjectiveCount} hedef {targetPeriod.Name} dönemine taşındı.");
+
+                return new SuccessDataResult<CarryOverResultViewModel>(result, Messages.ObjectivesCarriedOver);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "OkrObjectiveManager.CarryOverObjectivesAsync failed for user {UserId}.", userId);
+                await _unitOfWork.RollbackTransactionAsync();
+
+                return new ErrorDataResult<CarryOverResultViewModel>(
+                    Messages.ObjectivesCarryOverFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 

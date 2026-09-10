@@ -19,13 +19,14 @@ import {
     TrendingUp,
     Award,
     X,
-    Calendar
+    Calendar,
+    CalendarArrowUp
 } from 'lucide-react';
 import './UserOKRs.css';
 
 const UserOKRs = () => {
     const { getUserId } = useAuth();
-    const { selectedPeriodId } = usePeriod();
+    const { periods, selectedPeriodId, selectPeriod } = usePeriod();
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -35,6 +36,12 @@ const UserOKRs = () => {
     const [newObjective, setNewObjective] = useState({ title: '', weight: 10, companyObjectiveId: 1 });
     const [newKeyResult, setNewKeyResult] = useState({ title: '', targetDate: '', weight: 1 });
     const [submitting, setSubmitting] = useState(false);
+
+    // Carrying work into the next cycle
+    const [isCarryOverModalOpen, setIsCarryOverModalOpen] = useState(false);
+    const [carryOverTargetId, setCarryOverTargetId] = useState('');
+    const [carryingOver, setCarryingOver] = useState(false);
+    const [carryOverSummary, setCarryOverSummary] = useState(null);
 
     const fetchObjectives = useCallback(async () => {
         setLoading(true);
@@ -191,6 +198,48 @@ const UserOKRs = () => {
         return { total, avgProgress, completed, totalKeyResults };
     };
 
+    const openCarryOverModal = () => {
+        // Default to the next cycle by start date, which is what "carry over"
+        // usually means; anything else is one click away.
+        const source = periods.find((p) => p.id === selectedPeriodId);
+
+        const next = periods
+            .filter((p) => p.id !== selectedPeriodId && (!source || new Date(p.startDate) > new Date(source.startDate)))
+            .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))[0];
+
+        setCarryOverTargetId(next?.id ?? '');
+        setCarryOverSummary(null);
+        setIsCarryOverModalOpen(true);
+    };
+
+    const handleCarryOver = async (e) => {
+        e.preventDefault();
+        if (!carryOverTargetId) return;
+
+        setCarryingOver(true);
+        setError(null);
+
+        try {
+            const summary = await okrObjectiveService.carryOver({
+                fromPeriodId: selectedPeriodId,
+                toPeriodId: Number(carryOverTargetId)
+            });
+
+            setCarryOverSummary(summary);
+
+            // Follow the work: the copies are in the other cycle, not this one.
+            if (summary.copiedObjectiveCount > 0) {
+                selectPeriod(Number(carryOverTargetId));
+                setIsCarryOverModalOpen(false);
+            }
+        } catch (err) {
+            console.error('Error carrying objectives over:', err);
+            setError(err.response?.data?.message || 'Failed to carry the objectives over. Please try again.');
+        } finally {
+            setCarryingOver(false);
+        }
+    };
+
     const stats = calculateStats();
 
     if (loading) {
@@ -218,6 +267,16 @@ const UserOKRs = () => {
                             <RefreshCw size={18} />
                             Refresh
                         </button>
+                        {periods.length > 1 && (
+                            <button
+                                className="btn btn-secondary"
+                                onClick={openCarryOverModal}
+                                title="Copy what is unfinished into another period"
+                            >
+                                <CalendarArrowUp size={18} />
+                                Carry Over
+                            </button>
+                        )}
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddModalOpen(true)}
@@ -345,6 +404,73 @@ const UserOKRs = () => {
                     </div>
                 )}
             </div>
+
+            {/* Carry Over Modal */}
+            {isCarryOverModalOpen && (
+                <div className="modal-overlay" onClick={() => setIsCarryOverModalOpen(false)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Carry Over</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setIsCarryOverModalOpen(false)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleCarryOver}>
+                            <div className="modal-body">
+                                <p className="form-hint">
+                                    Copies the objectives you have not finished in{' '}
+                                    <strong>{periods.find((p) => p.id === selectedPeriodId)?.name}</strong>,
+                                    with their key results, into the period you pick. Progress starts
+                                    over and this period is left exactly as it is.
+                                </p>
+                                <div className="form-group">
+                                    <label className="form-label">Copy into</label>
+                                    <select
+                                        className="form-input"
+                                        value={carryOverTargetId}
+                                        onChange={(e) => setCarryOverTargetId(e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Select a period</option>
+                                        {periods
+                                            .filter((p) => p.id !== selectedPeriodId)
+                                            .map((period) => (
+                                                <option key={period.id} value={period.id}>
+                                                    {period.name}{period.isCurrent ? ' (current)' : ''}
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+                                {carryOverSummary && carryOverSummary.copiedObjectiveCount === 0 && (
+                                    <p className="form-hint">
+                                        Nothing to copy: {carryOverSummary.skippedObjectiveCount} objective(s)
+                                        here are either finished or already in that period.
+                                    </p>
+                                )}
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setIsCarryOverModalOpen(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={carryingOver || !carryOverTargetId}
+                                >
+                                    {carryingOver ? 'Copying...' : 'Carry Over'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* Add Objective Modal */}
             {isAddModalOpen && (

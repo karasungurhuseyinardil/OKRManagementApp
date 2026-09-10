@@ -26,6 +26,19 @@ namespace OkrManagement.Api.Controllers
             return HandleResult(result);
         }
 
+        /// <summary>
+        /// Copies the caller's unfinished objectives from one cycle into another,
+        /// key results included, with progress starting over.
+        /// </summary>
+        [HttpPost("carry-over")]
+        [Authorize]
+        public async Task<IActionResult> CarryOverObjectives([FromBody] CarryOverObjectivesViewModel model)
+        {
+            var result = await _objectiveService.CarryOverObjectivesAsync(model);
+
+            return HandleResult(result);
+        }
+
         [HttpPost("departmentObjectiveCreate")] // Departman Yöneticileri için Okr Ekleme İşlemi
         [Authorize(Policy = AppPolicies.TeamOkrsAdd)]
         public async Task<IActionResult> CreateDepartmentObjective([FromBody] AddDepartmentOkrObjectiveViewModel objectiveViewModel)

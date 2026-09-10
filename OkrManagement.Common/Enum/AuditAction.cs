@@ -25,6 +25,7 @@
 
         PeriodCurrentChanged = 30,
         PeriodDeleted = 31,
+        ObjectivesCarriedOver = 32,
 
         PasswordChanged = 40,
         PasswordReset = 41

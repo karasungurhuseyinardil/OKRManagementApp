@@ -397,6 +397,27 @@ OKR bir döngü işidir: hedefler çeyreklere aittir. `Period` (ad, başlangıç
 - Dönem yönetimi `Periods` izin modülüne bağlıdır (Admin panelindeki Periods
   sekmesi). Okuma herkese açıktır, çünkü dönem seçici her OKR ekranında var.
 
+### Dönem devri
+
+Biten çeyrekte tamamlanmamış hedefler `POST /api/OkrObjective/carry-over`
+(`{ fromPeriodId, toPeriodId }`) ile bir sonraki döneme kopyalanır.
+
+- **Kopyalar, taşımaz**: kaynak dönem olduğu gibi kalır - kapanan çeyreğin raporu
+  değişmez.
+- Yalnızca **çağıranın kendi** hedefleri. Başkasının işini yeni çeyreğe taşımak
+  bu ucun vereceği bir karar değil.
+- Tamamlanmış (%100) hedefler geride kalır; gidecek yerleri yok.
+- Key result'lar da kopyalanır: başlık ve ağırlık korunur, ilerleme sıfırlanır,
+  hedef tarih gidilen dönemin bitişine çekilir (eskisi tanımı gereği geçmişte).
+- **İdempotent**: aynı başlık hedef dönemde zaten varsa atlanır, iki kez
+  çalıştırmak kopya üretmez. Yanıt kaç hedef/key result kopyalandığını ve kaç
+  tanesinin atlandığını söyler.
+- Denetim kaydına `ObjectivesCarriedOver` olarak yazılır.
+
+Arayüzde My OKRs sayfasındaki **Carry Over** düğmesi; hedef dönem varsayılan
+olarak başlangıç tarihine göre bir sonraki dönemdir ve kopyalama bitince seçili
+dönem oraya geçer.
+
 Seed üç çeyrek oluşturur (önceki, içinde bulunulan - aktif -, sonraki) ve dönemi
 olmayan tüm hedefleri aktif döneme bağlar. Bu backfill tekrar çalıştırılabilir:
 yalnızca dönemi boş satırlara dokunur.

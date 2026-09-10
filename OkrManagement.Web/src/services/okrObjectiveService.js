@@ -31,6 +31,20 @@ export const okrObjectiveService = {
   },
 
   /**
+   * Copies your unfinished objectives from one period into another, key results
+   * included, with progress starting over.
+   *
+   * @returns {Promise<{copiedObjectiveCount: number, copiedKeyResultCount: number, skippedObjectiveCount: number}>}
+   */
+  async carryOver({ fromPeriodId, toPeriodId }) {
+    if (MOCK_MODE) {
+      return { copiedObjectiveCount: 0, copiedKeyResultCount: 0, skippedObjectiveCount: 0 };
+    }
+    const response = await axiosInstance.post('/OkrObjective/carry-over', { fromPeriodId, toPeriodId });
+    return response.data?.data ?? { copiedObjectiveCount: 0, copiedKeyResultCount: 0, skippedObjectiveCount: 0 };
+  },
+
+  /**
    * Create a new individual OKR objective
    */
   async create(data) {
