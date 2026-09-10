@@ -34,14 +34,18 @@ export const okrObjectiveService = {
    * Copies your unfinished objectives from one period into another, key results
    * included, with progress starting over.
    *
-   * @returns {Promise<{copiedObjectiveCount: number, copiedKeyResultCount: number, skippedObjectiveCount: number}>}
+   * A department objective reattaches to the company objective of the same
+   * title in the target period; linkedToCompanyObjectiveCount says how many
+   * found one.
+   *
+   * @returns {Promise<{copiedObjectiveCount: number, copiedKeyResultCount: number, skippedObjectiveCount: number, linkedToCompanyObjectiveCount: number}>}
    */
   async carryOver({ fromPeriodId, toPeriodId }) {
     if (MOCK_MODE) {
-      return { copiedObjectiveCount: 0, copiedKeyResultCount: 0, skippedObjectiveCount: 0 };
+      return { copiedObjectiveCount: 0, copiedKeyResultCount: 0, skippedObjectiveCount: 0, linkedToCompanyObjectiveCount: 0 };
     }
     const response = await axiosInstance.post('/OkrObjective/carry-over', { fromPeriodId, toPeriodId });
-    return response.data?.data ?? { copiedObjectiveCount: 0, copiedKeyResultCount: 0, skippedObjectiveCount: 0 };
+    return response.data?.data ?? { copiedObjectiveCount: 0, copiedKeyResultCount: 0, skippedObjectiveCount: 0, linkedToCompanyObjectiveCount: 0 };
   },
 
   /**

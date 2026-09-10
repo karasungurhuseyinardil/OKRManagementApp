@@ -432,7 +432,9 @@ const UserOKRs = () => {
                                     Copies the objectives you have not finished in{' '}
                                     <strong>{periods.find((p) => p.id === selectedPeriodId)?.name}</strong>,
                                     with their key results, into the period you pick. Progress starts
-                                    over and this period is left exactly as it is.
+                                    over and this period is left exactly as it is. A department
+                                    objective reattaches itself to the company objective of the same
+                                    name in that period, so have those carried over first.
                                 </p>
                                 <div className="form-group">
                                     <label className="form-label">Copy into</label>

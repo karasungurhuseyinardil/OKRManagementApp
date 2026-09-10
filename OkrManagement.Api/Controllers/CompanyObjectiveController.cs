@@ -4,6 +4,7 @@ using OkrManagement.Business.Abstract;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.ViewModel.CompanyObjective;
+using OkrManagement.ViewModel.Objective;
 
 
 namespace OkrManagement.Api.Controllers
@@ -53,6 +54,20 @@ namespace OkrManagement.Api.Controllers
         public async Task<IActionResult> UpdateCompanyObjective([FromBody] UpdateCompanyObjectiveViewModel companyObjectiveViewModel, [FromRoute] int id)
         {
             var result = await _companyObjectiveService.UpdateCompanyObjectiveAsync(companyObjectiveViewModel, id);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// Copies unfinished company objectives into another cycle, so the
+        /// department objectives carried over afterwards have something to attach
+        /// themselves to.
+        /// </summary>
+        [HttpPost("carry-over")]
+        [Authorize(Policy = AppPolicies.CompanyOkrsAdd)]
+        public async Task<IActionResult> CarryOver([FromBody] CarryOverObjectivesViewModel model)
+        {
+            var result = await _companyObjectiveService.CarryOverAsync(model);
 
             return HandleResult(result);
         }

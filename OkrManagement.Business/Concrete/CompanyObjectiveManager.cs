@@ -8,6 +8,7 @@ using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.CompanyObjective;
+using OkrManagement.ViewModel.Objective;
 
 namespace OkrManagement.Business.Concrete
 {
@@ -58,6 +59,83 @@ namespace OkrManagement.Business.Concrete
             {
                 _logger.LogError(ex, "CompanyObjectiveManager.CreateCompanyObjectiveAsync failed.");
                 return new ErrorResult(Messages.CompanyObjectiveFailedAdded, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        public async Task<IDataResult<CompanyObjectiveCarryOverResultViewModel>> CarryOverAsync(CarryOverObjectivesViewModel model)
+        {
+            if (model.FromPeriodId == model.ToPeriodId)
+            {
+                return new ErrorDataResult<CompanyObjectiveCarryOverResultViewModel>(
+                    Messages.CarryOverSamePeriod, (int)HttpStatusCode.BadRequest);
+            }
+
+            var periods = await _periodService.GetAllPeriodsAsync();
+            var targetPeriod = periods.Data?.FirstOrDefault(p => p.Id == model.ToPeriodId);
+
+            if (targetPeriod is null || periods.Data?.Any(p => p.Id == model.FromPeriodId) != true)
+            {
+                return new ErrorDataResult<CompanyObjectiveCarryOverResultViewModel>(
+                    Messages.CompanyObjectiveNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            if (targetPeriod.IsClosed)
+            {
+                return new ErrorDataResult<CompanyObjectiveCarryOverResultViewModel>(
+                    Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+            }
+
+            try
+            {
+                var source = await _companyObjectiveDal.GetAllAsync(co =>
+                    co.IsActive && co.PeriodId == model.FromPeriodId);
+
+                var titlesInTarget = (await _companyObjectiveDal.GetAllAsync(co =>
+                        co.IsActive && co.PeriodId == model.ToPeriodId))
+                    .Select(co => co.Title)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                var toCarry = source
+                    .Where(co => (co.Progress ?? 0) < 100 && !titlesInTarget.Contains(co.Title))
+                    .ToList();
+
+                var result = new CompanyObjectiveCarryOverResultViewModel
+                {
+                    SkippedCount = source.Count - toCarry.Count
+                };
+
+                foreach (var companyObjective in toCarry)
+                {
+                    await _companyObjectiveDal.AddAsync(new Entity.Concrete.CompanyObjective
+                    {
+                        Title = companyObjective.Title,
+                        Weight = companyObjective.Weight,
+                        Progress = 0,
+                        StatusId = (int)OkrStatus.DevamEdiyor,
+                        PeriodId = model.ToPeriodId,
+                        CreatedDate = DateTime.UtcNow,
+                        UpdatedDate = DateTime.UtcNow,
+                        IsActive = true
+                    });
+
+                    result.CopiedCount++;
+                }
+
+                if (result.CopiedCount > 0)
+                {
+                    await _auditLog.RecordAsync(AuditAction.ObjectivesCarriedOver,
+                        nameof(Entity.Concrete.CompanyObjective), model.ToPeriodId,
+                        $"{result.CopiedCount} şirket hedefi {targetPeriod.Name} dönemine taşındı.");
+                }
+
+                return new SuccessDataResult<CompanyObjectiveCarryOverResultViewModel>(
+                    result, Messages.ObjectivesCarriedOver);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "CompanyObjectiveManager.CarryOverAsync failed.");
+                return new ErrorDataResult<CompanyObjectiveCarryOverResultViewModel>(
+                    Messages.ObjectivesCarryOverFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 

@@ -18,6 +18,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IOkrObjectiveDal _objectiveDal;
         private readonly IMapper _mapper;
         private readonly ICompanyObjectiveOkrObjectiveDal _companyObjective_OkrObjectiveDal;
+        private readonly ICompanyObjectiveDal _companyObjectiveDal;
         private readonly IDepartmentService _departmentService;
         private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
         private readonly IKeyResultDal _keyResultDal;
@@ -28,13 +29,14 @@ namespace OkrManagement.Business.Concrete
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<OkrObjectiveManager> _logger;
 
-        public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IKeyResultDal keyResultDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
+        public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, ICompanyObjectiveDal companyObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IKeyResultDal keyResultDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
             IPeriodService periodService, IProgressRollupService progressRollup,
             IAuditLogService auditLog, ILogger<OkrObjectiveManager> logger)
         {
             _objectiveDal = objectiveDal;
             _mapper = mapper;
             _companyObjective_OkrObjectiveDal = companyObjective_OkrObjectiveDal;
+            _companyObjectiveDal = companyObjectiveDal;
             _departmentService = departmentService;
             _okrObjectiveUserDal = okrObjectiveUserDal;
             _keyResultDal = keyResultDal;
@@ -302,6 +304,39 @@ namespace OkrManagement.Business.Concrete
                         });
 
                         result.CopiedKeyResultCount++;
+                    }
+
+                    // A department objective hangs off a company objective. The one
+                    // it hung off belongs to the cycle being left behind, so the copy
+                    // looks for its counterpart in the cycle being moved into - the
+                    // same title, carried over by whoever owns the company OKRs.
+                    // Without this the copy rolls up to nothing.
+                    var sourceLink = await _companyObjective_OkrObjectiveDal
+                        .GetAsync(l => l.ObjectiveId == source.Id && l.IsActive);
+
+                    if (sourceLink is not null)
+                    {
+                        var sourceCompanyObjective = await _companyObjectiveDal
+                            .GetAsync(co => co.Id == sourceLink.CompanyObjectiveId);
+
+                        var counterpart = sourceCompanyObjective is null
+                            ? null
+                            : (await _companyObjectiveDal.GetAllAsync(co =>
+                                    co.IsActive && co.PeriodId == model.ToPeriodId))
+                                .FirstOrDefault(co => string.Equals(
+                                    co.Title, sourceCompanyObjective.Title, StringComparison.OrdinalIgnoreCase));
+
+                        if (counterpart is not null)
+                        {
+                            await _companyObjective_OkrObjectiveDal.AddAsync(new CompanyObjectiveOkrObjective
+                            {
+                                CompanyObjectiveId = counterpart.Id,
+                                ObjectiveId = copy.Id,
+                                IsActive = true
+                            });
+
+                            result.LinkedToCompanyObjectiveCount++;
+                        }
                     }
 
                     result.CopiedObjectiveCount++;

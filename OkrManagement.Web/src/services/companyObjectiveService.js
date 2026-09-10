@@ -93,6 +93,21 @@ export const companyObjectiveService = {
   },
 
   /**
+   * Copies the unfinished company objectives of one period into another.
+   * Department objectives carried over afterwards reattach to the copies by
+   * title, so this has to run before the department managers carry theirs.
+   *
+   * @returns {Promise<{copiedCount: number, skippedCount: number}>}
+   */
+  async carryOver({ fromPeriodId, toPeriodId }) {
+    if (MOCK_MODE) {
+      return { copiedCount: 0, skippedCount: 0 };
+    }
+    const response = await axiosInstance.post('/CompanyObjective/carry-over', { fromPeriodId, toPeriodId });
+    return response.data?.data ?? { copiedCount: 0, skippedCount: 0 };
+  },
+
+  /**
    * Delete a company objective
    */
   async delete(id) {

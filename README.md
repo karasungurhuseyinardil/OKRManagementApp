@@ -437,6 +437,27 @@ Arayüzde My OKRs sayfasındaki **Carry Over** düğmesi; hedef dönem varsayıl
 olarak başlangıç tarihine göre bir sonraki dönemdir ve kopyalama bitince seçili
 dönem oraya geçer.
 
+#### Şirket ve departman hedefleri
+
+Departman hedefi bir şirket hedefine asılıdır. Kopyası yeni döneme tek başına
+düşerse hiçbir şeye rapor vermez; bu yüzden devir iki adımdır ve **sırası
+önemlidir**:
+
+1. `POST /api/CompanyObjective/carry-over` (`CompanyOKRs.Add` izni, arayüzde
+   Company OKRs sayfasındaki **Carry Over** düğmesi) tamamlanmamış şirket
+   hedeflerini yeni döneme kopyalar.
+2. Departman yöneticisi kendi hedeflerini `OkrObjective/carry-over` ile taşır.
+   Kopya, gidilen dönemde **aynı başlıklı** şirket hedefini bulup ona bağlanır.
+
+- Şirket devri de idempotenttir: hedef dönemde aynı başlık varsa atlanır.
+  Yanıt `copiedCount` / `skippedCount` döner.
+- Departman devri yanıtındaki `linkedToCompanyObjectiveCount`, kaç kopyanın
+  şirket hedefini yeniden bulduğunu söyler. Karşılığı yoksa hedef yine taşınır,
+  yalnızca bağsız kalır - sonradan elle bağlanabilir.
+- Eşleştirme başlığa bakar (büyük/küçük harf duyarsız): şirket hedefini
+  kopyaladıktan sonra yeniden adlandırmak bağı kopartır.
+- Kapalı döneme kopyalama yine yasak (`400`).
+
 Seed üç çeyrek oluşturur (önceki, içinde bulunulan - aktif -, sonraki) ve dönemi
 olmayan tüm hedefleri aktif döneme bağlar. Bu backfill tekrar çalıştırılabilir:
 yalnızca dönemi boş satırlara dokunur.
