@@ -83,6 +83,7 @@
         public const string CompanyObjectiveSuccessUpdated = "Şirket hedefi başarılı bir şekilde güncellendi.";
         public const string CompanyObjectiveFailedUpdated = "Şirket hedefi güncellenirken bir hatayla karşılaşıldı.";
         public const string CompanyObjectiveNotFound = "Şirket hedefi bulunamadı.";
+        public const string CompanyObjectiveInOtherPeriod = "Departman hedefi yalnızca kendi dönemindeki bir şirket hedefine bağlanabilir.";
 
         public const string KeyResultSuccessAdded = "Key Result başarılı bir şekilde kaydedildi.";
         public const string KeyResultFailedAdded = "Key Result eklenirken bir hatayla karşılaşıldı.";

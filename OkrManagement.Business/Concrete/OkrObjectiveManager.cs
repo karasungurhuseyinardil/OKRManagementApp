@@ -81,6 +81,13 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
+                var linkError = await CheckCompanyObjectiveLinkAsync(objectiveViewModel.CompanyObjectiveId, objective.PeriodId);
+                if (linkError is not null)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return linkError;
+                }
+
                 await _objectiveDal.AddAsync(objective);
 
                 // Oluşturulan departman hedefinin hangi şirket hedefine bağlı olduğunu eklemek için
@@ -102,6 +109,11 @@ namespace OkrManagement.Business.Concrete
                 await _okrObjectiveUserDal.AddAsync(objectiveUser);
 
                 await _unitOfWork.CommitTransactionAsync();
+
+                // A new objective carries weight at zero progress, so the company
+                // objective it joins now reads lower.
+                await _progressRollup.RecalculateForObjectiveAsync(objective.Id);
+
                 return new SuccessResult(Messages.ObjectiveAddedSuccess);
             }
             catch (Exception ex)
@@ -423,6 +435,13 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
+                var linkError = await CheckCompanyObjectiveLinkAsync(objectiveViewModel.CompanyObjectiveId, existingObjective.PeriodId);
+                if (linkError is not null)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return linkError;
+                }
+
                 existingObjective.Title = objectiveViewModel.Title;
                 existingObjective.Weight = objectiveViewModel.Weight;
                 existingObjective.UpdatedDate = DateTime.UtcNow;
@@ -435,6 +454,10 @@ namespace OkrManagement.Business.Concrete
                 var existingLink = await _companyObjective_OkrObjectiveDal
                     .GetAsync(link => link.ObjectiveId == existingObjective.Id);
 
+                // The company objective this one is leaving; it needs its figure
+                // worked out again without it.
+                int? previousCompanyObjectiveId = null;
+
                 if (existingLink is null)
                 {
                     await _companyObjective_OkrObjectiveDal.AddAsync(new CompanyObjectiveOkrObjective
@@ -444,13 +467,38 @@ namespace OkrManagement.Business.Concrete
                         IsActive = true
                     });
                 }
-                else if (existingLink.CompanyObjectiveId != objectiveViewModel.CompanyObjectiveId)
+                else if (existingLink.CompanyObjectiveId != objectiveViewModel.CompanyObjectiveId || !existingLink.IsActive)
                 {
+                    if (existingLink.IsActive)
+                    {
+                        previousCompanyObjectiveId = existingLink.CompanyObjectiveId;
+                    }
+
                     existingLink.CompanyObjectiveId = objectiveViewModel.CompanyObjectiveId;
+                    existingLink.IsActive = true;
                     await _companyObjective_OkrObjectiveDal.UpdateAsync(existingLink);
                 }
 
                 await _unitOfWork.CommitTransactionAsync();
+
+                // Weight and the link both change what the company objective above
+                // reads - the one it joined, and the one it left.
+                await _progressRollup.RecalculateForObjectiveAsync(id);
+
+                if (previousCompanyObjectiveId is int leftBehind && leftBehind != objectiveViewModel.CompanyObjectiveId)
+                {
+                    try
+                    {
+                        await _progressRollup.RecalculateForCompanyObjectiveAsync(leftBehind);
+                    }
+                    catch (Exception ex)
+                    {
+                        // The move is saved; a failure here leaves the old figure stale
+                        // rather than failing the caller's update.
+                        _logger.LogError(ex, "Rolling up company objective {CompanyObjectiveId} after a relink failed.", leftBehind);
+                    }
+                }
+
                 return new SuccessResult(Messages.ObjectiveUpdatedSuccess);
             }
             catch (Exception ex)
@@ -518,6 +566,28 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "OkrObjectiveManager.UpdateOkrObjectiveAsync failed.");
                 return new ErrorResult(Messages.ObjectiveUpdatedFailed, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        /// <summary>
+        /// A department objective may only count towards a company objective that
+        /// exists and sits in the same cycle. Linked across cycles, one quarter's
+        /// work would move another quarter's number.
+        /// </summary>
+        private async Task<IResult?> CheckCompanyObjectiveLinkAsync(int companyObjectiveId, int? periodId)
+        {
+            var companyObjective = await _companyObjectiveDal.GetAsync(co => co.Id == companyObjectiveId && co.IsActive);
+
+            if (companyObjective is null)
+            {
+                return new ErrorResult(Messages.CompanyObjectiveNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            if (companyObjective.PeriodId != periodId)
+            {
+                return new ErrorResult(Messages.CompanyObjectiveInOtherPeriod, (int)HttpStatusCode.BadRequest);
+            }
+
+            return null;
         }
     }
 }

@@ -19,7 +19,8 @@ import {
     X,
     Weight,
     History,
-    Loader2
+    Loader2,
+    Building2
 } from 'lucide-react';
 import ProgressBar from './ProgressBar';
 import { keyResultTransactionService } from '../../services';
@@ -239,6 +240,12 @@ const OKRCard = ({
                                 <Calendar size={14} />
                                 {formatDate(objective.createdDate)}
                             </span>
+                            {objective.companyObjectiveTitle && (
+                                <span className="okr-meta-item" title="Counts towards this company objective">
+                                    <Building2 size={14} />
+                                    {objective.companyObjectiveTitle}
+                                </span>
+                            )}
                             {editingWeight ? (
                                 <span className="okr-meta-item weight-edit-inline" onClick={(e) => e.stopPropagation()}>
                                     <Weight size={14} />

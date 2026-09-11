@@ -458,6 +458,27 @@ düşerse hiçbir şeye rapor vermez; bu yüzden devir iki adımdır ve **sıras
   kopyaladıktan sonra yeniden adlandırmak bağı kopartır.
 - Kapalı döneme kopyalama yine yasak (`400`).
 
+#### Şirket hedefine bağlama
+
+Departman hedefi açılırken ya da sonradan bir şirket hedefine bağlanır. Bağsız
+kalmış bir devir kopyası, veya şirket hedefi yeniden adlandırıldığı için
+eşleşemeyen bir hedef, böyle yuvasını bulur.
+
+- Açarken: `POST /api/OkrObjective/departmentObjectiveCreate` (`TeamOKRs.Add`,
+  departman yöneticisi). Arayüzde My OKRs → Add Objective penceresindeki
+  **Company objective** seçimi; boş bırakılırsa kişisel hedef açılır.
+- Sonradan: `PUT /api/OkrObjective/departmentObjectivePut/{id}`
+  (`TeamOKRs.Edit`). Arayüzde her hedefin altındaki **Link to / Change Company
+  Objective** düğmesi. Kişisel bir hedef de bu yolla departman hedefi olur.
+- Şirket hedefi **aynı dönemde** olmalı (`400`), var olmalı (`404`). Başka bir
+  çeyreğin hedefine bağlanan iş, o çeyreğin rakamını oynatırdı.
+- Bağlanan ve ayrılan şirket hedefinin ilerlemesi hemen yeniden hesaplanır.
+  Son bağını kaybeden şirket hedefi son değerinde kalır ve yeniden elle
+  güncellenebilir hale gelir.
+- `GET /api/OkrObjective/{userId}` her hedef için `companyObjectiveId` ve
+  `companyObjectiveTitle` döner (kişisel hedefte `null`); kartta bina simgesiyle
+  görünür.
+
 Seed üç çeyrek oluşturur (önceki, içinde bulunulan - aktif -, sonraki) ve dönemi
 olmayan tüm hedefleri aktif döneme bağlar. Bu backfill tekrar çalıştırılabilir:
 yalnızca dönemi boş satırlara dokunur.

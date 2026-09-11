@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
-import { okrObjectiveService, keyResultService, keyResultTransactionService } from '../../services';
+import { okrObjectiveService, keyResultService, keyResultTransactionService, companyObjectiveService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
@@ -20,24 +20,42 @@ import {
     Award,
     X,
     Calendar,
-    CalendarArrowUp
+    CalendarArrowUp,
+    Building2
 } from 'lucide-react';
 import './UserOKRs.css';
 
 const UserOKRs = () => {
-    const { getUserId } = useAuth();
+    const { getUserId, hasPermission } = useAuth();
     const { periods, selectedPeriod, selectedPeriodId, selectPeriod } = usePeriod();
 
     // A closed period is read-only. The API refuses the writes either way;
     // this keeps the page from offering them.
     const periodIsClosed = selectedPeriod?.isClosed === true;
+
+    // Filing a department objective and moving one to another company objective
+    // are TeamOKRs actions. Filing one also needs a department manager, which
+    // the API checks and explains.
+    const canFileDepartmentObjectives = hasPermission('TeamOKRs.Add');
+    const canLinkDepartmentObjectives = hasPermission('TeamOKRs.Edit');
+    const needsCompanyObjectives = canFileDepartmentObjectives || canLinkDepartmentObjectives;
+
+    // The company objectives of the selected period - the only ones a
+    // department objective in it can count towards. Kept with the period they
+    // were read for, so a switch never offers the previous period's.
+    const [loadedCompanyObjectives, setLoadedCompanyObjectives] = useState({ periodId: null, items: [] });
+    const companyObjectives = loadedCompanyObjectives.periodId === selectedPeriodId
+        ? loadedCompanyObjectives.items
+        : [];
+    const [linkingObjective, setLinkingObjective] = useState(null);
+    const [linkTargetId, setLinkTargetId] = useState('');
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isAddKRModalOpen, setIsAddKRModalOpen] = useState(false);
     const [selectedObjectiveId, setSelectedObjectiveId] = useState(null);
-    const [newObjective, setNewObjective] = useState({ title: '', weight: 10, companyObjectiveId: 1 });
+    const [newObjective, setNewObjective] = useState({ title: '', weight: 10, companyObjectiveId: '' });
     const [newKeyResult, setNewKeyResult] = useState({ title: '', targetDate: '', weight: 1 });
     const [submitting, setSubmitting] = useState(false);
 
@@ -71,23 +89,58 @@ const UserOKRs = () => {
         fetchObjectives();
     }, [fetchObjectives]);
 
+    useEffect(() => {
+        // Without a period the list would span every cycle, and a link across
+        // cycles is refused anyway.
+        if (!needsCompanyObjectives || !selectedPeriodId) return;
+
+        let cancelled = false;
+
+        companyObjectiveService.getAll(selectedPeriodId)
+            .then((data) => {
+                if (!cancelled) {
+                    setLoadedCompanyObjectives({ periodId: selectedPeriodId, items: Array.isArray(data) ? data : [] });
+                }
+            })
+            .catch((err) => {
+                // Only the linking controls depend on this; the page still works.
+                console.error('Error fetching company objectives:', err);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [needsCompanyObjectives, selectedPeriodId]);
+
     const handleAddObjective = async (e) => {
         e.preventDefault();
         setSubmitting(true);
 
         try {
-            const userId = getUserId();
-            await okrObjectiveService.create({
-                ...newObjective,
-                createdByUserId: userId,
+            const objective = {
+                title: newObjective.title,
+                weight: newObjective.weight,
+                createdByUserId: getUserId(),
                 periodId: selectedPeriodId
-            });
-            setNewObjective({ title: '', weight: 10, companyObjectiveId: 1 });
+            };
+
+            // Tied to a company objective it is a department objective, filed
+            // through the endpoint for those.
+            if (newObjective.companyObjectiveId) {
+                await okrObjectiveService.createDepartmentObjective({
+                    ...objective,
+                    companyObjectiveId: Number(newObjective.companyObjectiveId)
+                });
+            } else {
+                await okrObjectiveService.create(objective);
+            }
+
+            setNewObjective({ title: '', weight: 10, companyObjectiveId: '' });
             setIsAddModalOpen(false);
             await fetchObjectives();
         } catch (err) {
             console.error('Error creating objective:', err);
-            setError('Failed to create objective. Please try again.');
+            setError(err.response?.data?.message || 'Failed to create objective. Please try again.');
         } finally {
             setSubmitting(false);
         }
@@ -184,6 +237,38 @@ const UserOKRs = () => {
     const openAddKRModal = (objectiveId) => {
         setSelectedObjectiveId(objectiveId);
         setIsAddKRModalOpen(true);
+    };
+
+    const openLinkModal = (objective) => {
+        setLinkingObjective(objective);
+        setLinkTargetId(objective.companyObjectiveId ? String(objective.companyObjectiveId) : '');
+    };
+
+    const handleLinkCompanyObjective = async (e) => {
+        e.preventDefault();
+        if (!linkingObjective || !linkTargetId) return;
+
+        setSubmitting(true);
+        setError(null);
+
+        try {
+            // The department endpoint replaces the whole objective, so what is
+            // not changing goes back as it is.
+            await okrObjectiveService.updateDepartmentObjective(linkingObjective.id, {
+                title: linkingObjective.title,
+                weight: linkingObjective.weight,
+                statusId: linkingObjective.statusId || 1,
+                companyObjectiveId: Number(linkTargetId)
+            });
+            setLinkingObjective(null);
+            await fetchObjectives();
+        } catch (err) {
+            console.error('Error linking objective to a company objective:', err);
+            setError(err.response?.data?.message || 'Failed to link the objective. Please try again.');
+            setLinkingObjective(null);
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     // Calculate stats
@@ -387,13 +472,27 @@ const UserOKRs = () => {
                                     onKeyResultWeightUpdate={periodIsClosed ? undefined : handleKeyResultWeightUpdate}
                                     onWeightUpdate={periodIsClosed ? undefined : handleWeightUpdate}
                                 />
-                                <button
-                                    className="btn btn-secondary btn-sm add-kr-btn"
-                                    onClick={() => openAddKRModal(objective.id)}
-                                >
-                                    <Plus size={16} />
-                                    Add Key Result
-                                </button>
+                                {!periodIsClosed && (
+                                    <div className="objective-actions">
+                                        {canLinkDepartmentObjectives && companyObjectives.length > 0 && (
+                                            <button
+                                                className="btn btn-secondary btn-sm"
+                                                onClick={() => openLinkModal(objective)}
+                                                title="Choose the company objective this counts towards"
+                                            >
+                                                <Building2 size={16} />
+                                                {objective.companyObjectiveId ? 'Change Company Objective' : 'Link to Company Objective'}
+                                            </button>
+                                        )}
+                                        <button
+                                            className="btn btn-secondary btn-sm"
+                                            onClick={() => openAddKRModal(objective.id)}
+                                        >
+                                            <Plus size={16} />
+                                            Add Key Result
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -482,6 +581,65 @@ const UserOKRs = () => {
                 </div>
             )}
 
+            {/* Link to Company Objective Modal */}
+            {linkingObjective && (
+                <div className="modal-overlay" onClick={() => setLinkingObjective(null)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Company Objective</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setLinkingObjective(null)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleLinkCompanyObjective}>
+                            <div className="modal-body">
+                                <p className="form-hint">
+                                    <strong>{linkingObjective.title}</strong> will count towards the
+                                    company objective you pick, and its progress moves that
+                                    objective's figure. Only company objectives in{' '}
+                                    <strong>{selectedPeriod?.name}</strong> are offered.
+                                </p>
+                                <div className="form-group">
+                                    <label className="form-label">Counts towards</label>
+                                    <select
+                                        className="form-input"
+                                        value={linkTargetId}
+                                        onChange={(e) => setLinkTargetId(e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Select a company objective</option>
+                                        {companyObjectives.map((companyObjective) => (
+                                            <option key={companyObjective.id} value={companyObjective.id}>
+                                                {companyObjective.title}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setLinkingObjective(null)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={submitting || !linkTargetId}
+                                >
+                                    {submitting ? 'Saving...' : 'Save'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
             {/* Add Objective Modal */}
             {isAddModalOpen && (
                 <div className="modal-overlay" onClick={() => setIsAddModalOpen(false)}>
@@ -521,6 +679,28 @@ const UserOKRs = () => {
                                         required
                                     />
                                 </div>
+                                {canFileDepartmentObjectives && companyObjectives.length > 0 && (
+                                    <div className="form-group">
+                                        <label className="form-label">Company objective</label>
+                                        <select
+                                            className="form-input"
+                                            value={newObjective.companyObjectiveId}
+                                            onChange={(e) => setNewObjective({ ...newObjective, companyObjectiveId: e.target.value })}
+                                        >
+                                            <option value="">None - a personal objective</option>
+                                            {companyObjectives.map((companyObjective) => (
+                                                <option key={companyObjective.id} value={companyObjective.id}>
+                                                    {companyObjective.title}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <span className="form-hint">
+                                            Linked, this is a department objective: its progress counts
+                                            towards the company objective. Only a department manager can
+                                            file one.
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                             <div className="modal-footer">
                                 <button

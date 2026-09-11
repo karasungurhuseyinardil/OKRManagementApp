@@ -39,6 +39,14 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                                     .Where(ou => ou.Objective.Id == o.Id)
                                     .Select(ou => ou.User == null ? null : $"{ou.User.FirstName} {ou.User.LastName}")
                                     .FirstOrDefault(),
+                    CompanyObjectiveId = o.CompanyObjectiveOkrObjectives
+                                    .Where(l => l.IsActive)
+                                    .Select(l => (int?)l.CompanyObjectiveId)
+                                    .FirstOrDefault(),
+                    CompanyObjectiveTitle = o.CompanyObjectiveOkrObjectives
+                                    .Where(l => l.IsActive)
+                                    .Select(l => l.CompanyObjective.Title)
+                                    .FirstOrDefault(),
                     KeyResults = o.KeyResults
                                 .Where(o => o.IsActive)
                                 .Select(kr => new KeyResultViewModel
