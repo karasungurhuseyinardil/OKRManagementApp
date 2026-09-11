@@ -18,6 +18,15 @@ namespace OkrManagement.Business.Abstract
         Task RecalculateForCompanyObjectiveAsync(int companyObjectiveId);
 
         /// <summary>
+        /// Recomputes every derived figure outside closed periods: objectives from
+        /// their key results first, then company objectives from those. Brings back
+        /// in line rows whose progress was typed in rather than derived - seed data,
+        /// or anything written before the rollup existed. Returns how many rows it
+        /// corrected; running it again corrects none.
+        /// </summary>
+        Task<int> RecalculateAllAsync();
+
+        /// <summary>
         /// True when the objective has key results, meaning its progress is
         /// derived and a value sent by a client would only be overwritten.
         /// </summary>

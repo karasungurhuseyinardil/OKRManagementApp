@@ -387,6 +387,13 @@ OkrObjective.Progress    --ağırlıklı-->  CompanyObjective.Progress
   elle girilir; listede `isProgressDerived` alanı bunu söyler.
 - Şirket seviyesindeki hesap patlarsa hedefin kendi güncellemesi geri alınmaz;
   hata loglanır ve şirket rakamı bayat kalır.
+- **Açılışta** her türetilmiş değer bir kez yeniden hesaplanır
+  (`IProgressRollupService.RecalculateAllAsync`): önce hedefler key
+  result'larından, sonra şirket hedefleri o hedeflerden. Elle girilmiş eski
+  değerleri - seed verisi dahil, kartta "from key results" yazıp başka bir sayı
+  gösteren her şeyi - yola getirir. Yalnızca farklı olan satırlara yazar, ikinci
+  çalıştırma hiçbir şey değiştirmez. **Kapalı dönemlere dokunmaz**: gözden
+  geçirilmiş çeyrek kapatıldığı rakamlarla kalır.
 
 ---
 

@@ -4,6 +4,7 @@ using Microsoft.OpenApi.Models;
 using OkrManagement.Api.Extensions;
 using OkrManagement.Api.Middleware;
 using OkrManagement.Api.Services;
+using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Common.Security;
 using OkrManagement.DataAccess.Concrete.Context;
@@ -96,6 +97,26 @@ using (var scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         logger.LogError(ex, "Database migration or seeding failed. The API will start but data access will not work.");
+    }
+
+    // Progress typed in by hand - seed data, rows older than the rollup - can
+    // disagree with the key results it is shown as derived from. Every write keeps
+    // it right from then on; this settles what was already there.
+    try
+    {
+        var corrected = await scope.ServiceProvider
+            .GetRequiredService<IProgressRollupService>()
+            .RecalculateAllAsync();
+
+        if (corrected > 0)
+        {
+            logger.LogInformation("Recalculated progress on {Count} objectives that disagreed with what they are derived from.", corrected);
+        }
+    }
+    catch (Exception ex)
+    {
+        // The figures stay as they were; the next write to each corrects it.
+        logger.LogError(ex, "Recalculating progress on startup failed.");
     }
 }
 
