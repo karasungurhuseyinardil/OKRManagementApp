@@ -491,6 +491,10 @@ eşleşemeyen bir hedef, böyle yuvasını bulur.
 - Bağlanan ve ayrılan şirket hedefinin ilerlemesi hemen yeniden hesaplanır.
   Son bağını kaybeden şirket hedefi son değerinde kalır ve yeniden elle
   güncellenebilir hale gelir.
+- **Silme bağı kapatır.** Departman hedefi silinince şirket hedefi onsuz yeniden
+  hesaplanır; şirket hedefi silinince altındaki departman hedefleri bağsız
+  görünür ve başka bir şirket hedefine bağlanabilir. Eski silmelerden kalan
+  açık bağları açılıştaki yeniden hesaplama kapatır.
 - `GET /api/OkrObjective/{userId}` her hedef için `companyObjectiveId` ve
   `companyObjectiveTitle` döner (kişisel hedefte `null`); kartta bina simgesiyle
   görünür.

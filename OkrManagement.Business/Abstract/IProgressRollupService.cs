@@ -21,7 +21,8 @@ namespace OkrManagement.Business.Abstract
         /// Recomputes every derived figure outside closed periods: objectives from
         /// their key results first, then company objectives from those. Brings back
         /// in line rows whose progress was typed in rather than derived - seed data,
-        /// or anything written before the rollup existed. Returns how many rows it
+        /// or anything written before the rollup existed. Also closes links whose
+        /// objective or company objective was deleted. Returns how many rows it
         /// corrected; running it again corrects none.
         /// </summary>
         Task<int> RecalculateAllAsync();

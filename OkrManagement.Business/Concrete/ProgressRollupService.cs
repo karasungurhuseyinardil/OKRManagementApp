@@ -123,12 +123,30 @@ namespace OkrManagement.Business.Concrete
 
             // Objectives first, so the company figures read the corrected ones.
             var objectivesById = objectives.ToDictionary(o => o.Id);
+            var companyObjectives = await _companyObjectiveDal.GetAllAsync(co => co.IsActive);
+            var companyObjectiveIds = companyObjectives.Select(co => co.Id).ToHashSet();
 
-            var linkedObjectiveIds = (await _linkDal.GetAllAsync(l => l.IsActive))
+            // A link with a deleted end keeps a company objective looking derived
+            // with nothing to derive it from, so its figure could neither move nor
+            // be edited. Deletes close their links now; this closes older ones.
+            var links = new List<CompanyObjectiveOkrObjective>();
+            foreach (var link in await _linkDal.GetAllAsync(l => l.IsActive))
+            {
+                if (objectivesById.ContainsKey(link.ObjectiveId) && companyObjectiveIds.Contains(link.CompanyObjectiveId))
+                {
+                    links.Add(link);
+                    continue;
+                }
+
+                await _linkDal.DeleteAsync(link);
+                corrected++;
+            }
+
+            var linkedObjectiveIds = links
                 .GroupBy(l => l.CompanyObjectiveId)
                 .ToDictionary(g => g.Key, g => g.Select(l => l.ObjectiveId).ToList());
 
-            foreach (var companyObjective in await _companyObjectiveDal.GetAllAsync(co => co.IsActive))
+            foreach (var companyObjective in companyObjectives)
             {
                 if (closedPeriodIds.Contains(companyObjective.PeriodId) ||
                     !linkedObjectiveIds.TryGetValue(companyObjective.Id, out var objectiveIds))

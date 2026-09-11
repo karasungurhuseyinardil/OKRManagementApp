@@ -157,6 +157,14 @@ namespace OkrManagement.Business.Concrete
 
                 await _companyObjectiveDal.DeleteAsync(existingObjective);
 
+                // Its department objectives no longer count towards anything. With
+                // the links closed they show as unlinked and can be attached
+                // elsewhere, rather than pointing at an objective nobody can see.
+                foreach (var link in await _linkDal.GetAllAsync(l => l.CompanyObjectiveId == id && l.IsActive))
+                {
+                    await _linkDal.DeleteAsync(link);
+                }
+
                 await _auditLog.RecordAsync(AuditAction.CompanyObjectiveDeleted, nameof(CompanyObjective), id,
                     $"Şirket hedefi silindi: {existingObjective.Title}");
 

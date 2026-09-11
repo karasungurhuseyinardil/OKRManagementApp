@@ -197,6 +197,28 @@ namespace OkrManagement.Business.Concrete
 
                 await _objectiveDal.DeleteAsync(existingObjective);
 
+                // A deleted objective stops counting towards its company objective:
+                // the link closes and the figure is worked out without it. Left open,
+                // the company objective would read as derived from nothing.
+                var links = await _companyObjective_OkrObjectiveDal.GetAllAsync(l => l.ObjectiveId == id && l.IsActive);
+                foreach (var link in links)
+                {
+                    await _companyObjective_OkrObjectiveDal.DeleteAsync(link);
+                }
+
+                foreach (var companyObjectiveId in links.Select(l => l.CompanyObjectiveId).Distinct())
+                {
+                    try
+                    {
+                        await _progressRollup.RecalculateForCompanyObjectiveAsync(companyObjectiveId);
+                    }
+                    catch (Exception ex)
+                    {
+                        // The delete stands; the company figure waits for its next write.
+                        _logger.LogError(ex, "Rolling up company objective {CompanyObjectiveId} after a delete failed.", companyObjectiveId);
+                    }
+                }
+
                 await _auditLog.RecordAsync(AuditAction.ObjectiveDeleted, nameof(OkrObjective), id,
                     $"Hedef silindi: {existingObjective.Title}");
 
