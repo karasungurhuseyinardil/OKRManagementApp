@@ -56,7 +56,9 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                                     TargetDate = kr.TargetDate,
                                     CreatedDate = kr.CreatedDate,
                                     Progress = kr.Progress,
-                                    Weight = kr.Weight
+                                    Weight = kr.Weight,
+                                    IsProgressDerived = kr.KeyResultOkrObjectives
+                                        .Any(a => a.IsActive && a.Objective.IsActive)
                                 })
                                 .ToList()
                 })

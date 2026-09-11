@@ -25,13 +25,19 @@ namespace OkrManagement.Business.Concrete
         private readonly IPeriodService _periodService;
         private readonly INotificationService _notificationService;
         private readonly IUserDal _userDal;
+        private readonly IProgressRollupService _progressRollup;
         private readonly ILogger<SuggestionManager> _logger;
+
+        // What My OKRs offers for a new objective. Zero would leave the accepted
+        // work out of its owner's average entirely.
+        private const int AcceptedObjectiveWeight = 10;
 
         public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal, ICurrentUserService currentUser,
             IPeriodService periodService, INotificationService notificationService, IUserDal userDal,
-            ILogger<SuggestionManager> logger)
+            IProgressRollupService progressRollup, ILogger<SuggestionManager> logger)
         {
             _userDal = userDal;
+            _progressRollup = progressRollup;
             _suggestionDal = suggestionDal;
             _keyResultDal = keyResultDal;
             _objectiveDal = objectiveDal;
@@ -157,8 +163,10 @@ namespace OkrManagement.Business.Concrete
                     Title = keyResult.Title,
                     CreatedDate = DateTime.UtcNow,
                     UpdatedDate = DateTime.UtcNow,
-                    Weight = 0,
-                    Progress = 0,
+                    Weight = AcceptedObjectiveWeight,
+                    // Picks up where the key result stands. Starting at zero would
+                    // drag the sender's figure down the moment it was accepted.
+                    Progress = keyResult.Progress ?? 0,
                     IsActive = true,
                     PeriodId = await _periodService.GetCurrentPeriodIdAsync()
                 };
@@ -183,6 +191,16 @@ namespace OkrManagement.Business.Concrete
                 await _keyResultOkrObjectiveDal.AddAsync(keyResultOkrObjective);
 
                 await _unitOfWork.CommitTransactionAsync();
+
+                // From here the key result follows the people who took it on.
+                try
+                {
+                    await _progressRollup.RecalculateForKeyResultAsync(keyResult.Id);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Rolling up key result {KeyResultId} after an accepted suggestion failed.", keyResult.Id);
+                }
 
                 if (suggestion.SenderId is int senderId)
                 {

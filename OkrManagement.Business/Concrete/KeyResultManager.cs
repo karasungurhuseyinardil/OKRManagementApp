@@ -23,13 +23,15 @@ namespace OkrManagement.Business.Concrete
         private readonly ICurrentUserService _currentUser;
         private readonly IProgressRollupService _progressRollup;
         private readonly IAuditLogService _auditLog;
+        private readonly IKeyResultOkrObjectiveDal _assignmentDal;
         private readonly ILogger<KeyResultManager> _logger;
 
         public KeyResultManager(IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal,
             IPeriodService periodService, IMapper mapper, ICurrentUserService currentUser,
             IProgressRollupService progressRollup, IAuditLogService auditLog,
-            ILogger<KeyResultManager> logger)
+            IKeyResultOkrObjectiveDal assignmentDal, ILogger<KeyResultManager> logger)
         {
+            _assignmentDal = assignmentDal;
             _keyResultDal = keyResultDal;
             _objectiveDal = objectiveDal;
             _periodService = periodService;
@@ -106,6 +108,13 @@ namespace OkrManagement.Business.Concrete
 
                 await _keyResultDal.DeleteAsync(existingKeyResult);
 
+                // The people who took it on keep their objectives; those just stop
+                // feeding a key result that is gone.
+                foreach (var assignment in await _assignmentDal.GetAllAsync(a => a.KeyResultId == id && a.IsActive))
+                {
+                    await _assignmentDal.DeleteAsync(assignment);
+                }
+
                 await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
 
                 await _auditLog.RecordAsync(AuditAction.KeyResultDeleted, nameof(KeyResult), id,
@@ -153,7 +162,10 @@ namespace OkrManagement.Business.Concrete
                 {
                     existingKeyResult.TargetDate = keyResultViewModel.TargetDate.Value;
                 }
-                if (keyResultViewModel.Progress.HasValue)
+                // Once assigned, progress comes from the people who took it on; a
+                // value sent here would only be overwritten by their next update.
+                if (keyResultViewModel.Progress.HasValue &&
+                    !await _progressRollup.KeyResultProgressIsDerivedAsync(id))
                 {
                     existingKeyResult.Progress = keyResultViewModel.Progress.Value;
                 }

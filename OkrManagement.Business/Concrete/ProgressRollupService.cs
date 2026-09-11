@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using OkrManagement.Business.Abstract;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -7,10 +7,16 @@ namespace OkrManagement.Business.Concrete
 {
     public class ProgressRollupService : IProgressRollupService
     {
+        // The chain only runs one way - an assigned objective is always created
+        // after the key result it serves - so each pass settles one more level.
+        // This is a guard against a bad row, not a depth anyone should reach.
+        private const int MaxRecalculationPasses = 10;
+
         private readonly IKeyResultDal _keyResultDal;
         private readonly IOkrObjectiveDal _objectiveDal;
         private readonly ICompanyObjectiveDal _companyObjectiveDal;
         private readonly ICompanyObjectiveOkrObjectiveDal _linkDal;
+        private readonly IKeyResultOkrObjectiveDal _assignmentDal;
         private readonly IPeriodDal _periodDal;
         private readonly ILogger<ProgressRollupService> _logger;
 
@@ -19,6 +25,7 @@ namespace OkrManagement.Business.Concrete
             IOkrObjectiveDal objectiveDal,
             ICompanyObjectiveDal companyObjectiveDal,
             ICompanyObjectiveOkrObjectiveDal linkDal,
+            IKeyResultOkrObjectiveDal assignmentDal,
             IPeriodDal periodDal,
             ILogger<ProgressRollupService> logger)
         {
@@ -26,35 +33,16 @@ namespace OkrManagement.Business.Concrete
             _objectiveDal = objectiveDal;
             _companyObjectiveDal = companyObjectiveDal;
             _linkDal = linkDal;
+            _assignmentDal = assignmentDal;
             _periodDal = periodDal;
             _logger = logger;
         }
 
-        public async Task RecalculateForObjectiveAsync(int okrObjectiveId)
-        {
-            var objective = await _objectiveDal.GetAsync(o => o.Id == okrObjectiveId);
-            if (objective is null)
-            {
-                return;
-            }
+        public Task RecalculateForObjectiveAsync(int okrObjectiveId) =>
+            RecalculateObjectiveAsync(okrObjectiveId, []);
 
-            var keyResults = await _keyResultDal.GetAllAsync(kr => kr.OkrObjectiveId == okrObjectiveId && kr.IsActive);
-
-            // An objective with no key results is tracked by hand; leave it alone.
-            if (keyResults.Count > 0)
-            {
-                var progress = ObjectiveProgressFrom(keyResults);
-
-                if (objective.Progress != progress)
-                {
-                    objective.Progress = progress;
-                    objective.UpdatedDate = DateTime.UtcNow;
-                    await _objectiveDal.UpdateAsync(objective);
-                }
-            }
-
-            await RecalculateCompanyObjectivesLinkedToAsync(okrObjectiveId);
-        }
+        public Task RecalculateForKeyResultAsync(int keyResultId) =>
+            RecalculateKeyResultAsync(keyResultId, []);
 
         public async Task RecalculateForCompanyObjectiveAsync(int companyObjectiveId)
         {
@@ -96,33 +84,95 @@ namespace OkrManagement.Business.Concrete
                 .Select(p => (int?)p.Id)
                 .ToHashSet();
 
-            var keyResultsByObjective = (await _keyResultDal.GetAllAsync(kr => kr.IsActive))
+            var objectives = await _objectiveDal.GetAllAsync(o => o.IsActive);
+            var objectivesById = objectives.ToDictionary(o => o.Id);
+
+            var keyResults = await _keyResultDal.GetAllAsync(kr => kr.IsActive);
+            var keyResultIds = keyResults.Select(kr => kr.Id).ToHashSet();
+            var keyResultsByObjective = keyResults
                 .GroupBy(kr => kr.OkrObjectiveId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            var objectives = await _objectiveDal.GetAllAsync(o => o.IsActive);
             var corrected = 0;
 
-            foreach (var objective in objectives)
+            // An assignment with a deleted end would keep a key result derived from
+            // nothing. Deletes close their assignments; this closes older ones.
+            var assignments = new List<KeyResultOkrObjective>();
+            foreach (var assignment in await _assignmentDal.GetAllAsync(a => a.IsActive))
             {
-                if (closedPeriodIds.Contains(objective.PeriodId) ||
-                    !keyResultsByObjective.TryGetValue(objective.Id, out var keyResults))
+                if (assignment.KeyResultId is int keyResultId &&
+                    keyResultIds.Contains(keyResultId) &&
+                    objectivesById.ContainsKey(assignment.ObjectiveId))
                 {
+                    assignments.Add(assignment);
                     continue;
                 }
 
-                var progress = ObjectiveProgressFrom(keyResults);
-                if (objective.Progress != progress)
+                await _assignmentDal.DeleteAsync(assignment);
+                corrected++;
+            }
+
+            var assignedObjectiveIds = assignments
+                .GroupBy(a => a.KeyResultId!.Value)
+                .ToDictionary(g => g.Key, g => g.Select(a => a.ObjectiveId).ToList());
+
+            var changedKeyResults = new HashSet<int>();
+            var changedObjectives = new HashSet<int>();
+
+            // Assigned key results read objectives, which read key results in turn;
+            // repeat until a pass changes nothing.
+            for (var pass = 0; pass < MaxRecalculationPasses; pass++)
+            {
+                var changed = false;
+
+                foreach (var keyResult in keyResults)
                 {
-                    objective.Progress = progress;
-                    objective.UpdatedDate = DateTime.UtcNow;
-                    await _objectiveDal.UpdateAsync(objective);
-                    corrected++;
+                    if (!assignedObjectiveIds.TryGetValue(keyResult.Id, out var takers) ||
+                        !objectivesById.TryGetValue(keyResult.OkrObjectiveId, out var owner) ||
+                        closedPeriodIds.Contains(owner.PeriodId))
+                    {
+                        continue;
+                    }
+
+                    var progress = AssignedKeyResultProgressFrom(takers.Select(id => objectivesById[id]).ToList());
+                    if (keyResult.Progress != progress)
+                    {
+                        keyResult.Progress = progress;
+                        keyResult.UpdatedDate = DateTime.UtcNow;
+                        await _keyResultDal.UpdateAsync(keyResult);
+                        changedKeyResults.Add(keyResult.Id);
+                        changed = true;
+                    }
+                }
+
+                foreach (var objective in objectives)
+                {
+                    if (closedPeriodIds.Contains(objective.PeriodId) ||
+                        !keyResultsByObjective.TryGetValue(objective.Id, out var own))
+                    {
+                        continue;
+                    }
+
+                    var progress = ObjectiveProgressFrom(own);
+                    if (objective.Progress != progress)
+                    {
+                        objective.Progress = progress;
+                        objective.UpdatedDate = DateTime.UtcNow;
+                        await _objectiveDal.UpdateAsync(objective);
+                        changedObjectives.Add(objective.Id);
+                        changed = true;
+                    }
+                }
+
+                if (!changed)
+                {
+                    break;
                 }
             }
 
+            corrected += changedKeyResults.Count + changedObjectives.Count;
+
             // Objectives first, so the company figures read the corrected ones.
-            var objectivesById = objectives.ToDictionary(o => o.Id);
             var companyObjectives = await _companyObjectiveDal.GetAllAsync(co => co.IsActive);
             var companyObjectiveIds = companyObjectives.Select(co => co.Id).ToHashSet();
 
@@ -180,8 +230,94 @@ namespace OkrManagement.Business.Concrete
         public async Task<bool> ObjectiveProgressIsDerivedAsync(int okrObjectiveId) =>
             (await _keyResultDal.GetAllAsync(kr => kr.OkrObjectiveId == okrObjectiveId && kr.IsActive)).Count > 0;
 
+        public async Task<bool> KeyResultProgressIsDerivedAsync(int keyResultId) =>
+            (await AssignedProgressAsync(keyResultId)) is not null;
+
         public async Task<bool> CompanyObjectiveProgressIsDerivedAsync(int companyObjectiveId) =>
             (await _linkDal.GetAllAsync(l => l.CompanyObjectiveId == companyObjectiveId && l.IsActive)).Count > 0;
+
+        private async Task RecalculateObjectiveAsync(int okrObjectiveId, HashSet<int> visited)
+        {
+            // Objectives can feed key results that feed other objectives. Visiting
+            // each once keeps a malformed chain from looping.
+            if (!visited.Add(okrObjectiveId))
+            {
+                return;
+            }
+
+            var objective = await _objectiveDal.GetAsync(o => o.Id == okrObjectiveId);
+            if (objective is null)
+            {
+                return;
+            }
+
+            var keyResults = await _keyResultDal.GetAllAsync(kr => kr.OkrObjectiveId == okrObjectiveId && kr.IsActive);
+
+            // An objective with no key results is tracked by hand; leave it alone.
+            if (keyResults.Count > 0)
+            {
+                var progress = ObjectiveProgressFrom(keyResults);
+
+                if (objective.Progress != progress)
+                {
+                    objective.Progress = progress;
+                    objective.UpdatedDate = DateTime.UtcNow;
+                    await _objectiveDal.UpdateAsync(objective);
+                }
+            }
+
+            await RecalculateCompanyObjectivesLinkedToAsync(okrObjectiveId);
+            await RecalculateKeyResultsAssignedToAsync(okrObjectiveId, visited);
+        }
+
+        private async Task RecalculateKeyResultAsync(int keyResultId, HashSet<int> visited)
+        {
+            var keyResult = await _keyResultDal.GetAsync(kr => kr.Id == keyResultId && kr.IsActive);
+            if (keyResult is null || await ObjectiveIsInClosedPeriodAsync(keyResult.OkrObjectiveId))
+            {
+                return;
+            }
+
+            // Nobody holds it any more: it is tracked by hand from its last value.
+            var progress = await AssignedProgressAsync(keyResultId);
+            if (progress is null || keyResult.Progress == progress)
+            {
+                return;
+            }
+
+            keyResult.Progress = progress;
+            keyResult.UpdatedDate = DateTime.UtcNow;
+            await _keyResultDal.UpdateAsync(keyResult);
+
+            await RecalculateObjectiveAsync(keyResult.OkrObjectiveId, visited);
+        }
+
+        private async Task<int?> AssignedProgressAsync(int keyResultId)
+        {
+            var objectiveIds = (await _assignmentDal.GetAllAsync(a => a.KeyResultId == keyResultId && a.IsActive))
+                .Select(a => a.ObjectiveId)
+                .ToList();
+
+            if (objectiveIds.Count == 0)
+            {
+                return null;
+            }
+
+            var takers = await _objectiveDal.GetAllAsync(o => objectiveIds.Contains(o.Id) && o.IsActive);
+
+            return takers.Count == 0 ? null : AssignedKeyResultProgressFrom(takers);
+        }
+
+        private async Task<bool> ObjectiveIsInClosedPeriodAsync(int okrObjectiveId)
+        {
+            var objective = await _objectiveDal.GetAsync(o => o.Id == okrObjectiveId);
+            if (objective?.PeriodId is not int periodId)
+            {
+                return false;
+            }
+
+            return (await _periodDal.GetAsync(p => p.Id == periodId))?.IsClosed == true;
+        }
 
         /// <summary>
         /// Weighted by each key result's share. Every key result carries at least
@@ -208,6 +344,13 @@ namespace OkrManagement.Business.Concrete
                 : (int)Math.Round(objectives.Average(o => (double)(o.Progress ?? 0)));
         }
 
+        /// <summary>
+        /// Everyone who took the key result on counts the same. Their objectives'
+        /// weights are shares of their own quarter, not of this key result.
+        /// </summary>
+        private static int AssignedKeyResultProgressFrom(IReadOnlyCollection<OkrObjective> takers) =>
+            (int)Math.Round(takers.Average(o => (double)(o.Progress ?? 0)));
+
         private async Task RecalculateCompanyObjectivesLinkedToAsync(int okrObjectiveId)
         {
             try
@@ -224,6 +367,28 @@ namespace OkrManagement.Business.Concrete
                 // The objective itself is already saved. A failure here leaves the
                 // company figure stale rather than failing the caller's update.
                 _logger.LogError(ex, "Rolling up objective {ObjectiveId} to its company objectives failed.", okrObjectiveId);
+            }
+        }
+
+        private async Task RecalculateKeyResultsAssignedToAsync(int okrObjectiveId, HashSet<int> visited)
+        {
+            try
+            {
+                var keyResultIds = (await _assignmentDal.GetAllAsync(a => a.ObjectiveId == okrObjectiveId && a.IsActive))
+                    .Where(a => a.KeyResultId is not null)
+                    .Select(a => a.KeyResultId!.Value)
+                    .Distinct();
+
+                foreach (var keyResultId in keyResultIds)
+                {
+                    await RecalculateKeyResultAsync(keyResultId, visited);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Same as above: the taker's own update stands, the key result it
+                // serves waits for the next write.
+                _logger.LogError(ex, "Rolling up objective {ObjectiveId} to the key results it was assigned from failed.", okrObjectiveId);
             }
         }
     }

@@ -10,5 +10,11 @@
 
         /// <summary>Share of the objective this key result carries.</summary>
         public int Weight { get; set; }
+
+        /// <summary>
+        /// True while someone holds this key result through an accepted
+        /// suggestion: its progress comes from their objectives.
+        /// </summary>
+        public bool IsProgressDerived { get; set; }
     }
 }

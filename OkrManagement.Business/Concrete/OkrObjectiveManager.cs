@@ -27,12 +27,14 @@ namespace OkrManagement.Business.Concrete
         private readonly IPeriodService _periodService;
         private readonly IProgressRollupService _progressRollup;
         private readonly IAuditLogService _auditLog;
+        private readonly IKeyResultOkrObjectiveDal _assignmentDal;
         private readonly ILogger<OkrObjectiveManager> _logger;
 
         public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, ICompanyObjectiveDal companyObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IKeyResultDal keyResultDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
             IPeriodService periodService, IProgressRollupService progressRollup,
-            IAuditLogService auditLog, ILogger<OkrObjectiveManager> logger)
+            IAuditLogService auditLog, IKeyResultOkrObjectiveDal assignmentDal, ILogger<OkrObjectiveManager> logger)
         {
+            _assignmentDal = assignmentDal;
             _objectiveDal = objectiveDal;
             _mapper = mapper;
             _companyObjective_OkrObjectiveDal = companyObjective_OkrObjectiveDal;
@@ -216,6 +218,27 @@ namespace OkrManagement.Business.Concrete
                     {
                         // The delete stands; the company figure waits for its next write.
                         _logger.LogError(ex, "Rolling up company objective {CompanyObjectiveId} after a delete failed.", companyObjectiveId);
+                    }
+                }
+
+                // An objective taken on from someone's key result stops feeding it.
+                // If it was the last one, the key result keeps its value and is
+                // tracked by hand again.
+                var assignments = await _assignmentDal.GetAllAsync(a => a.ObjectiveId == id && a.IsActive);
+                foreach (var assignment in assignments)
+                {
+                    await _assignmentDal.DeleteAsync(assignment);
+                }
+
+                foreach (var keyResultId in assignments.Where(a => a.KeyResultId is not null).Select(a => a.KeyResultId!.Value).Distinct())
+                {
+                    try
+                    {
+                        await _progressRollup.RecalculateForKeyResultAsync(keyResultId);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Rolling up key result {KeyResultId} after a delete failed.", keyResultId);
                     }
                 }
 

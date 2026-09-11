@@ -488,18 +488,23 @@ const OKRCard = ({
                                         </div>
                                     ) : (
                                         <div
-                                            className={`kr-progress-display ${canEditProgress && onKeyResultProgressUpdate ? 'editable' : ''}`}
-                                            onClick={() => canEditProgress && onKeyResultProgressUpdate && handleKRProgressEdit(kr)}
-                                            title={canEditProgress && onKeyResultProgressUpdate ? 'Click to edit progress' : ''}
+                                            className={`kr-progress-display ${canEditProgress && onKeyResultProgressUpdate && !kr.isProgressDerived ? 'editable' : ''}`}
+                                            onClick={() => canEditProgress && onKeyResultProgressUpdate && !kr.isProgressDerived && handleKRProgressEdit(kr)}
+                                            title={kr.isProgressDerived
+                                                ? 'Averaged from the objectives of the people it was assigned to'
+                                                : canEditProgress && onKeyResultProgressUpdate ? 'Click to edit progress' : ''}
                                         >
                                             <ProgressBar
                                                 value={kr.progress || 0}
                                                 size="sm"
                                             />
-                                            {canEditProgress && onKeyResultProgressUpdate && (
+                                            {canEditProgress && onKeyResultProgressUpdate && !kr.isProgressDerived && (
                                                 <span className="edit-hint-sm">
                                                     <Edit2 size={10} />
                                                 </span>
+                                            )}
+                                            {kr.isProgressDerived && (
+                                                <span className="derived-hint">from assignees</span>
                                             )}
                                         </div>
                                     )}

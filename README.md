@@ -395,6 +395,31 @@ OkrObjective.Progress    --ağırlıklı-->  CompanyObjective.Progress
   çalıştırma hiçbir şey değiştirmez. **Kapalı dönemlere dokunmaz**: gözden
   geçirilmiş çeyrek kapatıldığı rakamlarla kalır.
 
+### Atanan key result'lar
+
+Bir key result önerilip kabul edildiğinde alıcıya bir hedef açılır ve key
+result o hedefe bağlanır (`KeyResultOkrObjective`). Zincir buradan da yukarı
+akar: alıcı işini ilerlettikçe atayanın key result'ı, onun hedefi ve varsa
+şirket hedefi yürür.
+
+```
+alıcının OkrObjective.Progress  --ortalama-->  atayanın KeyResult.Progress
+```
+
+- Birden çok kişi kabul ettiyse **düz ortalama** alınır: her alıcı eşit sayılır.
+  Alıcının hedef ağırlığı kendi çeyreğindeki payıdır, bu key result'taki değil.
+- Alıcının hedefi key result'ın **o anki ilerlemesiyle** ve 10 ağırlıkla açılır
+  (My OKRs'teki varsayılan). Sıfırdan başlasaydı kabul anında atayanın rakamı
+  düşerdi; sıfır ağırlık da işi alıcının ortalamasından tamamen düşürürdü.
+- Türetilmiş bir key result'a gelen `progress` yok sayılır. Kartta düzenleme
+  yerine "from assignees" etiketi görünür; listede `isProgressDerived` alanı
+  bunu söyler.
+- Atayanın hedefi **kapalı dönemdeyse** key result değişmez.
+- Alıcı hedefini silerse ya da key result silinirse bağ kapanır. Son alıcısını
+  kaybeden key result son değerinde kalır ve yeniden elle girilir.
+- Açılıştaki yeniden hesaplama bu zinciri de katman katman yürütür ve ucu
+  silinmiş atamaları kapatır.
+
 ---
 
 ## Dönemler
