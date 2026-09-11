@@ -171,6 +171,7 @@ policy'lere bakar. Policy adları `Perm:` önekiyle üretilir, örneğin
 | Dönem yazma, aktif dönem değiştirme | `Periods.Add` / `.Edit` / `.Delete` |
 | Şirket hedefi yazma | `CompanyOKRs.Add` / `.Edit` / `.Delete` |
 | Departman hedefi açma / düzenleme | `TeamOKRs.Add` / `TeamOKRs.Edit` |
+| Key result önerme (`POST /api/Suggestion/add`) | `TeamOKRs.Add` |
 | Denetim kaydı okuma | `AuditLogs.View` |
 | Rapor okuma / export | `Reports.View` |
 | Organizasyon şeması (`subordinates`) | `OrganizationTree.View` |
@@ -180,6 +181,14 @@ yoludur; modülün en güçlü aksiyonuna bağlanması doğru olan.
 
 Şirket hedeflerini **okumak** yalnızca oturum ister. Bireysel hedeflerde uç
 seviyesinde izin aranmaz; sahiplik kuralı business katmanındadır.
+
+Öneriler de aynı çizgide: yalnızca **kendi** key result'ını önerebilirsin
+(`403`), alıcılar var olan ve aktif kullanıcılar olmalı (`404`), kendine öneri
+gönderilmez (`400`). Öneriyi alıcı karara bağlar; başkası adına okumak
+`TeamOKRs.View`, karar vermek `TeamOKRs.Edit` ister. Kabul edilmiş bir öneri
+tekrar kabul edilemez ya da reddedilemez (`409`) - ikinci kabul ikinci bir hedef
+açardı. İş katmanında rol adına bakan bir kontrol kalmadı; Team OKRs sayfası da
+düğmelerini aynı izinlere göre gösterir ve kapalı dönemde salt-okunurdur.
 
 > **Not:** Policy'ler bir zamanlar modül seviyesindeydi ve ön ek eşliyordu.
 > Bu, `Users.View` iznine sahip bir rolün kullanıcı silme ve rol atama

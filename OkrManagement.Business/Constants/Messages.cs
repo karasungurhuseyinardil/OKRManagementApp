@@ -114,6 +114,9 @@
         public const string SuggestionSuccess = "İşlem başarıyla gerçekleşti.";
         public const string SuggestionNotFound = "İşlem bulunamadı.";
         public const string SuggestionError = "İşlem gerçekleşirken bir hata oluştu.";
+        public const string SuggestionNotYourKeyResult = "Yalnızca kendi key result'ınızı önerebilirsiniz.";
+        public const string SuggestionNoReceivers = "Öneri kendiniz dışında en az bir kişiye gönderilmelidir.";
+        public const string SuggestionAlreadyAccepted = "Bu öneri zaten kabul edildi.";
 
         public const string OkrObjectiveTransactionSuccess = "Başarıyla kaydedildi.";
         public const string OkrObjectiveTransactionFailed = "Bir hata oluştu.";

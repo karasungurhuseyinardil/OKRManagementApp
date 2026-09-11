@@ -29,15 +29,19 @@ import {
 import './TeamOKRs.css';
 
 const TeamOKRs = () => {
-    const { getUserId, hasRole, hasPermission } = useAuth();
-    const { selectedPeriodId } = usePeriod();
+    const { getUserId, hasPermission } = useAuth();
+    const { selectedPeriod, selectedPeriodId } = usePeriod();
 
-    // Manager veya Admin rolü olanlar takım OKR'larını düzenleyebilir
-    const isManager = hasRole('Manager') || hasRole('Admin');
+    // Each control asks for the permission its endpoint asks for. A role name
+    // would show a custom role nothing, and show a trimmed Manager role buttons
+    // the API then refuses.
+    const periodIsClosed = selectedPeriod?.isClosed === true;
+    const canEditOkrs = hasPermission('TeamOKRs.Edit') && !periodIsClosed;
+    const canAssignOkrs = hasPermission('TeamOKRs.Add');
 
     // Silme ayrı bir izin: API de TeamOKRs.Delete arıyor ve seed'de bu izin
     // Manager'da yok. Rolle kapılamak, verilmeyen yetkiyi arayüzde göstermek olurdu.
-    const canDeleteOkrs = hasPermission('TeamOKRs.Delete');
+    const canDeleteOkrs = hasPermission('TeamOKRs.Delete') && !periodIsClosed;
 
     const [subordinates, setSubordinates] = useState([]);
     const [selectedUserId, setSelectedUserId] = useState(null);
@@ -191,7 +195,7 @@ const TeamOKRs = () => {
             setIsAssignModalOpen(false);
         } catch (err) {
             console.error('Error assigning key result:', err);
-            setError('Failed to assign this Key Result. Please try again.');
+            setError(err.response?.data?.message || 'Failed to assign this Key Result. Please try again.');
         } finally {
             setAssigning(false);
         }
@@ -252,7 +256,9 @@ const TeamOKRs = () => {
                     </button>
                 </div>
                 <p className="page-subtitle">
-                    View and manage your team members' objectives and key results
+                    {periodIsClosed
+                        ? `${selectedPeriod?.name} is closed - your team's objectives in it are read-only`
+                        : "View and manage your team members' objectives and key results"}
                 </p>
             </div>
 
@@ -318,7 +324,7 @@ const TeamOKRs = () => {
                                     </div>
                                 </div>
 
-                                {isManager && (
+                                {canAssignOkrs && (
                                     <button
                                         className="btn btn-primary btn-sm assign-btn"
                                         onClick={openAssignModal}
@@ -363,13 +369,13 @@ const TeamOKRs = () => {
                                     <OKRCard
                                         key={okr.id}
                                         objective={okr}
-                                        showActions={isManager}
+                                        showActions={canEditOkrs || canDeleteOkrs}
                                         expandable={true}
-                                        canEditProgress={isManager}
+                                        canEditProgress={canEditOkrs}
                                         onDelete={canDeleteOkrs ? handleDeleteObjective : undefined}
-                                        onProgressUpdate={isManager ? handleProgressUpdate : undefined}
-                                        onKeyResultProgressUpdate={isManager ? handleKeyResultProgressUpdate : undefined}
-                                        onKeyResultWeightUpdate={isManager ? handleKeyResultWeightUpdate : undefined}
+                                        onProgressUpdate={canEditOkrs ? handleProgressUpdate : undefined}
+                                        onKeyResultProgressUpdate={canEditOkrs ? handleKeyResultProgressUpdate : undefined}
+                                        onKeyResultWeightUpdate={canEditOkrs ? handleKeyResultWeightUpdate : undefined}
                                     />
                                 ))}
                             </div>

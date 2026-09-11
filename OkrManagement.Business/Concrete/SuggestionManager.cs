@@ -24,12 +24,14 @@ namespace OkrManagement.Business.Concrete
         private readonly ICurrentUserService _currentUser;
         private readonly IPeriodService _periodService;
         private readonly INotificationService _notificationService;
+        private readonly IUserDal _userDal;
         private readonly ILogger<SuggestionManager> _logger;
 
         public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal, ICurrentUserService currentUser,
-            IPeriodService periodService, INotificationService notificationService,
+            IPeriodService periodService, INotificationService notificationService, IUserDal userDal,
             ILogger<SuggestionManager> logger)
         {
+            _userDal = userDal;
             _suggestionDal = suggestionDal;
             _keyResultDal = keyResultDal;
             _objectiveDal = objectiveDal;
@@ -52,16 +54,47 @@ namespace OkrManagement.Business.Concrete
                 suggestionViewModel.SenderId = currentUserId;
             }
 
+            var keyResult = await _keyResultDal.GetAsync(kr => kr.Id == suggestionViewModel.KeyResultId && kr.IsActive);
+            if (keyResult is null)
+            {
+                return new ErrorResult(Messages.KeyResultNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            // A suggestion offers your own work to someone. Someone else's key
+            // result is not yours to hand out.
+            if (keyResult.OwnerId != suggestionViewModel.SenderId)
+            {
+                return new ErrorResult(Messages.SuggestionNotYourKeyResult, (int)HttpStatusCode.Forbidden);
+            }
+
+            var receiverIds = suggestionViewModel.ReceiverIds
+                .Where(id => id != suggestionViewModel.SenderId)
+                .Distinct()
+                .ToList();
+
+            if (receiverIds.Count == 0)
+            {
+                return new ErrorResult(Messages.SuggestionNoReceivers, (int)HttpStatusCode.BadRequest);
+            }
+
+            // Every receiver gets a notification; an id that is nobody would fail
+            // on the foreign key, and a deactivated account would never read it.
+            var receivers = await _userDal.GetAllAsync(u => receiverIds.Contains(u.Id) && u.IsActive);
+            if (receivers.Count != receiverIds.Count)
+            {
+                return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            suggestionViewModel.ReceiverIds = receiverIds;
+
             try
             {
                 await _suggestionDal.AddSuggestionsAsync(suggestionViewModel);
 
-                var keyResult = await _keyResultDal.GetAsync(kr => kr.Id == suggestionViewModel.KeyResultId);
-
                 await _notificationService.NotifyManyAsync(
                     suggestionViewModel.ReceiverIds,
                     NotificationType.SuggestionReceived,
-                    $"Size yeni bir OKR önerisi geldi: {keyResult?.Title}",
+                    $"Size yeni bir OKR önerisi geldi: {keyResult.Title}",
                     link: "/pending-okrs",
                     referenceId: suggestionViewModel.KeyResultId);
 
@@ -94,10 +127,18 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 // Only the receiver decides on their own suggestion.
-                if (!IsReceiverOrElevated(receiverId))
+                if (!IsReceiver(receiverId) && !_currentUser.CanEditOthersOkrs())
                 {
                     await _unitOfWork.RollbackTransactionAsync();
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                }
+
+                // Accepting creates an objective; a second accept would create a
+                // second one.
+                if (suggestion.isAccepted)
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.SuggestionAlreadyAccepted, (int)HttpStatusCode.Conflict);
                 }
 
                 suggestion.isAccepted = true;
@@ -173,9 +214,16 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.SuggestionNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                if (!IsReceiverOrElevated(suggestion.ReceiverId))
+                if (!IsReceiver(suggestion.ReceiverId) && !_currentUser.CanEditOthersOkrs())
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                }
+
+                // Declining an accepted suggestion would tell the sender "no" about
+                // work the receiver already took on.
+                if (suggestion.isAccepted)
+                {
+                    return new ErrorResult(Messages.SuggestionAlreadyAccepted, (int)HttpStatusCode.Conflict);
                 }
 
                 await _suggestionDal.DeleteAsync(suggestion);
@@ -205,7 +253,7 @@ namespace OkrManagement.Business.Concrete
         // Beklenen Okr'da göstermek için
         public async Task<IDataResult<List<SuggestionDetailsViewModel>>> GetSuggestionDetailsAsync(int receiverId)
         {
-            if (!IsReceiverOrElevated(receiverId))
+            if (!IsReceiver(receiverId) && !_currentUser.CanViewOthersOkrs())
             {
                 return new ErrorDataResult<List<SuggestionDetailsViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -225,10 +273,11 @@ namespace OkrManagement.Business.Concrete
         }
 
         /// <summary>
-        /// A suggestion is private to the user it was sent to. Admins and managers
-        /// may act on it as well, so the flow can be unblocked from the admin panel.
+        /// A suggestion is private to the user it was sent to. Reading someone
+        /// else's inbox asks for TeamOKRs.View and deciding on their behalf for
+        /// TeamOKRs.Edit, so a stuck suggestion can still be unblocked.
         /// </summary>
-        private bool IsReceiverOrElevated(int? receiverId) =>
-            (receiverId is int id && id == _currentUser.UserId) || _currentUser.IsAdminOrManager();
+        private bool IsReceiver(int? receiverId) =>
+            receiverId is int id && id == _currentUser.UserId;
     }
 }

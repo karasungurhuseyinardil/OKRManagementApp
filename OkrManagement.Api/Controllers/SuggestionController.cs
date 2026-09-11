@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.ViewModel.Suggestion;
 
@@ -18,7 +19,9 @@ namespace OkrManagement.Api.Controllers
             _suggestionService = suggestionService;
         }
 
+        // Offering a key result to someone hands them work; that is a team action.
         [HttpPost("add")]
+        [Authorize(Policy = AppPolicies.TeamOkrsAdd)]
         public async Task<IActionResult> CreateSuggestions([FromBody] AddSuggestionViewModel suggestionViewModel)
         {
             var result = await _suggestionService.CreateSuggestionAsync(suggestionViewModel);

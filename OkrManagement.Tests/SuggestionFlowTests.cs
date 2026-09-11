@@ -120,6 +120,112 @@ public class SuggestionFlowTests : ApiTestBase
         Assert.Equal(HttpStatusCode.OK, byReceiver.StatusCode);
     }
 
+    [Fact]
+    public async Task A_regular_user_cannot_hand_out_work()
+    {
+        using var sender = await CreateUserClientAsync();
+
+        var keyResultId = await CreateKeyResultAsync(sender, RegularUserId, "Not a team lead");
+
+        var response = await sender.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = RegularUserId,
+            receiverIds = new[] { OtherRegularUserId }
+        });
+
+        // Stopped at the endpoint: TeamOKRs.Add is not in the User role.
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_your_own_key_result_can_be_suggested()
+    {
+        using var manager = await CreateManagerClientAsync();
+        using var owner = await CreateUserClientAsync();
+
+        var keyResultId = await CreateKeyResultAsync(owner, RegularUserId, "Someone else's work");
+
+        var response = await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = ManagerUserId,
+            receiverIds = new[] { OtherRegularUserId }
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_unknown_key_result_answers_404()
+    {
+        using var manager = await CreateManagerClientAsync();
+
+        var response = await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId = 999999,
+            senderId = ManagerUserId,
+            receiverIds = new[] { RegularUserId }
+        });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_suggestion_needs_a_real_receiver_other_than_the_sender()
+    {
+        using var manager = await CreateManagerClientAsync();
+
+        var keyResultId = await CreateKeyResultAsync(manager, ManagerUserId, "Nobody to send to");
+
+        var toSelf = await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = ManagerUserId,
+            receiverIds = new[] { ManagerUserId }
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, toSelf.StatusCode);
+
+        var toNobody = await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = ManagerUserId,
+            receiverIds = new[] { 999999 }
+        });
+        Assert.Equal(HttpStatusCode.NotFound, toNobody.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_suggestion_is_accepted_once()
+    {
+        using var manager = await CreateManagerClientAsync();
+        using var receiver = await CreateUserClientAsync();
+
+        var keyResultId = await CreateKeyResultAsync(manager, ManagerUserId, "Accepted once");
+
+        (await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = ManagerUserId,
+            receiverIds = new[] { RegularUserId }
+        })).EnsureSuccessStatusCode();
+
+        var suggestionId = await FindSuggestionIdAsync(receiver, "Accepted once");
+
+        (await receiver.PostAsync($"/api/Suggestion/approve/{suggestionId}", null)).EnsureSuccessStatusCode();
+
+        var again = await receiver.PostAsync($"/api/Suggestion/approve/{suggestionId}", null);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
+        var decline = await receiver.DeleteAsync($"/api/Suggestion/{suggestionId}");
+        Assert.Equal(HttpStatusCode.Conflict, decline.StatusCode);
+
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await receiver.GetAsync($"/api/OkrObjective/{RegularUserId}"));
+        Assert.NotNull(objectives);
+        Assert.Single(objectives, o => o.GetProperty("title").GetString() == "Accepted once");
+    }
+
     private async Task<int> FindSuggestionIdAsync(HttpClient receiver, string keyResultTitle)
     {
         var inbox = await ReadAsync<List<JsonElement>>(

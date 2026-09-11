@@ -411,7 +411,7 @@ namespace OkrManagement.Business.Concrete
             // Department objectives belong to the department's manager; elevated
             // callers may edit them too. Checked here as well as at the endpoint,
             // so the rule holds for any caller of this service.
-            if (!_currentUser.IsAdminOrManager() &&
+            if (!_currentUser.CanEditOthersOkrs() &&
                 !await _departmentService.IsUserDepartmentManagerAsync(_currentUser.UserId))
             {
                 return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
