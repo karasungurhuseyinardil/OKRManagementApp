@@ -5,7 +5,9 @@ using System.Security.Cryptography;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Concrete;
 using OkrManagement.Business.Constants;
+using OkrManagement.Business.Extensions;
 using OkrManagement.Common.Enum;
+using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
@@ -29,6 +31,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IKeyResultOkrObjectiveDal _keyResultOkrObjectiveDal;
         private readonly IRefreshTokenDal _refreshTokenDal;
         private readonly IAuditLogService _auditLog;
+        private readonly ICurrentUserService _currentUser;
         private readonly ILogger<UserManager> _logger;
 
         public UserManager(
@@ -44,8 +47,10 @@ namespace OkrManagement.Business.Concrete
             IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal,
             IRefreshTokenDal refreshTokenDal,
             IAuditLogService auditLog,
+            ICurrentUserService currentUser,
             ILogger<UserManager> logger)
         {
+            _currentUser = currentUser;
             _userDal = userDal;
             _mapper = mapper;
             _unitOfWork = unitOfWork;
@@ -463,6 +468,13 @@ namespace OkrManagement.Business.Concrete
 
         public async Task<IDataResult<UserDetailViewModel>> GetUserDetailByIdAsync(int id)
         {
+            // Everyone else gets 403 whether or not the id exists, so the endpoint
+            // cannot be walked to map the directory Users.View guards.
+            if (!await CanReadUserAsync(id))
+            {
+                return new ErrorDataResult<UserDetailViewModel>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
             try
             {
                 var user = await _userDal.GetUserDetailsByIdAsync(id);
@@ -478,6 +490,37 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "UserManager.GetUserDetailByIdAsync failed.");
                 return new ErrorDataResult<UserDetailViewModel>(Messages.UserListedFailed, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        /// <summary>
+        /// A user's record - e-mail, roles, manager, colleagues - is read by that
+        /// user, by anyone above them in the reporting line (the organisation tree
+        /// reads each report it draws), or by anyone holding Users.View.
+        /// </summary>
+        private async Task<bool> CanReadUserAsync(int userId)
+        {
+            var callerId = _currentUser.UserId;
+            if (userId == callerId || _currentUser.CanViewUsers())
+            {
+                return true;
+            }
+
+            // Walk up from the target; the caller may read anyone below them. The
+            // visited set stops a manager loop someone typed into the data.
+            var visited = new HashSet<int> { userId };
+            var managerId = (await _userDal.GetAsync(u => u.Id == userId))?.ManagerID;
+
+            while (managerId is int next && visited.Add(next))
+            {
+                if (next == callerId)
+                {
+                    return true;
+                }
+
+                managerId = (await _userDal.GetAsync(u => u.Id == next))?.ManagerID;
+            }
+
+            return false;
         }
 
         public async Task<IDataResult<List<ManagerViewModel>>> GetSubordinatesAsync(int managerId)

@@ -164,6 +164,7 @@ policy'lere bakar. Policy adları `Perm:` önekiyle üretilir, örneğin
 | Uç | Gereken izin |
 |---|---|
 | `GET /api/User/all` | `Users.View` |
+| `GET /api/User/{id}` | Kendi kaydı, raporlama zincirinde altındakiler ya da `Users.View` |
 | Kullanıcı oluşturma / güncelleme / silme | `Users.Add` / `Users.Edit` / `Users.Delete` |
 | Rol atama ve kaldırma | `Users.Delete` |
 | Rol oluşturma / güncelleme / silme | `Roles.Add` / `Roles.Edit` / `Roles.Delete` |

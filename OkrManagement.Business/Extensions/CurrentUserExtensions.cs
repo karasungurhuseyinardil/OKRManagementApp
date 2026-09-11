@@ -5,6 +5,11 @@ namespace OkrManagement.Business.Extensions
 {
     public static class CurrentUserExtensions
     {
+        /// <summary>May read any user's record: the directory the Users tab lists.</summary>
+        public static bool CanViewUsers(this ICurrentUserService currentUser) =>
+            currentUser.IsInRole(AppRoles.Admin) ||
+            currentUser.HasPermission(AppPermissions.For(AppPermissions.Users, AppPermissions.View));
+
         /// <summary>May read objectives and history belonging to other people.</summary>
         public static bool CanViewOthersOkrs(this ICurrentUserService currentUser) =>
             currentUser.HasTeamOkrPermission(AppPermissions.View);
