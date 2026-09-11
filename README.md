@@ -266,7 +266,17 @@ taşımadığı için reddedilir - herkes bir kez yeniden giriş yapar.
 
 Dönem sonu özeti: `GET /api/Report/period/{periodId}` toplam rakamları ve aynı
 rakamların departman kırılımını döner - hedef sayısı, tamamlanan, riskli (%40
-altı), ortalama ilerleme, key result sayısı, şirket hedefi ortalaması.
+altı), vazgeçilen, ortalama ilerleme, key result sayısı, şirket hedefi
+ortalaması.
+
+Durum rakamlara şöyle yansır:
+
+- **Tamamlanan**: %100'e ulaşmış ya da `Tamamlandı` işaretlenmiş hedef. Eşiğin
+  altında tamamlandı denmiş bir hedef tamamlanmıştır, riskli değildir.
+- **Riskli**: hâlâ açık (ne tamamlanmış ne vazgeçilmiş) ve %40 altı.
+- **Vazgeçilen**: hedef sayısına dahildir - kırılım toplamı yine genel hedef
+  sayısına eşittir - ama ne tamamlanan, ne riskli sayılır, ne de ortalamaya
+  girer. Yalnızca vazgeçilen hedefi olan bir departmanın ortalaması 0'dır.
 
 `GET /api/Report/period/{periodId}/export` aynı tabloyu CSV verir.
 

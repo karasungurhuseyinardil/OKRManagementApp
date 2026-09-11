@@ -117,8 +117,83 @@ public class ReportTests : ApiTestBase
         Assert.Contains("Ortalama", lines[0]);
         Assert.Contains(lines, line => line.Contains("TOPLAM"));
 
-        // Semicolons, so Excel in a Turkish locale splits the columns.
-        Assert.Equal(8, lines[0].Count(c => c == ';'));
+        // Semicolons, so Excel in a Turkish locale splits the columns - ten of
+        // them, cancelled objectives included.
+        Assert.Equal(9, lines[0].Count(c => c == ';'));
+        Assert.Contains("Vazgeçilen", lines[0]);
+    }
+
+    [Fact]
+    public async Task Cancelled_objectives_are_counted_apart_and_completed_ones_count_as_done()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var user = await CreateUserClientAsync();
+
+        (await admin.PostAsJsonAsync("/api/Period", new
+        {
+            name = "2098-Q1",
+            startDate = new DateTime(2098, 1, 1),
+            endDate = new DateTime(2098, 3, 31),
+            isCurrent = false
+        })).EnsureSuccessStatusCode();
+
+        var periods = await ReadAsync<List<JsonElement>>(await admin.GetAsync("/api/Period"));
+        Assert.NotNull(periods);
+        var periodId = periods.First(p => p.GetProperty("name").GetString() == "2098-Q1").GetProperty("id").GetInt32();
+
+        var going = await CreateObjectiveAsync(user, "Going well", periodId);
+        var calledDone = await CreateObjectiveAsync(user, "Called done at thirty", periodId);
+        var givenUp = await CreateObjectiveAsync(user, "Given up at ten", periodId);
+
+        (await user.PutAsJsonAsync($"/api/OkrObjective/{going}", new { progress = 80 })).EnsureSuccessStatusCode();
+        (await user.PutAsJsonAsync($"/api/OkrObjective/{calledDone}", new { progress = 30 })).EnsureSuccessStatusCode();
+        (await user.PutAsJsonAsync($"/api/OkrObjective/{givenUp}", new { progress = 10 })).EnsureSuccessStatusCode();
+
+        await SetStatusAsync(user, calledDone, 2);
+        await SetStatusAsync(user, givenUp, 3);
+
+        var report = await ReadAsync<JsonElement>(await admin.GetAsync($"/api/Report/period/{periodId}"));
+
+        // Every objective is still counted, so the rows add up.
+        Assert.Equal(3, report.GetProperty("objectiveCount").GetInt32());
+        Assert.Equal(1, report.GetProperty("cancelledObjectiveCount").GetInt32());
+
+        // Marked done short of 100 is done, not at risk; given up is neither.
+        Assert.Equal(1, report.GetProperty("completedObjectiveCount").GetInt32());
+        Assert.Equal(0, report.GetProperty("atRiskObjectiveCount").GetInt32());
+
+        // (80 + 30) / 2 - the cancelled ten stays out of it.
+        Assert.Equal(55, report.GetProperty("averageProgress").GetInt32());
+
+        var row = Assert.Single(report.GetProperty("departments").EnumerateArray());
+        Assert.Equal(1, row.GetProperty("cancelledObjectiveCount").GetInt32());
+        Assert.Equal(55, row.GetProperty("averageProgress").GetInt32());
+    }
+
+    private static async Task<int> CreateObjectiveAsync(HttpClient user, string title, int periodId)
+    {
+        (await user.PostAsJsonAsync("/api/OkrObjective/create", new
+        {
+            title,
+            weight = 10,
+            createdByUserId = RegularUserId,
+            periodId
+        })).EnsureSuccessStatusCode();
+
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await user.GetAsync($"/api/OkrObjective/{RegularUserId}?periodId={periodId}"));
+        Assert.NotNull(objectives);
+        return objectives.Single(o => o.GetProperty("title").GetString() == title).GetProperty("id").GetInt32();
+    }
+
+    private static async Task SetStatusAsync(HttpClient client, int objectiveId, int statusId)
+    {
+        (await client.PostAsJsonAsync("/api/OkrObjectiveTransaction", new
+        {
+            okrObjectiveId = objectiveId,
+            content = $"Status {statusId}",
+            statusId
+        })).EnsureSuccessStatusCode();
     }
 
     private async Task<int> CurrentPeriodIdAsync(HttpClient client)

@@ -9,6 +9,10 @@ namespace OkrManagement.ViewModel.Report
         public int ObjectiveCount { get; set; }
         public int CompletedObjectiveCount { get; set; }
         public int AtRiskObjectiveCount { get; set; }
+
+        /// <summary>Given up: in the objective count, left out of the other figures.</summary>
+        public int CancelledObjectiveCount { get; set; }
+
         public int AverageProgress { get; set; }
     }
 }

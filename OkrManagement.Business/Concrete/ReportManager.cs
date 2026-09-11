@@ -86,6 +86,7 @@ namespace OkrManagement.Business.Concrete
                 .Append("Hedef").Append(Separator)
                 .Append("Tamamlanan").Append(Separator)
                 .Append("Riskli").Append(Separator)
+                .Append("Vazgeçilen").Append(Separator)
                 .Append("Ortalama İlerleme (%)")
                 .AppendLine();
 
@@ -93,20 +94,22 @@ namespace OkrManagement.Business.Concrete
             {
                 AppendRow(builder, report, department.DepartmentName, department.UserCount,
                     department.ObjectiveCount, department.CompletedObjectiveCount,
-                    department.AtRiskObjectiveCount, department.AverageProgress);
+                    department.AtRiskObjectiveCount, department.CancelledObjectiveCount,
+                    department.AverageProgress);
             }
 
             // A total line, so the file answers the headline question without the
             // reader having to sum the rows themselves.
             AppendRow(builder, report, "TOPLAM", report.Departments.Sum(d => d.UserCount),
                 report.ObjectiveCount, report.CompletedObjectiveCount,
-                report.AtRiskObjectiveCount, report.AverageProgress);
+                report.AtRiskObjectiveCount, report.CancelledObjectiveCount,
+                report.AverageProgress);
 
             return builder.ToString();
         }
 
         private static void AppendRow(StringBuilder builder, PeriodReportViewModel report, string label,
-            int userCount, int objectiveCount, int completed, int atRisk, int averageProgress)
+            int userCount, int objectiveCount, int completed, int atRisk, int cancelled, int averageProgress)
         {
             builder.Append(Escape(report.PeriodName)).Append(Separator)
                 .Append(report.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append(Separator)
@@ -116,6 +119,7 @@ namespace OkrManagement.Business.Concrete
                 .Append(objectiveCount).Append(Separator)
                 .Append(completed).Append(Separator)
                 .Append(atRisk).Append(Separator)
+                .Append(cancelled).Append(Separator)
                 .Append(averageProgress)
                 .AppendLine();
         }

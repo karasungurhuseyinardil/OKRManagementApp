@@ -131,6 +131,11 @@ const Reports = () => {
                             <Target size={20} />
                             <span className="report-stat-value">{report.objectiveCount}</span>
                             <span className="report-stat-label">Objectives</span>
+                            {report.cancelledObjectiveCount > 0 && (
+                                <span className="report-stat-label">
+                                    {report.cancelledObjectiveCount} cancelled, left out of the average
+                                </span>
+                            )}
                             <ProgressBar value={report.averageProgress} size="sm" />
                         </div>
                         <div className="report-stat card">
@@ -154,6 +159,7 @@ const Reports = () => {
                                     <th>Objectives</th>
                                     <th>Completed</th>
                                     <th>At risk</th>
+                                    <th>Cancelled</th>
                                     <th>Average progress</th>
                                 </tr>
                             </thead>
@@ -165,6 +171,7 @@ const Reports = () => {
                                         <td>{department.objectiveCount}</td>
                                         <td>{department.completedObjectiveCount}</td>
                                         <td>{department.atRiskObjectiveCount}</td>
+                                        <td>{department.cancelledObjectiveCount}</td>
                                         <td className="report-progress-cell">
                                             <ProgressBar value={department.averageProgress} size="sm" />
                                         </td>
@@ -172,7 +179,7 @@ const Reports = () => {
                                 ))}
                                 {report.departments.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="report-empty">
+                                        <td colSpan={7} className="report-empty">
                                             No objectives were filed in this period.
                                         </td>
                                     </tr>

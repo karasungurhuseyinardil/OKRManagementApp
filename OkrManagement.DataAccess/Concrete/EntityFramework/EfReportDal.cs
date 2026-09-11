@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using OkrManagement.Common.Enum;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.DataAccess.Concrete.Context;
+using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.Report;
 
 namespace OkrManagement.DataAccess.Concrete.EntityFramework
@@ -33,10 +35,10 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
             var objectives = await _context.OkrObjectives
                 .AsNoTracking()
                 .Where(o => o.IsActive && o.PeriodId == periodId)
-                .Select(o => new
+                .Select(o => new ObjectiveRow
                 {
-                    o.Id,
                     Progress = o.Progress ?? 0,
+                    StatusId = o.StatusId,
                     Department = o.OkrObjectiveUsers
                         .Where(ou => ou.IsActive && ou.User != null)
                         .Select(ou => ou.User!.Departments)
@@ -72,9 +74,10 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     DepartmentName = g.Key.Name,
                     UserCount = headcountByDepartment.TryGetValue(g.Key.Id ?? 0, out var headcount) ? headcount : 0,
                     ObjectiveCount = g.Count(),
-                    CompletedObjectiveCount = g.Count(o => o.Progress >= CompleteAt),
-                    AtRiskObjectiveCount = g.Count(o => o.Progress < AtRiskBelow),
-                    AverageProgress = (int)Math.Round(g.Average(o => (double)o.Progress))
+                    CompletedObjectiveCount = g.Count(o => o.IsCompleted),
+                    AtRiskObjectiveCount = g.Count(o => o.IsAtRisk),
+                    CancelledObjectiveCount = g.Count(o => o.IsCancelled),
+                    AverageProgress = AverageOf(g)
                 })
                 .OrderBy(d => d.DepartmentName)
                 .ToList();
@@ -92,15 +95,45 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     : 0,
 
                 ObjectiveCount = objectives.Count,
-                CompletedObjectiveCount = objectives.Count(o => o.Progress >= CompleteAt),
-                AtRiskObjectiveCount = objectives.Count(o => o.Progress < AtRiskBelow),
-                AverageProgress = objectives.Count > 0
-                    ? (int)Math.Round(objectives.Average(o => (double)o.Progress))
-                    : 0,
+                CompletedObjectiveCount = objectives.Count(o => o.IsCompleted),
+                AtRiskObjectiveCount = objectives.Count(o => o.IsAtRisk),
+                CancelledObjectiveCount = objectives.Count(o => o.IsCancelled),
+                AverageProgress = AverageOf(objectives),
                 KeyResultCount = objectives.Sum(o => o.KeyResultCount),
 
                 Departments = departments
             };
+        }
+
+        /// <summary>
+        /// A cancelled objective was given up: counted, so the rows still add up
+        /// to every objective in the period, but left out of the average. A
+        /// department with nothing else reports 0 rather than failing.
+        /// </summary>
+        private static int AverageOf(IEnumerable<ObjectiveRow> objectives)
+        {
+            var counted = objectives.Where(o => !o.IsCancelled).ToList();
+
+            return counted.Count > 0
+                ? (int)Math.Round(counted.Average(o => (double)o.Progress))
+                : 0;
+        }
+
+        private sealed class ObjectiveRow
+        {
+            public int Progress { get; init; }
+            public int? StatusId { get; init; }
+            public Department? Department { get; init; }
+            public int KeyResultCount { get; init; }
+
+            public bool IsCancelled => StatusId == (int)OkrStatus.Vazgecildi;
+
+            /// <summary>At 100%, or marked completed by its owner short of it.</summary>
+            public bool IsCompleted =>
+                !IsCancelled && (Progress >= CompleteAt || StatusId == (int)OkrStatus.Tamamlandi);
+
+            /// <summary>Still open and under 40% - the ones worth talking about in a review.</summary>
+            public bool IsAtRisk => !IsCancelled && !IsCompleted && Progress < AtRiskBelow;
         }
     }
 }
