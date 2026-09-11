@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Core.Utilities.Results;
-using OkrManagement.ViewModel.CompanyObjective;
 using OkrManagement.ViewModel.Objective;
 using OkrManagement.ViewModel.OkrObjectiveTransaction;
 
@@ -26,7 +25,7 @@ namespace OkrManagement.Api.Controllers
             return HandleResult(result);
         }
 
-        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CompanyObjectiveViewModel))]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(OkrObjectiveTViewModel))]
         [HttpGet("{okrObjectiveId}")]
         public async Task<IActionResult> GetOkrObjectiveTransactions([FromRoute] int okrObjectiveId)
         {

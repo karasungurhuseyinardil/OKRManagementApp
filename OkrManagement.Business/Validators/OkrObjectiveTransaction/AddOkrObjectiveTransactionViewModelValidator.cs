@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using OkrManagement.Common.Enum;
 using OkrManagement.ViewModel.OkrObjectiveTransaction;
 
 namespace OkrManagement.Business.Validators.OkrObjectiveTransaction
@@ -15,9 +16,10 @@ namespace OkrManagement.Business.Validators.OkrObjectiveTransaction
                 .NotEmpty().WithMessage("İçerik zorunludur.")
                 .MaximumLength(500).WithMessage("İçerik en fazla 500 karakter olmalıdır.");
 
-            RuleFor(x => x.UpdatedByUserId)
-                .NotEmpty().WithMessage("Güncelleyen kullanıcının Id'si zorunludur.")
-                .GreaterThan(0).WithMessage("Güncelleyen kullanıcının Id'si 0'dan büyük olmalıdır.");
+            // UpdatedByUserId is not checked: the server takes it from the token.
+            RuleFor(x => x.StatusId)
+                .Must(statusId => Enum.IsDefined(typeof(OkrStatus), statusId))
+                .WithMessage("Geçersiz durum.");
         }
     }
 }

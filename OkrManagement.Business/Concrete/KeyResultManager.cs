@@ -24,14 +24,17 @@ namespace OkrManagement.Business.Concrete
         private readonly IProgressRollupService _progressRollup;
         private readonly IAuditLogService _auditLog;
         private readonly IKeyResultOkrObjectiveDal _assignmentDal;
+        private readonly IOkrObjectiveUserDal _objectiveUserDal;
         private readonly ILogger<KeyResultManager> _logger;
 
         public KeyResultManager(IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal,
             IPeriodService periodService, IMapper mapper, ICurrentUserService currentUser,
             IProgressRollupService progressRollup, IAuditLogService auditLog,
-            IKeyResultOkrObjectiveDal assignmentDal, ILogger<KeyResultManager> logger)
+            IKeyResultOkrObjectiveDal assignmentDal, IOkrObjectiveUserDal objectiveUserDal,
+            ILogger<KeyResultManager> logger)
         {
             _assignmentDal = assignmentDal;
+            _objectiveUserDal = objectiveUserDal;
             _keyResultDal = keyResultDal;
             _objectiveDal = objectiveDal;
             _periodService = periodService;
@@ -51,8 +54,29 @@ namespace OkrManagement.Business.Concrete
                 keyResultViewModel.CreatedByUserId = currentUserId;
             }
 
+            var objective = await _objectiveDal.GetAsync(o => o.Id == keyResultViewModel.OkrObjectiveId && o.IsActive);
+            if (objective is null)
+            {
+                return new ErrorDataResult<int>(default, Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
+            }
+
+            // A new key result moves the objective's number, so adding one takes
+            // what editing the objective takes: owning it, or TeamOKRs.Edit.
+            var owners = await _objectiveUserDal.GetAllAsync(ou => ou.OkrObjectiveId == objective.Id && ou.IsActive);
+            var callerOwnsIt = owners.Any(ou => ou.UserId == currentUserId);
+
+            if (!callerOwnsIt && !_currentUser.CanEditOthersOkrs())
+            {
+                return new ErrorDataResult<int>(default, Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
             var keyResult = _mapper.Map<KeyResult>(keyResultViewModel);
-            keyResult.OwnerId = keyResultViewModel.CreatedByUserId;
+
+            // It belongs with the objective's owner, who reports on it, even when
+            // a manager wrote it for them.
+            keyResult.OwnerId = callerOwnsIt
+                ? currentUserId
+                : owners.FirstOrDefault()?.UserId ?? keyResultViewModel.CreatedByUserId;
             keyResult.Weight = keyResultViewModel.Weight ?? 1;
 
             if (await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, keyResult.OkrObjectiveId))

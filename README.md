@@ -190,6 +190,14 @@ tekrar kabul edilemez ya da reddedilemez (`409`) - ikinci kabul ikinci bir hedef
 açardı. İş katmanında rol adına bakan bir kontrol kalmadı; Team OKRs sayfası da
 düğmelerini aynı izinlere göre gösterir ve kapalı dönemde salt-okunurdur.
 
+Hedef geçmişi (`/api/OkrObjectiveTransaction`) ve key result ekleme de sahiplik
+kuralına bağlıdır. Başkasının hedefinin durumunu değiştirmek ya da ona key
+result eklemek `TeamOKRs.Edit`, geçmişini okumak `TeamOKRs.View` ister; kapalı
+dönemde durum değişmez (`400`), geçersiz durum reddedilir (`400`). Kaydı yazan
+kişi istek gövdesinden değil token'dan gelir. Yöneticinin ekibindeki birinin
+hedefine eklediği key result o kişiye aittir - raporlayan odur. Key result
+check-in'i yazmak da `TeamOKRs.Edit` ister; `TeamOKRs.View` yalnızca okutur.
+
 > **Not:** Policy'ler bir zamanlar modül seviyesindeydi ve ön ek eşliyordu.
 > Bu, `Users.View` iznine sahip bir rolün kullanıcı silme ve rol atama
 > uçlarından da geçmesi demekti - yani Manager kendine Admin rolü verebilirdi.

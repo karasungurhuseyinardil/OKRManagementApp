@@ -1,8 +1,10 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Business.Extensions;
+using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -15,32 +17,57 @@ namespace OkrManagement.Business.Concrete
     {
         private readonly IOkrObjectiveTransactionDal _okrObjectiveTransactionDal;
         private readonly IOkrObjectiveDal _okrObjectiveDal;
+        private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
+        private readonly IPeriodService _periodService;
+        private readonly ICurrentUserService _currentUser;
         private readonly IMapper _mapper;
         private readonly ILogger<OkrObjectiveTransactionManager> _logger;
 
-        public OkrObjectiveTransactionManager(IOkrObjectiveTransactionDal okrObjectiveTransactionDal, IOkrObjectiveDal okrObjectiveDal, IMapper mapper,
-            ILogger<OkrObjectiveTransactionManager> logger)
+        public OkrObjectiveTransactionManager(IOkrObjectiveTransactionDal okrObjectiveTransactionDal, IOkrObjectiveDal okrObjectiveDal,
+            IOkrObjectiveUserDal okrObjectiveUserDal, IPeriodService periodService, ICurrentUserService currentUser,
+            IMapper mapper, ILogger<OkrObjectiveTransactionManager> logger)
         {
             _okrObjectiveTransactionDal = okrObjectiveTransactionDal;
             _okrObjectiveDal = okrObjectiveDal;
+            _okrObjectiveUserDal = okrObjectiveUserDal;
+            _periodService = periodService;
+            _currentUser = currentUser;
             _mapper = mapper;
             _logger = logger;
         }
 
-        // Okr vazgeçilme işlemini eklemek için 
+        // Okr vazgeçilme işlemini eklemek için
         public async Task<IResult> CreateOkrObjectiveTransaction(AddOkrObjectiveTransactionViewModel okrObjectiveTransactionViewModel)
         {
-            var okrObjectiveTransaction = _mapper.Map<OkrObjectiveTransaction>(okrObjectiveTransactionViewModel);
-            okrObjectiveTransaction.UpdatedDate = DateTime.UtcNow;
-            okrObjectiveTransaction.IsActive = true;
-
-            var okrObjective = await _okrObjectiveDal.GetAsync(okr => okr.Id == okrObjectiveTransactionViewModel.OkrObjectiveId);
+            var okrObjective = await _okrObjectiveDal.GetAsync(okr =>
+                okr.Id == okrObjectiveTransactionViewModel.OkrObjectiveId && okr.IsActive);
             if (okrObjective is null)
             {
                 return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
             }
 
+            // Changing an objective's status - cancelling it, marking it done - is
+            // editing it, and asks for what editing asks for.
+            if (!await IsOwnerAsync(okrObjective.Id) && !_currentUser.CanEditOthersOkrs())
+            {
+                return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
+            if (await _periodService.IsPeriodClosedAsync(okrObjective.PeriodId))
+            {
+                return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+            }
+
+            var okrObjectiveTransaction = _mapper.Map<OkrObjectiveTransaction>(okrObjectiveTransactionViewModel);
+
+            // The entry records who made the change, so it comes from the token
+            // rather than the body.
+            okrObjectiveTransaction.UpdatedByUserId = _currentUser.UserId;
+            okrObjectiveTransaction.UpdatedDate = DateTime.UtcNow;
+            okrObjectiveTransaction.IsActive = true;
+
             okrObjective.StatusId = okrObjectiveTransactionViewModel.StatusId;
+            okrObjective.UpdatedDate = DateTime.UtcNow;
 
             try
             {
@@ -57,6 +84,13 @@ namespace OkrManagement.Business.Concrete
 
         public async Task<IDataResult<OkrObjectiveTViewModel>> GetOkrObjectiveTransactionAsync(int okrObjectiveId)
         {
+            // An objective's history names the people who changed it; it is read
+            // by its owner, or by someone allowed to see other people's objectives.
+            if (!await IsOwnerAsync(okrObjectiveId) && !_currentUser.CanViewOthersOkrs())
+            {
+                return new ErrorDataResult<OkrObjectiveTViewModel>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
             try
             {
                 var okrObjectiveTViewModel = await _okrObjectiveDal.GetOkrObjectiveWithTransactionsAsync(okrObjectiveId);
@@ -75,5 +109,8 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
+        private async Task<bool> IsOwnerAsync(int okrObjectiveId) =>
+            await _okrObjectiveUserDal.GetAsync(ou =>
+                ou.OkrObjectiveId == okrObjectiveId && ou.UserId == _currentUser.UserId && ou.IsActive) is not null;
     }
 }

@@ -43,7 +43,9 @@ namespace OkrManagement.Business.Concrete
                 return new ErrorResult(Messages.KeyResultNotFound, (int)HttpStatusCode.NotFound);
             }
 
-            if (!IsOwnerOrElevated(keyResult))
+            // Writing a check-in is changing the key result's record, so reading
+            // other people's (TeamOKRs.View) is not enough.
+            if (keyResult.OwnerId != _currentUser.UserId && !_currentUser.CanEditOthersOkrs())
             {
                 return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -103,8 +105,8 @@ namespace OkrManagement.Business.Concrete
         }
 
         /// <summary>
-        /// History belongs to the key result's owner. Admins and managers read and
-        /// write it too, which is what the team views and the admin panel need.
+        /// History belongs to the key result's owner; anyone allowed to see other
+        /// people's objectives may read it too.
         /// </summary>
         private bool IsOwnerOrElevated(KeyResult keyResult) =>
             keyResult.OwnerId == _currentUser.UserId || _currentUser.CanViewOthersOkrs();
