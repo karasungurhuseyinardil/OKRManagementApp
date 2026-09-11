@@ -43,7 +43,11 @@ const Reports = () => {
             setReport(await reportService.getPeriodReport(selectedPeriodId));
         } catch (err) {
             console.error('Error loading the period report:', err);
-            setError('Failed to load the report. Please try again.');
+            // The sidebar hides the link without Reports.View, but the URL still
+            // opens; say why rather than suggest trying again.
+            setError(err.response?.status === 403
+                ? 'Reports need the Reports.View permission.'
+                : 'Failed to load the report. Please try again.');
             setReport(null);
         } finally {
             setLoading(false);

@@ -36,6 +36,7 @@ const TeamOKRs = () => {
     // would show a custom role nothing, and show a trimmed Manager role buttons
     // the API then refuses.
     const periodIsClosed = selectedPeriod?.isClosed === true;
+    const canViewTeamOkrs = hasPermission('TeamOKRs.View');
     const canEditOkrs = hasPermission('TeamOKRs.Edit') && !periodIsClosed;
     const canAssignOkrs = hasPermission('TeamOKRs.Add');
 
@@ -234,6 +235,20 @@ const TeamOKRs = () => {
         return (
             <div className="loader-container">
                 <div className="loader"></div>
+            </div>
+        );
+    }
+
+    // Reading a team member's objectives asks for TeamOKRs.View. Without it the
+    // list would come back refused and look like a member with no objectives.
+    if (!canViewTeamOkrs) {
+        return (
+            <div className="team-okrs-page animate-fadeIn">
+                <div className="empty-state card" style={{ padding: 'var(--space-16)' }}>
+                    <Users size={64} />
+                    <h3>Team OKRs are not available to you</h3>
+                    <p>Viewing your team&apos;s objectives needs the TeamOKRs.View permission.</p>
+                </div>
             </div>
         );
     }

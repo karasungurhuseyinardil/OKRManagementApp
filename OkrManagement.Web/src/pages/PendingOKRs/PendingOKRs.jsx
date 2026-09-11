@@ -60,7 +60,8 @@ const PendingOKRs = () => {
             await fetchSuggestions();
         } catch (err) {
             console.error('Error approving suggestion:', err);
-            setError('Failed to accept this OKR. Please try again.');
+            // An OKR accepted in another tab answers 409 with its own reason.
+            setError(err.response?.data?.message || 'Failed to accept this OKR. Please try again.');
         } finally {
             setActingOnId(null);
         }
@@ -76,7 +77,7 @@ const PendingOKRs = () => {
             await fetchSuggestions();
         } catch (err) {
             console.error('Error declining suggestion:', err);
-            setError('Failed to reject this OKR. Please try again.');
+            setError(err.response?.data?.message || 'Failed to reject this OKR. Please try again.');
         } finally {
             setActingOnId(null);
         }

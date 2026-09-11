@@ -25,7 +25,7 @@ import {
 import './Dashboard.css';
 
 const Dashboard = () => {
-    const { getUserName, getUserId, hasRole } = useAuth();
+    const { getUserName, getUserId, hasPermission } = useAuth();
     const { selectedPeriodId } = usePeriod();
     const [companyOkrs, setCompanyOkrs] = useState([]);
     const [userOkrs, setUserOkrs] = useState([]);
@@ -125,7 +125,9 @@ const Dashboard = () => {
     };
 
     const stats = calculateStats();
-    const isAdmin = hasRole('Admin');
+    // Head counts belong with the user directory, so they follow its permission
+    // rather than the Admin role name.
+    const canSeeUserStats = hasPermission('Users.View');
 
     // Format last updated time
     const formatLastUpdated = () => {
@@ -221,9 +223,9 @@ const Dashboard = () => {
                 />
             </div>
 
-            {/* Secondary Stats Grid - Admin Only */}
+            {/* Secondary Stats Grid - for whoever may see the user directory */}
             {
-                isAdmin && (
+                canSeeUserStats && (
                     <div className="stats-grid secondary">
                         <StatsCard
                             title="Total Users"

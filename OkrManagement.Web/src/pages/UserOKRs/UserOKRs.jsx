@@ -500,14 +500,20 @@ const UserOKRs = () => {
                     <div className="empty-state card">
                         <Target size={64} />
                         <h3>No Objectives Yet</h3>
-                        <p>Start by creating your first personal objective</p>
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => setIsAddModalOpen(true)}
-                        >
-                            <Plus size={18} />
-                            Add Objective
-                        </button>
+                        <p>
+                            {periodIsClosed
+                                ? 'This period is closed, so nothing can be added to it'
+                                : 'Start by creating your first personal objective'}
+                        </p>
+                        {!periodIsClosed && (
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => setIsAddModalOpen(true)}
+                            >
+                                <Plus size={18} />
+                                Add Objective
+                            </button>
+                        )}
                     </div>
                 )}
             </div>

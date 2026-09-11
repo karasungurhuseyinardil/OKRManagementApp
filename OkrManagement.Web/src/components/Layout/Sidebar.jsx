@@ -23,18 +23,20 @@ import {
     UserCog,
     BarChart3
 } from 'lucide-react';
+import { canOpenAdminPanel } from '../../config/permissions';
 import './Sidebar.css';
 
 const Sidebar = () => {
-    const { logout, getUserName, getUserEmail, hasRole, hasPermission, getUserId } = useAuth();
+    const { logout, getUserName, getUserEmail, hasPermission, getUserId } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [pendingCount, setPendingCount] = useState(0);
 
-    const isAdmin = hasRole('Admin');
-    // Reports are organization-wide, so they follow the same permission the API
-    // checks rather than a role guess.
-    const canViewReports = hasPermission('ViewReports') || hasPermission('Reports.View') || isAdmin;
+    // Every link follows the permission its page's API checks, never a role
+    // name. hasPermission already answers yes to an Admin.
+    const canViewReports = hasPermission('Reports.View');
+    const canViewTeamOkrs = hasPermission('TeamOKRs.View');
+    const canViewOrganizationTree = hasPermission('OrganizationTree.View');
 
     // Refreshed on navigation, so accepting or rejecting an OKR updates the badge.
     useEffect(() => {
@@ -64,21 +66,15 @@ const Sidebar = () => {
     const navItems = [
         { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { path: '/company-okrs', label: 'Company OKRs', icon: Building2 },
-        { path: '/team-okrs', label: 'Team OKRs', icon: Users },
-        { path: '/organization-tree', label: 'Organization Tree', icon: Network },
+        canViewTeamOkrs && { path: '/team-okrs', label: 'Team OKRs', icon: Users },
+        canViewOrganizationTree && { path: '/organization-tree', label: 'Organization Tree', icon: Network },
+        canViewReports && { path: '/reports', label: 'Reports', icon: BarChart3 },
         { path: '/my-okrs', label: 'My OKRs', icon: User },
         { path: '/pending-okrs', label: 'Pending OKRs', icon: Inbox, badge: pendingCount },
         { path: '/profile', label: 'Profile', icon: UserCog },
-    ];
-
-    if (canViewReports) {
-        navItems.splice(4, 0, { path: '/reports', label: 'Reports', icon: BarChart3 });
-    }
-
-    // Add admin panel for admin users
-    if (isAdmin) {
-        navItems.push({ path: '/admin', label: 'Admin Panel', icon: Shield });
-    }
+        // The panel opens for any one of its tabs, exactly as the page itself does.
+        canOpenAdminPanel(hasPermission) && { path: '/admin', label: 'Admin Panel', icon: Shield },
+    ].filter(Boolean);
 
     return (
         <aside className="sidebar">

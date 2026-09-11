@@ -15,6 +15,7 @@ import {
 } from '../../services';
 import { usePeriod } from '../../context/usePeriod';
 import { MOCK_MODE, DEMO_USERS } from '../../config/api';
+import { canOpenAdminPanel } from '../../config/permissions';
 import {
     Users,
     Plus,
@@ -123,8 +124,8 @@ const AdminPanel = () => {
     const canAddPeriods = hasPermission('Periods.Add');
     const canEditPeriods = hasPermission('Periods.Edit');
     const canDeletePeriods = hasPermission('Periods.Delete');
-    const hasAccess = isAdmin || canManageUsers || canManageRoles || canManageDepartments
-        || canManagePeriods || canViewAuditLogs;
+    // The same rule the sidebar uses to offer the link.
+    const hasAccess = isAdmin || canOpenAdminPanel(hasPermission);
 
     const [users, setUsers] = useState([]);
     const [roles, setRoles] = useState(MOCK_ROLES);
@@ -144,7 +145,15 @@ const AdminPanel = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
-    const [activeTab, setActiveTab] = useState(canManageUsers ? 'users' : canManageRoles ? 'roles' : canManageDepartments ? 'departments' : 'periods');
+    // Opens on the first tab the caller can see; someone with only the audit
+    // log would otherwise land on an empty Periods tab.
+    const [activeTab, setActiveTab] = useState(
+        canManageUsers ? 'users'
+            : canManageRoles ? 'roles'
+                : canManageDepartments ? 'departments'
+                    : canManagePeriods ? 'periods'
+                        : 'audit'
+    );
 
     // Department modals
     const [isAddDeptModalOpen, setIsAddDeptModalOpen] = useState(false);
