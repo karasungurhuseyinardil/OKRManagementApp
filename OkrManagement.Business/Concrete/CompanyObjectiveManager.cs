@@ -187,17 +187,17 @@ namespace OkrManagement.Business.Concrete
 
                 var totalWeight = companyObjectives.Sum(co => co.Weight);
 
-                // One query for the whole page: which of these have department
-                // objectives under them, and therefore a computed progress.
-                var objectiveIds = companyObjectives.Select(co => co.Id).ToList();
-                var linkedIds = (await _linkDal.GetAllAsync(l => objectiveIds.Contains(l.CompanyObjectiveId) && l.IsActive))
-                    .Select(l => l.CompanyObjectiveId)
-                    .ToHashSet();
+                // One query for the whole page: which of these have a department
+                // objective under them that counts, and therefore a computed
+                // progress. The rollup owns the rule, so a cancelled one is left
+                // out here exactly as it is from the figure.
+                var derivedIds = await _progressRollup.CompanyObjectivesWithDerivedProgressAsync(
+                    companyObjectives.Select(co => co.Id).ToList());
 
                 foreach (var objective in companyObjectiveViewModels)
                 {
                     objective.TotalWeight = totalWeight;
-                    objective.IsProgressDerived = linkedIds.Contains(objective.Id);
+                    objective.IsProgressDerived = derivedIds.Contains(objective.Id);
                 }
 
                 return new SuccessDataResult<List<CompanyObjectiveViewModel>>(companyObjectiveViewModels, Messages.CompanyObjectivesListed);

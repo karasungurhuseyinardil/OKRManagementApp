@@ -63,7 +63,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     Progress = kr.Progress,
                     Weight = kr.Weight,
                     IsProgressDerived = kr.KeyResultOkrObjectives
-                        .Any(a => a.IsActive && a.Objective.IsActive)
+                        .Any(a => a.IsActive && a.Objective.IsActive && a.Objective.StatusId != 3) // 3: cancelled
                 }).ToList()
          }).ToList();
 

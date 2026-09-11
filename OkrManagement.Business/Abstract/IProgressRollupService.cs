@@ -5,7 +5,8 @@ namespace OkrManagement.Business.Abstract
     /// department objectives decide the progress of the company objectives they
     /// are linked to, and the objectives of people who accepted a key result
     /// decide that key result's progress. A level with nothing beneath it keeps
-    /// whatever was entered by hand.
+    /// whatever was entered by hand. A cancelled objective keeps its own figure
+    /// but counts towards nothing above it.
     /// </summary>
     public interface IProgressRollupService
     {
@@ -50,7 +51,16 @@ namespace OkrManagement.Business.Abstract
         /// </summary>
         Task<bool> ObjectiveProgressIsDerivedAsync(int okrObjectiveId);
 
-        /// <summary>True when the company objective has objectives linked to it.</summary>
+        /// <summary>
+        /// True when the company objective has a linked objective that counts -
+        /// active and not cancelled.
+        /// </summary>
         Task<bool> CompanyObjectiveProgressIsDerivedAsync(int companyObjectiveId);
+
+        /// <summary>
+        /// Which of these company objectives have a derived progress, in one query
+        /// for a whole list. Same rule as <see cref="CompanyObjectiveProgressIsDerivedAsync"/>.
+        /// </summary>
+        Task<IReadOnlySet<int>> CompanyObjectivesWithDerivedProgressAsync(IReadOnlyCollection<int> companyObjectiveIds);
     }
 }

@@ -149,6 +149,23 @@ export const okrObjectiveService = {
   },
 
   /**
+   * Changes an objective's status - completed, cancelled, back in progress -
+   * and records why in its history. A cancelled objective stops counting
+   * towards anything above it.
+   */
+  async changeStatus(id, { statusId, content }) {
+    if (MOCK_MODE) {
+      return await this.update(id, { statusId });
+    }
+    const response = await axiosInstance.post('/OkrObjectiveTransaction', {
+      okrObjectiveId: id,
+      statusId,
+      content
+    });
+    return response.data;
+  },
+
+  /**
    * Delete an OKR objective
    */
   async delete(id) {

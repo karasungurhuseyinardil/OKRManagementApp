@@ -25,6 +25,16 @@ import {
 } from 'lucide-react';
 import './UserOKRs.css';
 
+// The API's OkrStatus. A cancelled objective keeps its figure but counts
+// towards nothing: not this page's average, not a company objective above it.
+const STATUS_IN_PROGRESS = 1;
+const STATUS_CANCELLED = 3;
+const STATUS_OPTIONS = [
+    { id: STATUS_IN_PROGRESS, label: 'In Progress' },
+    { id: 2, label: 'Completed' },
+    { id: STATUS_CANCELLED, label: 'Cancelled' }
+];
+
 const UserOKRs = () => {
     const { getUserId, hasPermission } = useAuth();
     const { periods, selectedPeriod, selectedPeriodId, selectPeriod } = usePeriod();
@@ -49,6 +59,10 @@ const UserOKRs = () => {
         : [];
     const [linkingObjective, setLinkingObjective] = useState(null);
     const [linkTargetId, setLinkTargetId] = useState('');
+
+    // Renaming an objective and moving its status
+    const [editingObjective, setEditingObjective] = useState(null);
+    const [editForm, setEditForm] = useState({ title: '', statusId: STATUS_IN_PROGRESS, note: '' });
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -271,14 +285,63 @@ const UserOKRs = () => {
         }
     };
 
+    const openEditModal = (objective) => {
+        setEditingObjective(objective);
+        setEditForm({
+            title: objective.title,
+            statusId: objective.statusId || STATUS_IN_PROGRESS,
+            note: ''
+        });
+    };
+
+    const editChangesStatus = editingObjective !== null &&
+        Number(editForm.statusId) !== (editingObjective.statusId || STATUS_IN_PROGRESS);
+
+    const handleSaveObjective = async (e) => {
+        e.preventDefault();
+        if (!editingObjective) return;
+
+        setSubmitting(true);
+        setError(null);
+
+        try {
+            const title = editForm.title.trim();
+            if (title && title !== editingObjective.title) {
+                await okrObjectiveService.update(editingObjective.id, { title });
+            }
+
+            // A status goes through the objective's history, which keeps who
+            // changed it and why.
+            if (editChangesStatus) {
+                const statusId = Number(editForm.statusId);
+                const label = STATUS_OPTIONS.find((s) => s.id === statusId)?.label;
+
+                await okrObjectiveService.changeStatus(editingObjective.id, {
+                    statusId,
+                    content: editForm.note.trim() || `Status changed to ${label}.`
+                });
+            }
+
+            setEditingObjective(null);
+            await fetchObjectives();
+        } catch (err) {
+            console.error('Error saving objective:', err);
+            setError(err.response?.data?.message || 'Failed to save the objective. Please try again.');
+            setEditingObjective(null);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     // Calculate stats
     const calculateStats = () => {
         const total = objectives.length;
 
-        // Ağırlıklı ortalama hesapla
-        const totalWeight = objectives.reduce((acc, obj) => acc + (obj.weight || 0), 0);
+        // Ağırlıklı ortalama hesapla - vazgeçilen hedefler sayılmaz
+        const counted = objectives.filter((obj) => obj.statusId !== STATUS_CANCELLED);
+        const totalWeight = counted.reduce((acc, obj) => acc + (obj.weight || 0), 0);
         const avgProgress = totalWeight > 0
-            ? Math.round(objectives.reduce((acc, obj) => acc + ((obj.progress || 0) * (obj.weight || 0)), 0) / totalWeight)
+            ? Math.round(counted.reduce((acc, obj) => acc + ((obj.progress || 0) * (obj.weight || 0)), 0) / totalWeight)
             : 0;
 
         const completed = objectives.filter(obj => (obj.progress || 0) >= 100).length;
@@ -466,6 +529,7 @@ const UserOKRs = () => {
                                     showActions={!periodIsClosed}
                                     expandable={true}
                                     canEditProgress={!periodIsClosed}
+                                    onEdit={periodIsClosed ? undefined : openEditModal}
                                     onDelete={periodIsClosed ? undefined : handleDeleteObjective}
                                     onProgressUpdate={periodIsClosed ? undefined : handleProgressUpdate}
                                     onKeyResultProgressUpdate={periodIsClosed ? undefined : handleKeyResultProgressUpdate}
@@ -580,6 +644,87 @@ const UserOKRs = () => {
                                     disabled={carryingOver || !carryOverTargetId}
                                 >
                                     {carryingOver ? 'Copying...' : 'Carry Over'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Objective Modal */}
+            {editingObjective && (
+                <div className="modal-overlay" onClick={() => setEditingObjective(null)}>
+                    <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h2>Edit Objective</h2>
+                            <button
+                                className="btn btn-ghost btn-icon"
+                                onClick={() => setEditingObjective(null)}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSaveObjective}>
+                            <div className="modal-body">
+                                <div className="form-group">
+                                    <label className="form-label">Title</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={editForm.title}
+                                        onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Status</label>
+                                    <select
+                                        className="form-input"
+                                        value={editForm.statusId}
+                                        onChange={(e) => setEditForm({ ...editForm, statusId: Number(e.target.value) })}
+                                    >
+                                        {STATUS_OPTIONS.map((status) => (
+                                            <option key={status.id} value={status.id}>
+                                                {status.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {Number(editForm.statusId) === STATUS_CANCELLED && (
+                                        <span className="form-hint">
+                                            A cancelled objective keeps its figure but stops counting towards
+                                            your average, its company objective and any key result it was
+                                            taken on from. It is not carried into the next period.
+                                        </span>
+                                    )}
+                                </div>
+                                {editChangesStatus && (
+                                    <div className="form-group">
+                                        <label className="form-label">Why</label>
+                                        <textarea
+                                            className="form-input"
+                                            rows={3}
+                                            maxLength={500}
+                                            placeholder="Kept in the objective's history"
+                                            value={editForm.note}
+                                            onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setEditingObjective(null)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={submitting || !editForm.title.trim()}
+                                >
+                                    {submitting ? 'Saving...' : 'Save'}
                                 </button>
                             </div>
                         </form>

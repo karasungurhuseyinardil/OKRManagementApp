@@ -20,13 +20,15 @@ namespace OkrManagement.Business.Concrete
         private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
         private readonly IPeriodService _periodService;
         private readonly ICurrentUserService _currentUser;
+        private readonly IProgressRollupService _progressRollup;
         private readonly IMapper _mapper;
         private readonly ILogger<OkrObjectiveTransactionManager> _logger;
 
         public OkrObjectiveTransactionManager(IOkrObjectiveTransactionDal okrObjectiveTransactionDal, IOkrObjectiveDal okrObjectiveDal,
             IOkrObjectiveUserDal okrObjectiveUserDal, IPeriodService periodService, ICurrentUserService currentUser,
-            IMapper mapper, ILogger<OkrObjectiveTransactionManager> logger)
+            IProgressRollupService progressRollup, IMapper mapper, ILogger<OkrObjectiveTransactionManager> logger)
         {
+            _progressRollup = progressRollup;
             _okrObjectiveTransactionDal = okrObjectiveTransactionDal;
             _okrObjectiveDal = okrObjectiveDal;
             _okrObjectiveUserDal = okrObjectiveUserDal;
@@ -73,13 +75,26 @@ namespace OkrManagement.Business.Concrete
             {
                 await _okrObjectiveDal.UpdateAsync(okrObjective);
                 await _okrObjectiveTransactionDal.AddAsync(okrObjectiveTransaction);
-                return new SuccessResult(Messages.OkrObjectiveTransactionSuccess);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "OkrObjectiveTransactionManager.CreateOkrObjectiveTransaction failed.");
                 return new ErrorResult(Messages.OkrObjectiveTransactionFailed, (int)HttpStatusCode.InternalServerError);
             }
+
+            // Cancelling takes the objective out of what it fed - its company
+            // objective, a key result it was taken on from - and reinstating it
+            // puts it back.
+            try
+            {
+                await _progressRollup.RecalculateForObjectiveAsync(okrObjective.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Rolling up objective {ObjectiveId} after a status change failed.", okrObjective.Id);
+            }
+
+            return new SuccessResult(Messages.OkrObjectiveTransactionSuccess);
         }
 
         public async Task<IDataResult<OkrObjectiveTViewModel>> GetOkrObjectiveTransactionAsync(int okrObjectiveId)

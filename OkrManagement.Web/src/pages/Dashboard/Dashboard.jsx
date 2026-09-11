@@ -94,17 +94,19 @@ const Dashboard = () => {
         const companyProgress = companyOkrs.reduce((acc, okr) => acc + (okr.progress || 0), 0);
         const avgCompanyProgress = totalCompanyOkrs > 0 ? companyProgress / totalCompanyOkrs : 0;
 
-        const userProgress = userOkrs.reduce((acc, okr) => acc + (okr.progress || 0), 0);
-        const avgUserProgress = totalUserOkrs > 0 ? userProgress / totalUserOkrs : 0;
+        // A cancelled objective (3) keeps its figure but counts towards nothing.
+        const countedUserOkrs = userOkrs.filter(okr => okr.statusId !== 3);
+        const userProgress = countedUserOkrs.reduce((acc, okr) => acc + (okr.progress || 0), 0);
+        const avgUserProgress = countedUserOkrs.length > 0 ? userProgress / countedUserOkrs.length : 0;
 
         // Count OKRs at risk (progress < 40%)
-        const atRisk = [...companyOkrs, ...userOkrs].filter(okr => (okr.progress || 0) < 40).length;
+        const atRisk = [...companyOkrs, ...countedUserOkrs].filter(okr => (okr.progress || 0) < 40).length;
 
         // Count completed (progress >= 100%)
-        const completed = [...companyOkrs, ...userOkrs].filter(okr => (okr.progress || 0) >= 100).length;
+        const completed = [...companyOkrs, ...countedUserOkrs].filter(okr => (okr.progress || 0) >= 100).length;
 
         // Count in progress (40% <= progress < 100%)
-        const inProgress = [...companyOkrs, ...userOkrs].filter(okr => {
+        const inProgress = [...companyOkrs, ...countedUserOkrs].filter(okr => {
             const progress = okr.progress || 0;
             return progress >= 40 && progress < 100;
         }).length;

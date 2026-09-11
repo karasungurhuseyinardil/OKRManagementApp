@@ -108,10 +108,11 @@ const TeamOKRs = () => {
     const calculateStats = () => {
         const totalOkrs = userOkrs.length;
 
-        // Ağırlıklı ortalama hesapla
-        const totalWeight = userOkrs.reduce((acc, okr) => acc + (okr.weight || 0), 0);
+        // Ağırlıklı ortalama hesapla - vazgeçilen hedefler (3) sayılmaz
+        const counted = userOkrs.filter((okr) => okr.statusId !== 3);
+        const totalWeight = counted.reduce((acc, okr) => acc + (okr.weight || 0), 0);
         const avgProgress = totalWeight > 0
-            ? Math.round(userOkrs.reduce((acc, okr) => acc + ((okr.progress || 0) * (okr.weight || 0)), 0) / totalWeight)
+            ? Math.round(counted.reduce((acc, okr) => acc + ((okr.progress || 0) * (okr.weight || 0)), 0) / totalWeight)
             : 0;
 
         const completed = userOkrs.filter(okr => (okr.progress || 0) >= 100).length;

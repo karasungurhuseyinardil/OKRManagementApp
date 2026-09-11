@@ -58,7 +58,8 @@ public class ProgressRecalculationTests : ApiTestBase
         foreach (var companyObjective in companyObjectives)
         {
             var linkedIds = links.Where(l => l.CompanyObjectiveId == companyObjective.Id).Select(l => l.ObjectiveId).ToList();
-            var linked = objectives.Where(o => linkedIds.Contains(o.Id)).ToList();
+            // A cancelled objective (3) counts towards nothing above it.
+            var linked = objectives.Where(o => linkedIds.Contains(o.Id) && o.StatusId != 3).ToList();
             if (linked.Count == 0)
             {
                 continue;

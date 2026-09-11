@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Enum;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
 
@@ -11,6 +12,10 @@ namespace OkrManagement.Business.Concrete
         // after the key result it serves - so each pass settles one more level.
         // This is a guard against a bad row, not a depth anyone should reach.
         private const int MaxRecalculationPasses = 10;
+
+        // A cancelled objective was given up: it keeps its own figure, but stops
+        // counting towards anything above it.
+        private const int CancelledStatus = (int)OkrStatus.Vazgecildi;
 
         private readonly IKeyResultDal _keyResultDal;
         private readonly IOkrObjectiveDal _objectiveDal;
@@ -59,7 +64,8 @@ namespace OkrManagement.Business.Concrete
             }
 
             var objectiveIds = links.Select(l => l.ObjectiveId).ToList();
-            var objectives = await _objectiveDal.GetAllAsync(o => objectiveIds.Contains(o.Id) && o.IsActive);
+            var objectives = await _objectiveDal.GetAllAsync(o =>
+                objectiveIds.Contains(o.Id) && o.IsActive && o.StatusId != CancelledStatus);
 
             if (objectives.Count == 0)
             {
@@ -134,7 +140,13 @@ namespace OkrManagement.Business.Concrete
                         continue;
                     }
 
-                    var progress = AssignedKeyResultProgressFrom(takers.Select(id => objectivesById[id]).ToList());
+                    var counting = takers.Select(id => objectivesById[id]).Where(Counts).ToList();
+                    if (counting.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var progress = AssignedKeyResultProgressFrom(counting);
                     if (keyResult.Progress != progress)
                     {
                         keyResult.Progress = progress;
@@ -207,6 +219,7 @@ namespace OkrManagement.Business.Concrete
                 var linked = objectiveIds
                     .Where(objectivesById.ContainsKey)
                     .Select(id => objectivesById[id])
+                    .Where(Counts)
                     .ToList();
 
                 if (linked.Count == 0)
@@ -234,7 +247,24 @@ namespace OkrManagement.Business.Concrete
             (await AssignedProgressAsync(keyResultId)) is not null;
 
         public async Task<bool> CompanyObjectiveProgressIsDerivedAsync(int companyObjectiveId) =>
-            (await _linkDal.GetAllAsync(l => l.CompanyObjectiveId == companyObjectiveId && l.IsActive)).Count > 0;
+            (await CompanyObjectivesWithDerivedProgressAsync([companyObjectiveId])).Count > 0;
+
+        public async Task<IReadOnlySet<int>> CompanyObjectivesWithDerivedProgressAsync(IReadOnlyCollection<int> companyObjectiveIds)
+        {
+            var ids = companyObjectiveIds.ToList();
+            var links = await _linkDal.GetAllAsync(l => ids.Contains(l.CompanyObjectiveId) && l.IsActive);
+            var objectiveIds = links.Select(l => l.ObjectiveId).Distinct().ToList();
+
+            var counting = (await _objectiveDal.GetAllAsync(o =>
+                    objectiveIds.Contains(o.Id) && o.IsActive && o.StatusId != CancelledStatus))
+                .Select(o => o.Id)
+                .ToHashSet();
+
+            return links
+                .Where(l => counting.Contains(l.ObjectiveId))
+                .Select(l => l.CompanyObjectiveId)
+                .ToHashSet();
+        }
 
         private async Task RecalculateObjectiveAsync(int okrObjectiveId, HashSet<int> visited)
         {
@@ -303,7 +333,8 @@ namespace OkrManagement.Business.Concrete
                 return null;
             }
 
-            var takers = await _objectiveDal.GetAllAsync(o => objectiveIds.Contains(o.Id) && o.IsActive);
+            var takers = await _objectiveDal.GetAllAsync(o =>
+                objectiveIds.Contains(o.Id) && o.IsActive && o.StatusId != CancelledStatus);
 
             return takers.Count == 0 ? null : AssignedKeyResultProgressFrom(takers);
         }
@@ -343,6 +374,8 @@ namespace OkrManagement.Business.Concrete
                 ? (int)Math.Round(objectives.Sum(o => (double)(o.Progress ?? 0) * o.Weight) / totalWeight)
                 : (int)Math.Round(objectives.Average(o => (double)(o.Progress ?? 0)));
         }
+
+        private static bool Counts(OkrObjective objective) => objective.StatusId != CancelledStatus;
 
         /// <summary>
         /// Everyone who took the key result on counts the same. Their objectives'

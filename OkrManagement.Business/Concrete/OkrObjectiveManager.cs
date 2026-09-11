@@ -293,16 +293,20 @@ namespace OkrManagement.Business.Concrete
                 var sourceObjectives = await _objectiveDal.GetAllAsync(o =>
                     ownedIds.Contains(o.Id) && o.IsActive && o.PeriodId == model.FromPeriodId);
 
-                // A finished objective has nowhere to go, and one carried by an
-                // earlier run is already there. Titles identify it: the copy is a
-                // new row and shares nothing else with its source.
+                // A finished objective has nowhere to go - at 100%, or marked
+                // completed short of it - and neither has one given up on. One
+                // carried by an earlier run is already there. Titles identify it:
+                // the copy is a new row and shares nothing else with its source.
                 var titlesInTarget = (await _objectiveDal.GetAllAsync(o =>
                         ownedIds.Contains(o.Id) && o.IsActive && o.PeriodId == model.ToPeriodId))
                     .Select(o => o.Title)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
                 var toCarry = sourceObjectives
-                    .Where(o => (o.Progress ?? 0) < 100 && !titlesInTarget.Contains(o.Title))
+                    .Where(o => (o.Progress ?? 0) < 100 &&
+                                o.StatusId != (int)OkrStatus.Tamamlandi &&
+                                o.StatusId != (int)OkrStatus.Vazgecildi &&
+                                !titlesInTarget.Contains(o.Title))
                     .ToList();
 
                 var result = new CarryOverResultViewModel

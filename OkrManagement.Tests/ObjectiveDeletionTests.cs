@@ -93,14 +93,25 @@ public class ObjectiveDeletionTests : ApiTestBase
             await context.SaveChangesAsync();
         }
 
-        Assert.True((await CompanyObjectiveAsync(admin, company, period)).GetProperty("isProgressDerived").GetBoolean());
+        // The listing already reads it right - a link to a deleted objective
+        // counts for nothing - but the row itself is still open.
+        Assert.False((await CompanyObjectiveAsync(admin, company, period)).GetProperty("isProgressDerived").GetBoolean());
+        Assert.True(await LinkIsOpenAsync(objective));
 
         using (var scope = Factory.Services.CreateScope())
         {
             Assert.True(await scope.ServiceProvider.GetRequiredService<IProgressRollupService>().RecalculateAllAsync() >= 1);
         }
 
-        Assert.False((await CompanyObjectiveAsync(admin, company, period)).GetProperty("isProgressDerived").GetBoolean());
+        Assert.False(await LinkIsOpenAsync(objective));
+    }
+
+    private async Task<bool> LinkIsOpenAsync(int objectiveId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<OkrManagementContext>();
+
+        return await context.CompanyObjectiveOkrObjectives.AnyAsync(l => l.ObjectiveId == objectiveId && l.IsActive);
     }
 
     private static async Task<int> FileDepartmentObjectiveAsync(HttpClient manager, string title, int companyObjectiveId, int periodId)

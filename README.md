@@ -396,6 +396,14 @@ OkrObjective.Progress    --ağırlıklı-->  CompanyObjective.Progress
   elle girilir; listede `isProgressDerived` alanı bunu söyler.
 - Şirket seviyesindeki hesap patlarsa hedefin kendi güncellemesi geri alınmaz;
   hata loglanır ve şirket rakamı bayat kalır.
+- **Vazgeçilen hedef sayılmaz.** Durumu `Vazgeçildi` olan hedef kendi rakamını
+  korur ama üstündeki hiçbir şeye katkı vermez: ne bağlı olduğu şirket hedefine,
+  ne kabul edildiği key result'a, ne de kişinin ortalamasına. Son sayılan hedefi
+  vazgeçilen şirket hedefi ya da key result yeniden elle girilir. Hedef tekrar
+  `Devam Ediyor` yapılırsa hesaba geri döner. Durum değişikliği hedef geçmişine
+  yazılır (`POST /api/OkrObjectiveTransaction`) ve zinciri hemen yeniden
+  hesaplar; arayüzde My OKRs'teki hedef kartının **Edit** düğmesi hem başlığı
+  hem durumu (gerekçesiyle) değiştirir.
 - **Açılışta** her türetilmiş değer bir kez yeniden hesaplanır
   (`IProgressRollupService.RecalculateAllAsync`): önce hedefler key
   result'larından, sonra şirket hedefleri o hedeflerden. Elle girilmiş eski
@@ -475,7 +483,8 @@ Biten çeyrekte tamamlanmamış hedefler `POST /api/OkrObjective/carry-over`
   değişmez.
 - Yalnızca **çağıranın kendi** hedefleri. Başkasının işini yeni çeyreğe taşımak
   bu ucun vereceği bir karar değil.
-- Tamamlanmış (%100) hedefler geride kalır; gidecek yerleri yok.
+- Tamamlanmış hedefler geride kalır - %100'e ulaşmış ya da `Tamamlandı`
+  işaretlenmiş olsun - ve vazgeçilenler de; gidecek yerleri yok.
 - Key result'lar da kopyalanır: başlık ve ağırlık korunur, ilerleme sıfırlanır,
   hedef tarih gidilen dönemin bitişine çekilir (eskisi tanımı gereği geçmişte).
 - **İdempotent**: aynı başlık hedef dönemde zaten varsa atlanır, iki kez
