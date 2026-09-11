@@ -9,7 +9,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 
 const ProtectedRoute = ({ children, requiredRoles = [] }) => {
-    const { isAuthenticated, isLoading, hasRole, mustChangePassword } = useAuth();
+    const { isAuthenticated, isLoading, signedOut, hasRole, mustChangePassword } = useAuth();
     const location = useLocation();
 
     // Show loading state while checking authentication
@@ -23,8 +23,12 @@ const ProtectedRoute = ({ children, requiredRoles = [] }) => {
 
     // Redirect to login if not authenticated
     if (!isAuthenticated) {
-        // Save the attempted URL for redirecting after login
-        return <Navigate to="/login" state={{ from: location }} replace />;
+        // Remember where they were headed, so a link opened while signed out
+        // lands there after login. Not after a sign-out: this page re-renders
+        // once as the session ends, and keeping its location would send the
+        // next person to sign in - maybe someone else - to a page that was
+        // never theirs.
+        return <Navigate to="/login" state={signedOut ? undefined : { from: location }} replace />;
     }
 
     // An account on a temporary password may only reach the page that changes

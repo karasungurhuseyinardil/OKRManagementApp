@@ -8,6 +8,7 @@ import { AuthContext } from './authContext';
  *   user: object|null,
  *   isAuthenticated: boolean,
  *   isLoading: boolean,
+ *   signedOut: boolean,  // the session was ended on purpose, not found missing
  *   login: (email: string, password: string) => Promise<{success: boolean, message: string}>,
  *   logout: () => void,
  *   hasRole: (role: string) => boolean,

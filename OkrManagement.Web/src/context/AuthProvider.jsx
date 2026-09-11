@@ -19,6 +19,10 @@ export const AuthProvider = ({ children }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
+    // True once someone signs out on purpose. The page they were on is theirs,
+    // not a place to send whoever signs in next.
+    const [signedOut, setSignedOut] = useState(false);
+
     /**
      * Check authentication status on mount and page refresh
      */
@@ -58,6 +62,7 @@ export const AuthProvider = ({ children }) => {
             const userData = authService.getUserData();
             setUser(userData);
             setIsAuthenticated(true);
+            setSignedOut(false);
         }
 
         return result;
@@ -70,6 +75,7 @@ export const AuthProvider = ({ children }) => {
         // Fire and forget: the local session ends either way, and waiting on the
         // network to sign out would only make the UI feel stuck.
         authService.logoutRemote();
+        setSignedOut(true);
         setUser(null);
         setIsAuthenticated(false);
     }, []);
@@ -138,6 +144,7 @@ export const AuthProvider = ({ children }) => {
         user,
         isAuthenticated,
         isLoading,
+        signedOut,
         login,
         logout,
         getUserId,
