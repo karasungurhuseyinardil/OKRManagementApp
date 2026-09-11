@@ -15,6 +15,7 @@ import {
     suggestionService
 } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
+import KeyResultEditModal from '../../components/OKR/KeyResultEditModal';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     Users,
@@ -54,6 +55,7 @@ const TeamOKRs = () => {
     const [myKeyResults, setMyKeyResults] = useState([]);
     const [selectedKeyResultId, setSelectedKeyResultId] = useState('');
     const [assigning, setAssigning] = useState(false);
+    const [editingKeyResult, setEditingKeyResult] = useState(null);
 
     const fetchSubordinates = useCallback(async () => {
         setLoading(true);
@@ -79,17 +81,27 @@ const TeamOKRs = () => {
         }
     }, [getUserId]);
 
-    const fetchUserOkrs = useCallback(async (userId) => {
-        setOkrsLoading(true);
+    // Quiet after a change made on this page: no loader, which would replace the
+    // list, unmount every card and close any that were open.
+    const fetchUserOkrs = useCallback(async (userId, quiet = false) => {
+        if (!quiet) {
+            setOkrsLoading(true);
+        }
 
         try {
             const data = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
             setUserOkrs(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Error fetching user OKRs:', err);
-            setUserOkrs([]);
+            if (quiet) {
+                setError('Failed to reload the objectives. Please try again.');
+            } else {
+                setUserOkrs([]);
+            }
         } finally {
-            setOkrsLoading(false);
+            if (!quiet) {
+                setOkrsLoading(false);
+            }
         }
     }, [selectedPeriodId]);
 
@@ -124,7 +136,7 @@ const TeamOKRs = () => {
         try {
             await okrObjectiveService.updateProgress(objectiveId, newProgress);
             if (selectedUserId) {
-                await fetchUserOkrs(selectedUserId);
+                await fetchUserOkrs(selectedUserId, true);
             }
         } catch (err) {
             console.error('Error updating progress:', err);
@@ -150,7 +162,7 @@ const TeamOKRs = () => {
             }
 
             if (selectedUserId) {
-                await fetchUserOkrs(selectedUserId);
+                await fetchUserOkrs(selectedUserId, true);
             }
         } catch (err) {
             console.error('Error updating key result progress:', err);
@@ -207,7 +219,7 @@ const TeamOKRs = () => {
         try {
             await keyResultService.update(keyResultId, { weight });
             if (selectedUserId) {
-                await fetchUserOkrs(selectedUserId);
+                await fetchUserOkrs(selectedUserId, true);
             }
         } catch (err) {
             console.error('Error updating key result weight:', err);
@@ -221,11 +233,27 @@ const TeamOKRs = () => {
         try {
             await okrObjectiveService.delete(id);
             if (selectedUserId) {
-                await fetchUserOkrs(selectedUserId);
+                await fetchUserOkrs(selectedUserId, true);
             }
         } catch (err) {
             console.error('Error deleting objective:', err);
             setError('Failed to delete objective. Please try again.');
+        }
+    };
+
+    // Deleting someone else's key result asks for TeamOKRs.Delete, like
+    // deleting their objective; the button only shows with it.
+    const handleDeleteKeyResult = async (keyResult) => {
+        if (!window.confirm(`Delete "${keyResult.title}"?`)) return;
+
+        try {
+            await keyResultService.delete(keyResult.id);
+            if (selectedUserId) {
+                await fetchUserOkrs(selectedUserId, true);
+            }
+        } catch (err) {
+            console.error('Error deleting key result:', err);
+            setError(err.response?.data?.message || 'Failed to delete the Key Result. Please try again.');
         }
     };
 
@@ -392,6 +420,8 @@ const TeamOKRs = () => {
                                         onProgressUpdate={canEditOkrs ? handleProgressUpdate : undefined}
                                         onKeyResultProgressUpdate={canEditOkrs ? handleKeyResultProgressUpdate : undefined}
                                         onKeyResultWeightUpdate={canEditOkrs ? handleKeyResultWeightUpdate : undefined}
+                                        onKeyResultEdit={canEditOkrs ? setEditingKeyResult : undefined}
+                                        onKeyResultDelete={canDeleteOkrs ? handleDeleteKeyResult : undefined}
                                     />
                                 ))}
                             </div>
@@ -410,6 +440,21 @@ const TeamOKRs = () => {
                     <h3>No Team Members</h3>
                     <p>You don't have any subordinates or team members to view.</p>
                 </div>
+            )}
+
+            {/* Edit Key Result Modal */}
+            {editingKeyResult && (
+                <KeyResultEditModal
+                    key={editingKeyResult.id}
+                    keyResult={editingKeyResult}
+                    onClose={() => setEditingKeyResult(null)}
+                    onSaved={async () => {
+                        setEditingKeyResult(null);
+                        if (selectedUserId) {
+                            await fetchUserOkrs(selectedUserId, true);
+                        }
+                    }}
+                />
             )}
 
             {/* Assign Key Result Modal */}

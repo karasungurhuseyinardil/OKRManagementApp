@@ -1,0 +1,108 @@
+/**
+ * Key Result Edit Modal
+ *
+ * Changes a key result's title and target date - what the card cannot edit in
+ * place. Progress and weight stay inline on the card.
+ */
+
+import { useState } from 'react';
+import { X } from 'lucide-react';
+import { keyResultService } from '../../services';
+
+const toDateInput = (value) => (value ? value.slice(0, 10) : '');
+
+const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
+    const [title, setTitle] = useState(keyResult.title);
+    const [targetDate, setTargetDate] = useState(toDateInput(keyResult.targetDate));
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState(null);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        // The update is partial: only what changed is sent, so an old target
+        // date that is already past does not get re-validated on a rename.
+        const changes = {};
+        if (title.trim() && title.trim() !== keyResult.title) {
+            changes.title = title.trim();
+        }
+        if (targetDate && targetDate !== toDateInput(keyResult.targetDate)) {
+            changes.targetDate = targetDate;
+        }
+
+        if (Object.keys(changes).length === 0) {
+            onClose();
+            return;
+        }
+
+        setSaving(true);
+        setError(null);
+
+        try {
+            await keyResultService.update(keyResult.id, changes);
+            await onSaved();
+        } catch (err) {
+            console.error('Error updating key result:', err);
+            const data = err.response?.data;
+            setError(
+                data?.message ||
+                Object.values(data?.errors ?? {}).flat()[0] ||
+                'Failed to save the key result. Please try again.'
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                    <h2>Edit Key Result</h2>
+                    <button className="btn btn-ghost btn-icon" onClick={onClose}>
+                        <X size={20} />
+                    </button>
+                </div>
+                <form onSubmit={handleSubmit}>
+                    <div className="modal-body">
+                        <div className="form-group">
+                            <label className="form-label">Title</label>
+                            <input
+                                type="text"
+                                className="form-input"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                required
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">Target Date</label>
+                            <input
+                                type="date"
+                                className="form-input"
+                                value={targetDate}
+                                onChange={(e) => setTargetDate(e.target.value)}
+                                required
+                            />
+                        </div>
+                        {error && <p className="form-hint">{error}</p>}
+                    </div>
+                    <div className="modal-footer">
+                        <button type="button" className="btn btn-secondary" onClick={onClose}>
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            className="btn btn-primary"
+                            disabled={saving || !title.trim()}
+                        >
+                            {saving ? 'Saving...' : 'Save'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+export default KeyResultEditModal;

@@ -608,7 +608,10 @@ iptali.
 - Şifre değiştirme `POST /api/Auth/change-password` ucundadır; başarılı olduğunda
   kullanıcının tüm token'ları geçersizleşir, arayüz oturumu kapatır.
 - `PUT /api/KeyResult/{id}` kısmi güncellemedir: yalnızca gönderilen alanlar
-  uygulanır. Sadece `progress` göndermek başlığı silmez.
+  uygulanır. Sadece `progress` göndermek başlığı silmez. Arayüzde key result
+  satırındaki kalem ikonu başlığı ve hedef tarihi bu uçla, yalnızca değişeni
+  göndererek günceller; çöp kutusu ikonu siler (başkasınınki için Team OKRs'te
+  `TeamOKRs.Delete` gerekir).
 - Windows'ta depoyu kısa bir yola klonlayın (`C:\src\...` gibi). En derin dosya
   yolları kök dizinden ~130 karakter; uzun bir üst dizinle birlikte 260 karakter
   sınırına takılabilir. Takılırsanız: `git config --system core.longpaths true`.

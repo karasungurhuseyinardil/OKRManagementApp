@@ -9,6 +9,7 @@ import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import { okrObjectiveService, keyResultService, keyResultTransactionService, companyObjectiveService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
+import KeyResultEditModal from '../../components/OKR/KeyResultEditModal';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     User,
@@ -63,6 +64,9 @@ const UserOKRs = () => {
     // Renaming an objective and moving its status
     const [editingObjective, setEditingObjective] = useState(null);
     const [editForm, setEditForm] = useState({ title: '', statusId: STATUS_IN_PROGRESS, note: '' });
+
+    // The key result whose title and target date are being changed
+    const [editingKeyResult, setEditingKeyResult] = useState(null);
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -94,6 +98,22 @@ const UserOKRs = () => {
             setError('Failed to load your objectives. Please try again.');
         } finally {
             setLoading(false);
+        }
+    }, [getUserId, selectedPeriodId]);
+
+    // After a change made on this page: re-read without the full-page loader.
+    // The loader replaces the list, which unmounts every card and closes any
+    // that were open - including the one just edited.
+    const refreshObjectives = useCallback(async () => {
+        try {
+            const userId = getUserId();
+            if (userId) {
+                const data = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
+                setObjectives(Array.isArray(data) ? data : []);
+            }
+        } catch (err) {
+            console.error('Error refreshing objectives:', err);
+            setError('Failed to reload your objectives. Please try again.');
         }
     }, [getUserId, selectedPeriodId]);
 
@@ -151,7 +171,7 @@ const UserOKRs = () => {
 
             setNewObjective({ title: '', weight: 10, companyObjectiveId: '' });
             setIsAddModalOpen(false);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error creating objective:', err);
             setError(err.response?.data?.message || 'Failed to create objective. Please try again.');
@@ -173,7 +193,7 @@ const UserOKRs = () => {
             });
             setNewKeyResult({ title: '', targetDate: '', weight: 1 });
             setIsAddKRModalOpen(false);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error creating key result:', err);
             setError('Failed to create key result. Please try again.');
@@ -187,7 +207,7 @@ const UserOKRs = () => {
 
         try {
             await okrObjectiveService.delete(id);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error deleting objective:', err);
             setError('Failed to delete objective. Please try again.');
@@ -197,7 +217,7 @@ const UserOKRs = () => {
     const handleProgressUpdate = async (objectiveId, newProgress) => {
         try {
             await okrObjectiveService.updateProgress(objectiveId, newProgress);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error updating progress:', err);
             setError('Failed to update progress. Please try again.');
@@ -221,7 +241,7 @@ const UserOKRs = () => {
                 console.error('Error recording key result check-in:', historyErr);
             }
 
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error updating key result progress:', err);
             setError('Failed to update Key Result progress. Please try again.');
@@ -231,7 +251,7 @@ const UserOKRs = () => {
     const handleKeyResultWeightUpdate = async (keyResultId, weight) => {
         try {
             await keyResultService.update(keyResultId, { weight });
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error updating key result weight:', err);
             setError('Failed to update the Key Result weight. Please try again.');
@@ -241,7 +261,7 @@ const UserOKRs = () => {
     const handleWeightUpdate = async (objectiveId, newWeight) => {
         try {
             await okrObjectiveService.updateWeight(objectiveId, newWeight);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error updating weight:', err);
             setError('Failed to update weight. Please try again.');
@@ -275,13 +295,30 @@ const UserOKRs = () => {
                 companyObjectiveId: Number(linkTargetId)
             });
             setLinkingObjective(null);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error linking objective to a company objective:', err);
             setError(err.response?.data?.message || 'Failed to link the objective. Please try again.');
             setLinkingObjective(null);
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleDeleteKeyResult = async (keyResult) => {
+        // Deleting one that was handed out leaves the takers' objectives alone;
+        // they just stop feeding it.
+        const note = keyResult.isProgressDerived
+            ? '\n\nThe people it was assigned to keep their objectives.'
+            : '';
+        if (!window.confirm(`Delete "${keyResult.title}"?${note}`)) return;
+
+        try {
+            await keyResultService.delete(keyResult.id);
+            await refreshObjectives();
+        } catch (err) {
+            console.error('Error deleting key result:', err);
+            setError(err.response?.data?.message || 'Failed to delete the Key Result. Please try again.');
         }
     };
 
@@ -323,7 +360,7 @@ const UserOKRs = () => {
             }
 
             setEditingObjective(null);
-            await fetchObjectives();
+            await refreshObjectives();
         } catch (err) {
             console.error('Error saving objective:', err);
             setError(err.response?.data?.message || 'Failed to save the objective. Please try again.');
@@ -534,6 +571,8 @@ const UserOKRs = () => {
                                     onProgressUpdate={periodIsClosed ? undefined : handleProgressUpdate}
                                     onKeyResultProgressUpdate={periodIsClosed ? undefined : handleKeyResultProgressUpdate}
                                     onKeyResultWeightUpdate={periodIsClosed ? undefined : handleKeyResultWeightUpdate}
+                                    onKeyResultEdit={periodIsClosed ? undefined : setEditingKeyResult}
+                                    onKeyResultDelete={periodIsClosed ? undefined : handleDeleteKeyResult}
                                     onWeightUpdate={periodIsClosed ? undefined : handleWeightUpdate}
                                 />
                                 {!periodIsClosed && (
@@ -649,6 +688,19 @@ const UserOKRs = () => {
                         </form>
                     </div>
                 </div>
+            )}
+
+            {/* Edit Key Result Modal */}
+            {editingKeyResult && (
+                <KeyResultEditModal
+                    key={editingKeyResult.id}
+                    keyResult={editingKeyResult}
+                    onClose={() => setEditingKeyResult(null)}
+                    onSaved={async () => {
+                        setEditingKeyResult(null);
+                        await refreshObjectives();
+                    }}
+                />
             )}
 
             {/* Edit Objective Modal */}

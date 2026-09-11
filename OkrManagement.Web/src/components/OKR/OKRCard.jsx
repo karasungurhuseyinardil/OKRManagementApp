@@ -33,6 +33,8 @@ const OKRCard = ({
     onProgressUpdate,
     onKeyResultProgressUpdate,
     onKeyResultWeightUpdate,
+    onKeyResultEdit,
+    onKeyResultDelete,
     onWeightUpdate,
     showActions = true,
     expandable = true,
@@ -458,6 +460,24 @@ const OKRCard = ({
                                     >
                                         <History size={14} />
                                     </button>
+                                    {onKeyResultEdit && (
+                                        <button
+                                            className="btn btn-ghost btn-icon btn-xs kr-history-btn"
+                                            onClick={() => onKeyResultEdit(kr)}
+                                            title="Edit title and target date"
+                                        >
+                                            <Edit2 size={14} />
+                                        </button>
+                                    )}
+                                    {onKeyResultDelete && (
+                                        <button
+                                            className="btn btn-ghost btn-icon btn-xs kr-history-btn"
+                                            onClick={() => onKeyResultDelete(kr)}
+                                            title="Delete key result"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    )}
                                 </div>
                                 <div className="kr-progress">
                                     {editingKRProgress === kr.id ? (
