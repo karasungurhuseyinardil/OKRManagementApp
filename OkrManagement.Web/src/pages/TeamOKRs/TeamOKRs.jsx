@@ -191,7 +191,10 @@ const TeamOKRs = () => {
             setMyKeyResults(keyResults);
         } catch (err) {
             console.error('Error loading own key results:', err);
+
+            // An empty picker would say the manager has nothing to assign.
             setMyKeyResults([]);
+            notifyError(t('teamOkrs.myKeyResultsFailed'));
         }
     };
 

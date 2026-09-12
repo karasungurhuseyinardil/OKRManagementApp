@@ -42,11 +42,13 @@ function App() {
             <Route
               element={
                 <ProtectedRoute>
-                  <PeriodProvider>
-                    <FeedbackProvider>
+                  {/* Feedback sits outside the period, so loading the periods
+                      can report its own failure like anything else. */}
+                  <FeedbackProvider>
+                    <PeriodProvider>
                       <MainLayout />
-                    </FeedbackProvider>
-                  </PeriodProvider>
+                    </PeriodProvider>
+                  </FeedbackProvider>
                 </ProtectedRoute>
               }
             >

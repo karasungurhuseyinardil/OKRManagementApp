@@ -21,7 +21,7 @@ const NotificationBell = () => {
 
     // The app's own messages - what worked, what failed - kept beside the
     // server's notifications so nothing is lost once it fades from the screen.
-    const { localNotifications, markLocalRead, markAllLocalRead } = useFeedback();
+    const { localNotifications, markLocalRead, markAllLocalRead, notifyError } = useFeedback();
     const { t, language } = useI18n();
     const localUnread = localNotifications.filter((n) => !n.isRead).length;
 
@@ -74,7 +74,11 @@ const NotificationBell = () => {
             setServerNotifications(await notificationService.getMine({ take: 20 }));
         } catch (err) {
             console.error('Error loading notifications:', err);
+
+            // An empty panel would read as "nothing happened", which is a
+            // different thing from "we could not read it".
             setServerNotifications([]);
+            notifyError(t('topBar.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -95,6 +99,7 @@ const NotificationBell = () => {
                 await refreshCount();
             } catch (err) {
                 console.error('Error marking notification as read:', err);
+                notifyError(t('topBar.markReadFailed'));
             }
         }
 
@@ -114,6 +119,7 @@ const NotificationBell = () => {
             await refreshCount();
         } catch (err) {
             console.error('Error marking all notifications as read:', err);
+            notifyError(t('topBar.markAllReadFailed'));
         }
     };
 

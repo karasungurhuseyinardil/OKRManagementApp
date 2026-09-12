@@ -141,14 +141,20 @@ const UserOKRs = () => {
                 }
             })
             .catch((err) => {
-                // Only the linking controls depend on this; the page still works.
+                // Only the linking controls depend on this; the page still
+                // works. Still said out loud, because an empty picker reads as
+                // "there are no company objectives".
                 console.error('Error fetching company objectives:', err);
+
+                if (!cancelled) {
+                    notifyError(t('myOkrs.companyObjectivesFailed'));
+                }
             });
 
         return () => {
             cancelled = true;
         };
-    }, [needsCompanyObjectives, selectedPeriodId]);
+    }, [needsCompanyObjectives, selectedPeriodId, notifyError, t]);
 
     const handleAddObjective = async (e) => {
         e.preventDefault();

@@ -62,7 +62,11 @@ export const translations = {
             notifications: 'Notifications',
             notificationsWithUnread: 'Notifications, {count} unread',
             markAllRead: 'Mark all read',
-            nothingHere: 'Nothing here yet.'
+            nothingHere: 'Nothing here yet.',
+            loadFailed: 'Notifications could not be loaded.',
+            periodsFailed: 'The periods could not be loaded, so no cycle can be chosen.',
+            markReadFailed: 'That notification could not be marked as read.',
+            markAllReadFailed: 'The notifications could not be marked as read.'
         },
         login: {
             brandSubtitle: 'Transform your organization’s goals into measurable results. Track progress, align teams, and achieve excellence.',
@@ -157,6 +161,7 @@ export const translations = {
             fromAssignees: 'from assignees',
             loadingHistory: 'Loading history...',
             noCheckIns: 'No check-ins recorded yet.',
+            historyFailed: 'The history could not be loaded.',
             unknownUser: 'Unknown'
         },
         keyResult: {
@@ -198,6 +203,7 @@ export const translations = {
             linkHint: '{title} will count towards the company objective you pick, and its progress moves that objective’s figure. Only company objectives in {period} are offered.',
             countsTowards: 'Counts towards',
             selectCompanyObjective: 'Select a company objective',
+            companyObjectivesFailed: 'The company objectives could not be loaded, so there is nothing to link to.',
             addObjectiveTitle: 'Add New Objective',
             titlePlaceholder: 'Enter objective title',
             weightPlaceholder: 'Enter weight',
@@ -330,6 +336,8 @@ export const translations = {
             searchAudit: 'Search actor or summary',
             systemActor: 'System',
             auditEmpty: 'Nothing recorded yet.',
+            rolesLoadFailed: 'Failed to load the roles. Please try again.',
+            departmentsLoadFailed: 'Failed to load the departments. Please try again.',
             addPeriodTitle: 'Add Period',
             editPeriodTitle: 'Edit Period',
             namePlaceholder: '2026-Q3',
@@ -494,6 +502,7 @@ export const translations = {
             keyResultLabel: 'Key Result',
             selectKeyResult: 'Select one of your key results',
             noKeyResults: 'You have no key results to assign yet. Create one under My OKRs first.',
+            myKeyResultsFailed: 'Your key results could not be loaded, so there is nothing to assign yet.',
             sending: 'Sending...',
             send: 'Send',
             confirmDeleteObjective: 'Delete this objective?',
@@ -587,7 +596,11 @@ export const translations = {
             notifications: 'Bildirimler',
             notificationsWithUnread: 'Bildirimler, {count} okunmamış',
             markAllRead: 'Tümünü okundu işaretle',
-            nothingHere: 'Burada henüz bir şey yok.'
+            nothingHere: 'Burada henüz bir şey yok.',
+            loadFailed: 'Bildirimler yüklenemedi.',
+            periodsFailed: 'Dönemler yüklenemedi, bu yüzden bir dönem seçilemiyor.',
+            markReadFailed: 'Bildirim okundu olarak işaretlenemedi.',
+            markAllReadFailed: 'Bildirimler okundu olarak işaretlenemedi.'
         },
         login: {
             brandSubtitle: 'Kurumsal hedeflerinizi ölçülebilir sonuçlara çevirin. İlerlemeyi izleyin, takımları hizalayın, sonuç alın.',
@@ -682,6 +695,7 @@ export const translations = {
             fromAssignees: 'kabul edenlerden',
             loadingHistory: 'Geçmiş yükleniyor...',
             noCheckIns: 'Henüz kayıt yok.',
+            historyFailed: 'Geçmiş yüklenemedi.',
             unknownUser: 'Bilinmiyor'
         },
         keyResult: {
@@ -723,6 +737,7 @@ export const translations = {
             linkHint: '{title}, seçtiğiniz şirket hedefine sayılır ve ilerlemesi o hedefin rakamını oynatır. Yalnızca {period} dönemindeki şirket hedefleri listelenir.',
             countsTowards: 'Şuna sayılsın',
             selectCompanyObjective: 'Bir şirket hedefi seçin',
+            companyObjectivesFailed: 'Şirket hedefleri yüklenemedi, bu yüzden bağlanacak bir hedef görünmüyor.',
             addObjectiveTitle: 'Yeni hedef ekle',
             titlePlaceholder: 'Hedef başlığını girin',
             weightPlaceholder: 'Ağırlık girin',
@@ -855,6 +870,8 @@ export const translations = {
             searchAudit: 'Kullanıcı ya da özet ara',
             systemActor: 'Sistem',
             auditEmpty: 'Henüz kayıt yok.',
+            rolesLoadFailed: 'Roller yüklenemedi. Lütfen tekrar deneyin.',
+            departmentsLoadFailed: 'Departmanlar yüklenemedi. Lütfen tekrar deneyin.',
             addPeriodTitle: 'Dönem ekle',
             editPeriodTitle: 'Dönemi düzenle',
             namePlaceholder: '2026-Q3',
@@ -1019,6 +1036,7 @@ export const translations = {
             keyResultLabel: 'Key result',
             selectKeyResult: 'Key result’larınızdan birini seçin',
             noKeyResults: 'Atayacak key result’ınız yok. Önce OKR’larım sayfasından bir tane oluşturun.',
+            myKeyResultsFailed: 'Key result’larınız yüklenemedi, bu yüzden atanacak bir şey görünmüyor.',
             sending: 'Gönderiliyor...',
             send: 'Gönder',
             confirmDeleteObjective: 'Bu hedef silinsin mi?',

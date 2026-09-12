@@ -25,6 +25,7 @@ import {
 import ProgressBar from './ProgressBar';
 import { keyResultTransactionService } from '../../services';
 import { useI18n } from '../../context/useI18n';
+import { useFeedback } from '../../context/useFeedback';
 import './OKRCard.css';
 
 const OKRCard = ({
@@ -42,6 +43,7 @@ const OKRCard = ({
     canEditProgress = true
 }) => {
     const { t, language } = useI18n();
+    const { notifyError } = useFeedback();
     const [isExpanded, setIsExpanded] = useState(false);
     const [editingProgress, setEditingProgress] = useState(false);
     const [editingKRProgress, setEditingKRProgress] = useState(null);
@@ -60,6 +62,9 @@ const OKRCard = ({
     const [openHistoryKrId, setOpenHistoryKrId] = useState(null);
     const [historyByKrId, setHistoryByKrId] = useState({});
     const [historyLoadingKrId, setHistoryLoadingKrId] = useState(null);
+    // Which key result's history could not be read. Kept apart from an
+    // empty history, because they are not the same thing to a reader.
+    const [historyFailedKrId, setHistoryFailedKrId] = useState(null);
 
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
@@ -138,12 +143,17 @@ const OKRCard = ({
 
     const loadHistory = async (krId) => {
         setHistoryLoadingKrId(krId);
+        setHistoryFailedKrId(null);
         try {
             const entries = await keyResultTransactionService.getByKeyResultId(krId);
             setHistoryByKrId((prev) => ({ ...prev, [krId]: entries }));
         } catch (err) {
             console.error('Error loading key result history:', err);
-            setHistoryByKrId((prev) => ({ ...prev, [krId]: [] }));
+
+            // Not an empty history: saying "no check-ins" here would be a
+            // different fact from "we could not read them".
+            setHistoryFailedKrId(krId);
+            notifyError(t('okrCard.historyFailed'));
         } finally {
             setHistoryLoadingKrId(null);
         }
@@ -537,6 +547,10 @@ const OKRCard = ({
                                         {historyLoadingKrId === kr.id ? (
                                             <div className="kr-history-empty">
                                                 <Loader2 size={14} className="spin" /> {t('okrCard.loadingHistory')}
+                                            </div>
+                                        ) : historyFailedKrId === kr.id ? (
+                                            <div className="kr-history-empty">
+                                                {t('okrCard.historyFailed')}
                                             </div>
                                         ) : historyByKrId[kr.id]?.length ? (
                                             <ul className="kr-history-list">

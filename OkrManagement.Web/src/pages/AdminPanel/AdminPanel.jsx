@@ -134,7 +134,8 @@ const AdminPanel = () => {
     const hasAccess = isAdmin || canOpenAdminPanel(hasPermission);
 
     const [users, setUsers] = useState([]);
-    const [roles, setRoles] = useState(MOCK_ROLES);
+    // Starts empty: fabricated roles would read as if they came from the API.
+    const [roles, setRoles] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [periods, setPeriods] = useState([]);
     // The user list is paged server-side; these mirror what the API returned.
@@ -409,17 +410,20 @@ const AdminPanel = () => {
     const fetchRoles = useCallback(async () => {
         try {
             if (MOCK_MODE) {
-                // Keep default MOCK_ROLES
+                setRoles(MOCK_ROLES);
                 return;
             }
             const result = await roleService.getAll();
             setRoles(result.data || result.Data || []);
         } catch (err) {
             console.error('Error fetching roles:', err);
-            // Fallback to basic roles if API fails
-            setRoles(MOCK_ROLES);
+
+            // An empty list and a message, not invented roles: editing or
+            // deleting one of those would act on an id nobody chose.
+            setRoles([]);
+            notifyError(t('admin.rolesLoadFailed'));
         }
-    }, []);
+    }, [notifyError, t]);
 
     const fetchDepartments = useCallback(async () => {
         try {
@@ -428,8 +432,10 @@ const AdminPanel = () => {
             setDepartments(result.data || result.Data || []);
         } catch (err) {
             console.error('Error fetching departments:', err);
+            setDepartments([]);
+            notifyError(t('admin.departmentsLoadFailed'));
         }
-    }, []);
+    }, [notifyError, t]);
 
     // Reference data, fetched once. Each of these callbacks is stable, so this
     // runs on mount and not again.
