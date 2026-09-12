@@ -7,6 +7,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import {
     userService,
     roleService,
@@ -78,14 +79,14 @@ const MOCK_ROLES = [
 
 // Permission modules and actions - granular permission system
 const PERMISSION_MODULES = [
-    { id: 'Users', label: 'Users', actions: ['View', 'Add', 'Edit', 'Delete'] },
-    { id: 'Roles', label: 'Roles', actions: ['View', 'Add', 'Edit', 'Delete'] },
-    { id: 'Departments', label: 'Departments', actions: ['View', 'Add', 'Edit', 'Delete'] },
-    { id: 'CompanyOKRs', label: 'Company OKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
-    { id: 'TeamOKRs', label: 'Team OKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
-    { id: 'Periods', label: 'Periods', actions: ['View', 'Add', 'Edit', 'Delete'] },
-    { id: 'AuditLogs', label: 'Audit Log', actions: ['View'] },
-    { id: 'OrganizationTree', label: 'Organization Tree', actions: ['View'] }
+    { id: 'Users', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'Roles', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'Departments', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'CompanyOKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'TeamOKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'Periods', actions: ['View', 'Add', 'Edit', 'Delete'] },
+    { id: 'AuditLogs', actions: ['View'] },
+    { id: 'OrganizationTree', actions: ['View'] }
 ];
 
 const ACTION_ICONS = {
@@ -145,6 +146,7 @@ const AdminPanel = () => {
     const [auditPaging, setAuditPaging] = useState({ totalCount: 0, totalPages: 0 });
     const [loading, setLoading] = useState(true);
     const { notifySuccess, notifyError, confirm } = useFeedback();
+    const { t } = useI18n();
     // Opens on the first tab the caller can see; someone with only the audit
     // log would otherwise land on an empty Periods tab.
     const [activeTab, setActiveTab] = useState(
@@ -260,11 +262,11 @@ const AdminPanel = () => {
             }
         } catch (err) {
             console.error('Error fetching users:', err);
-            notifyError('Error loading users.');
+            notifyError(t('admin.usersLoadFailed'));
         } finally {
             setLoading(false);
         }
-    }, [userSearch, userPage, notifyError]);
+    }, [userSearch, userPage, notifyError, t]);
 
     const fetchAuditLogs = useCallback(async () => {
         try {
@@ -277,18 +279,18 @@ const AdminPanel = () => {
             setAuditPaging({ totalCount: result.totalCount, totalPages: result.totalPages });
         } catch (err) {
             console.error('Error fetching audit logs:', err);
-            notifyError('Error loading the audit log.');
+            notifyError(t('admin.auditLoadFailed'));
         }
-    }, [auditAction, auditSearch, auditPage, notifyError]);
+    }, [auditAction, auditSearch, auditPage, notifyError, t]);
 
     const fetchPeriods = useCallback(async () => {
         try {
             setPeriods(await periodService.getAll());
         } catch (err) {
             console.error('Error fetching periods:', err);
-            notifyError('Error loading periods.');
+            notifyError(t('admin.periodsLoadFailed'));
         }
-    }, [notifyError]);
+    }, [notifyError, t]);
 
     const reloadPeriods = async () => {
         await fetchPeriods();
@@ -303,11 +305,11 @@ const AdminPanel = () => {
             await periodService.create(newPeriod);
             setNewPeriod({ name: '', startDate: '', endDate: '', isCurrent: false });
             setIsAddPeriodModalOpen(false);
-            notifySuccess('Period created.');
+            notifySuccess(t('admin.periodCreated'));
             await reloadPeriods();
         } catch (err) {
             console.error('Error creating period:', err);
-            notifyError(err.response?.data?.message || 'Error creating period.');
+            notifyError(err.response?.data?.message || t('admin.periodCreateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -330,11 +332,11 @@ const AdminPanel = () => {
             await periodService.update(editingPeriod.id, editingPeriod);
             setIsEditPeriodModalOpen(false);
             setEditingPeriod(null);
-            notifySuccess('Period updated.');
+            notifySuccess(t('admin.periodUpdated'));
             await reloadPeriods();
         } catch (err) {
             console.error('Error updating period:', err);
-            notifyError(err.response?.data?.message || 'Error updating period.');
+            notifyError(err.response?.data?.message || t('admin.periodUpdateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -343,14 +345,14 @@ const AdminPanel = () => {
     const handleTogglePeriodClosed = async (period) => {
         const confirmed = await confirm(period.isClosed
             ? {
-                title: `Reopen ${period.name}?`,
-                message: 'Its objectives become editable again.',
-                confirmLabel: 'Reopen'
+                title: t('admin.confirmReopenTitle', { period: period.name }),
+                message: t('admin.confirmReopenMessage'),
+                confirmLabel: t('admin.reopen')
             }
             : {
-                title: `Close ${period.name}?`,
-                message: 'Everything in it stays readable and keeps reporting, but nothing can be changed until it is reopened.',
-                confirmLabel: 'Close period',
+                title: t('admin.confirmCloseTitle', { period: period.name }),
+                message: t('admin.confirmCloseMessage'),
+                confirmLabel: t('admin.closePeriod'),
                 danger: true
             });
         if (!confirmed) return;
@@ -358,45 +360,45 @@ const AdminPanel = () => {
         try {
             if (period.isClosed) {
                 await periodService.reopen(period.id);
-                notifySuccess('Period reopened.');
+                notifySuccess(t('admin.periodReopened'));
             } else {
                 await periodService.close(period.id);
-                notifySuccess('Period closed.');
+                notifySuccess(t('admin.periodClosed'));
             }
 
             await reloadPeriods();
         } catch (err) {
             console.error('Error changing the period state:', err);
-            notifyError(err.response?.data?.message || 'Error changing the period state.');
+            notifyError(err.response?.data?.message || t('admin.periodStateFailed'));
         }
     };
 
     const handleSetCurrentPeriod = async (id) => {
         try {
             await periodService.setCurrent(id);
-            notifySuccess('Current period changed.');
+            notifySuccess(t('admin.currentPeriodChanged'));
             await reloadPeriods();
         } catch (err) {
             console.error('Error setting current period:', err);
-            notifyError(err.response?.data?.message || 'Error setting current period.');
+            notifyError(err.response?.data?.message || t('admin.currentPeriodFailed'));
         }
     };
 
     const handleDeletePeriod = async (period) => {
         const confirmed = await confirm({
-            title: `Delete the period ${period.name}?`,
-            confirmLabel: 'Delete',
+            title: t('admin.confirmDeletePeriod', { period: period.name }),
+            confirmLabel: t('common.delete'),
             danger: true
         });
         if (!confirmed) return;
 
         try {
             await periodService.delete(period.id);
-            notifySuccess('Period deleted.');
+            notifySuccess(t('admin.periodDeleted'));
             await reloadPeriods();
         } catch (err) {
             console.error('Error deleting period:', err);
-            notifyError(err.response?.data?.message || 'Error deleting period.');
+            notifyError(err.response?.data?.message || t('admin.periodDeleteFailed'));
         }
     };
 
@@ -485,11 +487,11 @@ const AdminPanel = () => {
                     role: [selectedRole?.name || 'User']
                 };
                 setUsers([...users, newMockUser]);
-                notifySuccess('User created successfully.');
+                notifySuccess(t('admin.userCreated'));
             } else {
                 await userService.create(newUser);
                 await fetchUsers();
-                notifySuccess('User successfully created.');
+                notifySuccess(t('admin.userCreated'));
             }
 
             setNewUser({
@@ -503,7 +505,7 @@ const AdminPanel = () => {
             setIsAddUserModalOpen(false);
         } catch (err) {
             console.error('Error creating user:', err);
-            notifyError('Error creating user.');
+            notifyError(t('admin.userCreateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -540,7 +542,7 @@ const AdminPanel = () => {
                         }
                         : u
                 ));
-                notifySuccess('User successfully updated.');
+                notifySuccess(t('admin.userUpdated'));
             } else {
                 await userService.update(editingUser.id, {
                     firstName: editingUser.firstName,
@@ -551,14 +553,14 @@ const AdminPanel = () => {
                     roleId: editingUser.roleId
                 });
                 await fetchUsers();
-                notifySuccess('User successfully updated.');
+                notifySuccess(t('admin.userUpdated'));
             }
 
             setIsEditUserModalOpen(false);
             setEditingUser(null);
         } catch (err) {
             console.error('Error updating user:', err);
-            notifyError('Error updating user.');
+            notifyError(t('admin.userUpdateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -567,13 +569,13 @@ const AdminPanel = () => {
     const handleToggleUserStatus = async (user) => {
         // Don't allow toggling self
         if (user.id === parseInt(getUserId())) {
-            notifyError('You cannot change your own status.');
+            notifyError(t('admin.ownStatusLocked'));
             return;
         }
 
         // Don't allow toggling other admins
         if (isAdminUser(user)) {
-            notifyError('Admin user status cannot be changed.');
+            notifyError(t('admin.adminStatusLocked'));
             return;
         }
 
@@ -595,10 +597,12 @@ const AdminPanel = () => {
                 });
                 await fetchUsers();
             }
-            notifySuccess(`User status set to ${newStatus ? 'active' : 'inactive'}.`);
+            notifySuccess(t('admin.userStatusSet', {
+                status: newStatus ? t('admin.statusActive') : t('admin.statusInactive')
+            }));
         } catch (err) {
             console.error('Error toggling user status:', err);
-            notifyError('Error updating user status.');
+            notifyError(t('admin.userStatusFailed'));
         } finally {
             setTogglingUserId(null);
         }
@@ -608,9 +612,9 @@ const AdminPanel = () => {
         const name = `${user.firstName} ${user.lastName}`;
 
         const confirmed = await confirm({
-            title: `Reset the password for ${name}?`,
-            message: 'Their current password stops working immediately and every session they have is signed out.',
-            confirmLabel: 'Reset password',
+            title: t('admin.confirmResetTitle', { name }),
+            message: t('admin.confirmResetMessage'),
+            confirmLabel: t('admin.resetPassword'),
             danger: true
         });
         if (!confirmed) return;
@@ -622,7 +626,7 @@ const AdminPanel = () => {
             setResetResult({ name, email: user.emailAddress, temporaryPassword });
         } catch (err) {
             console.error('Error resetting password:', err);
-            notifyError(err.response?.data?.message || 'Error resetting the password.');
+            notifyError(err.response?.data?.message || t('admin.resetFailed'));
         } finally {
             setResettingUserId(null);
         }
@@ -634,7 +638,7 @@ const AdminPanel = () => {
         const userRoles = Array.isArray(userToDelete?.role) ? userToDelete.role : [userToDelete?.role];
 
         if (userRoles.includes('Admin')) {
-            notifyError('Admin user cannot be deleted.');
+            notifyError(t('admin.adminDeleteLocked'));
             return;
         }
 
@@ -654,38 +658,38 @@ const AdminPanel = () => {
             try {
                 if (MOCK_MODE) {
                     setUsers(users.filter(u => u.id !== id));
-                    notifySuccess('User successfully deleted.');
+                    notifySuccess(t('admin.userDeleted'));
                 } else {
                     await userService.delete(id);
                     await fetchUsers();
-                    notifySuccess('User successfully deleted.');
+                    notifySuccess(t('admin.userDeleted'));
                 }
             } catch (err) {
                 console.error('Error deleting user:', err);
-                notifyError('Error deleting user.');
+                notifyError(t('admin.userDeleteFailed'));
             }
         } else if (type === 'role') {
             try {
                 if (MOCK_MODE) {
                     setRoles(roles.filter(r => r.id !== id));
-                    notifySuccess('Role successfully deleted.');
+                    notifySuccess(t('admin.roleDeleted'));
                 } else {
                     await roleService.delete(id);
                     await fetchRoles();
-                    notifySuccess('Role successfully deleted.');
+                    notifySuccess(t('admin.roleDeleted'));
                 }
             } catch (err) {
                 console.error('Error deleting role:', err);
-                notifyError(err.response?.data?.message || 'Error deleting role.');
+                notifyError(err.response?.data?.message || t('admin.roleDeleteFailed'));
             }
         } else if (type === 'department') {
             try {
                 await departmentService.delete(id);
                 await fetchDepartments();
-                notifySuccess('Department successfully deleted.');
+                notifySuccess(t('admin.departmentDeleted'));
             } catch (err) {
                 console.error('Error deleting department:', err);
-                notifyError(err.response?.data?.message || 'Error deleting department.');
+                notifyError(err.response?.data?.message || t('admin.departmentDeleteFailed'));
             }
         }
     };
@@ -695,7 +699,7 @@ const AdminPanel = () => {
 
         // Don't allow creating Admin role
         if (newRole.name.trim().toLowerCase() === 'admin') {
-            notifyError('Cannot create Admin role.');
+            notifyError(t('admin.adminRoleCreateLocked'));
             return;
         }
 
@@ -708,18 +712,18 @@ const AdminPanel = () => {
                     name: newRole.name
                 };
                 setRoles([...roles, newMockRole]);
-                notifySuccess('Role successfully created.');
+                notifySuccess(t('admin.roleCreated'));
             } else {
                 await roleService.create(newRole);
                 await fetchRoles();
-                notifySuccess('Role successfully created.');
+                notifySuccess(t('admin.roleCreated'));
             }
 
             setNewRole({ name: '', permissions: [] });
             setIsAddRoleModalOpen(false);
         } catch (err) {
             console.error('Error creating role:', err);
-            notifyError('Error creating role.');
+            notifyError(t('admin.roleCreateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -740,7 +744,7 @@ const AdminPanel = () => {
 
         // Don't allow renaming to Admin
         if (editingRole.name.trim().toLowerCase() === 'admin' && roles.find(r => r.id === editingRole.id)?.name !== 'Admin') {
-            notifyError('Cannot rename role to Admin.');
+            notifyError(t('admin.adminRoleRenameLocked'));
             return;
         }
 
@@ -749,18 +753,18 @@ const AdminPanel = () => {
         try {
             if (MOCK_MODE) {
                 setRoles(roles.map(r => r.id === editingRole.id ? editingRole : r));
-                notifySuccess('Role successfully updated.');
+                notifySuccess(t('admin.roleUpdated'));
             } else {
                 await roleService.update(editingRole.id, { name: editingRole.name, permissions: editingRole.permissions });
                 await fetchRoles();
-                notifySuccess('Role successfully updated.');
+                notifySuccess(t('admin.roleUpdated'));
             }
 
             setIsEditRoleModalOpen(false);
             setEditingRole(null);
         } catch (err) {
             console.error('Error updating role:', err);
-            notifyError('Error updating role.');
+            notifyError(t('admin.roleUpdateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -784,12 +788,12 @@ const AdminPanel = () => {
         try {
             await departmentService.create({ name: newDepartment.name });
             await fetchDepartments();
-            notifySuccess('Department successfully added.');
+            notifySuccess(t('admin.departmentAdded'));
             setIsAddDeptModalOpen(false);
             setNewDepartment({ name: '' });
         } catch (err) {
             console.error('Error adding department:', err);
-            notifyError(err.response?.data?.message || 'Error adding department.');
+            notifyError(err.response?.data?.message || t('admin.departmentAddFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -806,12 +810,12 @@ const AdminPanel = () => {
         try {
             await departmentService.update(editingDepartment.id, { name: editingDepartment.name });
             await fetchDepartments();
-            notifySuccess('Department successfully updated.');
+            notifySuccess(t('admin.departmentUpdated'));
             setIsEditDeptModalOpen(false);
             setEditingDepartment(null);
         } catch (err) {
             console.error('Error updating department:', err);
-            notifyError(err.response?.data?.message || 'Error updating department.');
+            notifyError(err.response?.data?.message || t('admin.departmentUpdateFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -839,8 +843,8 @@ const AdminPanel = () => {
             <div className="admin-page animate-fadeIn">
                 <div className="access-denied card">
                     <Shield size={64} />
-                    <h2>Access Denied</h2>
-                    <p>You do not have permission to access the Admin Panel.</p>
+                    <h2>{t('admin.accessDeniedTitle')}</h2>
+                    <p>{t('admin.accessDeniedBody')}</p>
                 </div>
             </div>
         );
@@ -861,19 +865,17 @@ const AdminPanel = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <Shield size={32} className="title-icon" />
-                        Admin Panel
+                        {t('admin.title')}
                     </h1>
                     <button
                         className="btn btn-secondary"
                         onClick={fetchUsers}
                     >
                         <RefreshCw size={18} />
-                        Refresh
+                        {t('common.refresh')}
                     </button>
                 </div>
-                <p className="page-subtitle">
-                    Manage users, roles and departments
-                </p>
+                <p className="page-subtitle">{t('admin.subtitle')}</p>
             </div>
 
             {/* Tabs */}
@@ -884,7 +886,7 @@ const AdminPanel = () => {
                         onClick={() => setActiveTab('users')}
                     >
                         <Users size={18} />
-                        Users ({userPaging.totalCount})
+                        {t('admin.tabUsers', { count: userPaging.totalCount })}
                     </button>
                 )}
                 {canManageRoles && (
@@ -893,7 +895,7 @@ const AdminPanel = () => {
                         onClick={() => setActiveTab('roles')}
                     >
                         <Shield size={18} />
-                        Roles ({roles.length})
+                        {t('admin.tabRoles', { count: roles.length })}
                     </button>
                 )}
                 {canManageDepartments && (
@@ -902,7 +904,7 @@ const AdminPanel = () => {
                         onClick={() => setActiveTab('departments')}
                     >
                         <Building2 size={18} />
-                        Departments ({departments.length})
+                        {t('admin.tabDepartments', { count: departments.length })}
                     </button>
                 )}
                 {canManagePeriods && (
@@ -911,7 +913,7 @@ const AdminPanel = () => {
                         onClick={() => setActiveTab('periods')}
                     >
                         <CalendarRange size={18} />
-                        Periods ({periods.length})
+                        {t('admin.tabPeriods', { count: periods.length })}
                     </button>
                 )}
                 {canViewAuditLogs && (
@@ -920,7 +922,7 @@ const AdminPanel = () => {
                         onClick={() => setActiveTab('audit')}
                     >
                         <ScrollText size={18} />
-                        Audit Log
+                        {t('admin.tabAudit')}
                     </button>
                 )}
             </div>
@@ -929,14 +931,14 @@ const AdminPanel = () => {
             {activeTab === 'users' && canManageUsers && (
                 <div className="admin-section">
                     <div className="section-header">
-                        <h3>User Management</h3>
+                        <h3>{t('admin.userManagement')}</h3>
                         <div className="section-header-actions">
                             <label className="search-box">
                                 <Search size={16} />
                                 <input
                                     type="search"
                                     className="search-input"
-                                    placeholder="Search name, e-mail or department"
+                                    placeholder={t('admin.searchUsers')}
                                     value={userSearch}
                                     onChange={(e) => changeUserSearch(e.target.value)}
                                 />
@@ -947,7 +949,7 @@ const AdminPanel = () => {
                                     onClick={openAddUserModal}
                                 >
                                     <UserPlus size={18} />
-                                    Add User
+                                    {t('admin.addUser')}
                                 </button>
                             )}
                         </div>
@@ -957,13 +959,13 @@ const AdminPanel = () => {
                         <table className="users-table">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
-                                    <th>Full Name</th>
-                                    <th>Email</th>
-                                    <th>Department</th>
-                                    <th>Roles</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
+                                    <th>{t('admin.colId')}</th>
+                                    <th>{t('admin.colFullName')}</th>
+                                    <th>{t('admin.colEmail')}</th>
+                                    <th>{t('admin.colDepartment')}</th>
+                                    <th>{t('admin.colRoles')}</th>
+                                    <th>{t('admin.colStatus')}</th>
+                                    <th>{t('admin.colActions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -988,50 +990,56 @@ const AdminPanel = () => {
                                         </td>
                                         <td>
                                             <span className={`status-badge ${user.isActive ? 'active' : 'inactive'}`}>
-                                                {user.isActive ? 'Active' : 'Inactive'}
+                                                {user.isActive ? t('admin.active') : t('admin.inactive')}
                                             </span>
                                         </td>
                                         <td>
                                             <div className="admin-user-actions">
                                                 <button
                                                     className={`btn btn-sm btn-ghost ${user.isActive ? 'btn-status-active' : 'btn-status-inactive'}`}
-                                                    title={user.isActive ? 'Deactivate' : 'Activate'}
+                                                    title={user.isActive ? t('admin.deactivate') : t('admin.activate')}
                                                     onClick={() => handleToggleUserStatus(user)}
                                                     hidden={!canEditUsers}
                                                     disabled={user.id === parseInt(getUserId()) || isAdminUser(user) || togglingUserId === user.id}
                                                 >
                                                     {togglingUserId === user.id ? <RefreshCw size={16} className="spin" /> : (user.isActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />)}
-                                                    <span>{togglingUserId === user.id ? '...' : (user.isActive ? 'Inactive' : 'Active')}</span>
+                                                    <span>
+                                                        {togglingUserId === user.id
+                                                            ? '...'
+                                                            : (user.isActive ? t('admin.inactive') : t('admin.active'))}
+                                                    </span>
                                                 </button>
                                                 <button
                                                     className="btn btn-sm btn-ghost"
-                                                    title="Edit"
+                                                    title={t('common.edit')}
                                                     onClick={() => handleEditUser(user)}
                                                     hidden={!canEditUsers}
                                                     disabled={isAdminUser(user)}
                                                 >
                                                     <Edit2 size={16} />
-                                                    <span>Edit</span>
+                                                    <span>{t('common.edit')}</span>
                                                 </button>
                                                 <button
                                                     className="btn btn-sm btn-ghost"
-                                                    title="Reset password"
+                                                    title={t('admin.resetPasswordTooltip')}
                                                     onClick={() => handleResetPassword(user)}
                                                     hidden={!canEditUsers}
                                                     disabled={resettingUserId === user.id}
                                                 >
                                                     <KeyRound size={16} />
-                                                    <span>{resettingUserId === user.id ? '...' : 'Reset'}</span>
+                                                    <span>
+                                                        {resettingUserId === user.id ? '...' : t('admin.reset')}
+                                                    </span>
                                                 </button>
                                                 <button
                                                     className="btn btn-sm btn-ghost btn-danger"
-                                                    title="Delete"
+                                                    title={t('common.delete')}
                                                     onClick={() => handleDeleteUser(user.id)}
                                                     hidden={!canDeleteUsers}
                                                     disabled={user.id === parseInt(getUserId()) || isAdminUser(user)}
                                                 >
                                                     <Trash2 size={16} />
-                                                    <span>Delete</span>
+                                                    <span>{t('common.delete')}</span>
                                                 </button>
                                             </div>
                                         </td>
@@ -1049,17 +1057,21 @@ const AdminPanel = () => {
                                 disabled={userPage <= 1}
                             >
                                 <ChevronLeft size={16} />
-                                Previous
+                                {t('admin.previous')}
                             </button>
                             <span className="pager-status">
-                                Page {userPage} of {userPaging.totalPages} &middot; {userPaging.totalCount} users
+                                {t('admin.pagerUsers', {
+                                    page: userPage,
+                                    pages: userPaging.totalPages,
+                                    count: userPaging.totalCount
+                                })}
                             </span>
                             <button
                                 className="btn btn-sm btn-ghost"
                                 onClick={() => setUserPage((page) => Math.min(page + 1, userPaging.totalPages))}
                                 disabled={userPage >= userPaging.totalPages}
                             >
-                                Next
+                                {t('admin.next')}
                                 <ChevronRight size={16} />
                             </button>
                         </div>
@@ -1071,14 +1083,14 @@ const AdminPanel = () => {
             {activeTab === 'roles' && canManageRoles && (
                 <div className="admin-section">
                     <div className="section-header">
-                        <h3>Role Management</h3>
+                        <h3>{t('admin.roleManagement')}</h3>
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddRoleModalOpen(true)}
                             hidden={!canAddRoles}
                         >
                             <Plus size={18} />
-                            Add Role
+                            {t('admin.addRole')}
                         </button>
                     </div>
 
@@ -1089,37 +1101,43 @@ const AdminPanel = () => {
                                     <Shield size={24} className={`role-icon role-${role.name.toLowerCase()}`} />
                                     <div className="role-info">
                                         <h4>{role.name}</h4>
-                                        <span className="role-id">ID: {role.id}</span>
+                                        <span className="role-id">{t('admin.roleId', { id: role.id })}</span>
                                     </div>
                                 </div>
                                 <div className="role-description">
-                                    {role.name === 'Admin' && 'Has all system privileges'}
-                                    {role.name === 'Manager' && 'Team and OKR management'}
-                                    {role.name === 'User' && 'Can manage own OKRs'}
-                                    {!['Admin', 'Manager', 'User'].includes(role.name) && 'Custom role'}
+                                    {role.name === 'Admin' && t('admin.roleDescAdmin')}
+                                    {role.name === 'Manager' && t('admin.roleDescManager')}
+                                    {role.name === 'User' && t('admin.roleDescUser')}
+                                    {!['Admin', 'Manager', 'User'].includes(role.name) && t('admin.roleDescCustom')}
                                 </div>
                                 <div className="role-permissions-preview">
-                                    <small>{role.permissions ? role.permissions.length : 0} permissions</small>
+                                    <small>
+                                        {t('admin.permissionCount', {
+                                            count: role.permissions ? role.permissions.length : 0
+                                        })}
+                                    </small>
                                 </div>
                                 <div className="role-actions">
                                     <button
                                         className="btn btn-sm btn-ghost"
-                                        title="Edit permissions"
+                                        title={t('admin.editPermissions')}
                                         onClick={() => handleEditRole(role)}
                                         hidden={!canEditRoles}
                                     >
                                         <Edit2 size={14} />
-                                        Edit
+                                        {t('common.edit')}
                                     </button>
                                     <button
                                         className="btn btn-sm btn-ghost btn-danger"
-                                        title={isSystemRole(role) ? `${role.name} sistem rolü silinemez` : 'Delete'}
+                                        title={isSystemRole(role)
+                                            ? t('admin.systemRoleLocked', { role: role.name })
+                                            : t('common.delete')}
                                         onClick={() => handleDeleteRole(role.id)}
                                         hidden={!canDeleteRoles}
                                         disabled={isSystemRole(role)}
                                     >
                                         <Trash2 size={14} />
-                                        Delete
+                                        {t('common.delete')}
                                     </button>
                                 </div>
                             </div>
@@ -1132,14 +1150,14 @@ const AdminPanel = () => {
             {activeTab === 'departments' && canManageDepartments && (
                 <div className="admin-section">
                     <div className="section-header">
-                        <h3>Department Management</h3>
+                        <h3>{t('admin.departmentManagement')}</h3>
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddDeptModalOpen(true)}
                             hidden={!canAddDepartments}
                         >
                             <Plus size={18} />
-                            Add Department
+                            {t('admin.addDepartment')}
                         </button>
                     </div>
 
@@ -1147,9 +1165,9 @@ const AdminPanel = () => {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Actions</th>
+                                    <th>{t('admin.colId')}</th>
+                                    <th>{t('admin.colName')}</th>
+                                    <th>{t('admin.colActions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1161,21 +1179,21 @@ const AdminPanel = () => {
                                             <div className="admin-user-actions">
                                                 <button
                                                     className="btn btn-sm btn-ghost"
-                                                    title="Edit"
+                                                    title={t('common.edit')}
                                                     onClick={() => handleEditDepartment(dept)}
                                                     hidden={!canEditDepartments}
                                                 >
                                                     <Edit2 size={16} />
-                                                    <span>Edit</span>
+                                                    <span>{t('common.edit')}</span>
                                                 </button>
                                                 <button
                                                     className="btn btn-sm btn-ghost btn-danger"
-                                                    title="Delete"
+                                                    title={t('common.delete')}
                                                     onClick={() => handleDeleteDepartment(dept.id)}
                                                     hidden={!canDeleteDepartments}
                                                 >
                                                     <Trash2 size={16} />
-                                                    <span>Delete</span>
+                                                    <span>{t('common.delete')}</span>
                                                 </button>
                                             </div>
                                         </td>
@@ -1191,14 +1209,14 @@ const AdminPanel = () => {
             {activeTab === 'periods' && canManagePeriods && (
                 <div className="admin-section">
                     <div className="section-header">
-                        <h3>Period Management</h3>
+                        <h3>{t('admin.periodManagement')}</h3>
                         <button
                             className="btn btn-primary"
                             onClick={() => setIsAddPeriodModalOpen(true)}
                             hidden={!canAddPeriods}
                         >
                             <Plus size={18} />
-                            Add Period
+                            {t('admin.addPeriod')}
                         </button>
                     </div>
 
@@ -1206,11 +1224,11 @@ const AdminPanel = () => {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>Name</th>
-                                    <th>Start</th>
-                                    <th>End</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
+                                    <th>{t('admin.colName')}</th>
+                                    <th>{t('admin.colStart')}</th>
+                                    <th>{t('admin.colEnd')}</th>
+                                    <th>{t('admin.colStatus')}</th>
+                                    <th>{t('admin.colActions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1221,11 +1239,11 @@ const AdminPanel = () => {
                                         <td>{period.endDate?.slice(0, 10)}</td>
                                         <td>
                                             {period.isCurrent ? (
-                                                <span className="status-badge active">Current</span>
+                                                <span className="status-badge active">{t('admin.periodCurrent')}</span>
                                             ) : period.isClosed ? (
-                                                <span className="status-badge inactive">Closed</span>
+                                                <span className="status-badge inactive">{t('admin.periodClosedBadge')}</span>
                                             ) : (
-                                                <span className="status-badge">Open</span>
+                                                <span className="status-badge">{t('admin.periodOpen')}</span>
                                             )}
                                         </td>
                                         <td>
@@ -1233,45 +1251,47 @@ const AdminPanel = () => {
                                                 {!period.isCurrent && (
                                                     <button
                                                         className="btn btn-sm btn-ghost"
-                                                        title="Make this the current period"
+                                                        title={t('admin.setCurrentTooltip')}
                                                         onClick={() => handleSetCurrentPeriod(period.id)}
                                                         hidden={!canEditPeriods}
                                                     >
                                                         <CalendarCheck size={16} />
-                                                        <span>Set current</span>
+                                                        <span>{t('admin.setCurrent')}</span>
                                                     </button>
                                                 )}
                                                 {!period.isCurrent && (
                                                     <button
                                                         className="btn btn-sm btn-ghost"
                                                         title={period.isClosed
-                                                            ? 'Reopen this period for editing'
-                                                            : 'Close this period to further changes'}
+                                                            ? t('admin.reopenTooltip')
+                                                            : t('admin.closeTooltip')}
                                                         onClick={() => handleTogglePeriodClosed(period)}
                                                         hidden={!canEditPeriods}
                                                     >
                                                         {period.isClosed ? <LockOpen size={16} /> : <Lock size={16} />}
-                                                        <span>{period.isClosed ? 'Reopen' : 'Close'}</span>
+                                                        <span>
+                                                            {period.isClosed ? t('admin.reopen') : t('admin.close')}
+                                                        </span>
                                                     </button>
                                                 )}
                                                 <button
                                                     className="btn btn-sm btn-ghost"
-                                                    title="Edit"
+                                                    title={t('common.edit')}
                                                     onClick={() => handleEditPeriod(period)}
                                                     hidden={!canEditPeriods}
                                                 >
                                                     <Edit2 size={16} />
-                                                    <span>Edit</span>
+                                                    <span>{t('common.edit')}</span>
                                                 </button>
                                                 <button
                                                     className="btn btn-sm btn-ghost btn-danger"
-                                                    title="Delete"
+                                                    title={t('common.delete')}
                                                     onClick={() => handleDeletePeriod(period)}
                                                     hidden={!canDeletePeriods}
                                                     disabled={period.isCurrent}
                                                 >
                                                     <Trash2 size={16} />
-                                                    <span>Delete</span>
+                                                    <span>{t('common.delete')}</span>
                                                 </button>
                                             </div>
                                         </td>
@@ -1287,14 +1307,14 @@ const AdminPanel = () => {
             {activeTab === 'audit' && canViewAuditLogs && (
                 <div className="admin-section">
                     <div className="section-header">
-                        <h3>Audit Log</h3>
+                        <h3>{t('admin.auditLog')}</h3>
                         <div className="section-header-actions">
                             <select
                                 className="form-input audit-action-filter"
                                 value={auditAction}
                                 onChange={(e) => changeAuditAction(e.target.value)}
                             >
-                                <option value="">All actions</option>
+                                <option value="">{t('admin.allActions')}</option>
                                 {AUDIT_ACTIONS.map((action) => (
                                     <option key={action} value={action}>{action}</option>
                                 ))}
@@ -1304,7 +1324,7 @@ const AdminPanel = () => {
                                 <input
                                     type="search"
                                     className="search-input"
-                                    placeholder="Search actor or summary"
+                                    placeholder={t('admin.searchAudit')}
                                     value={auditSearch}
                                     onChange={(e) => changeAuditSearch(e.target.value)}
                                 />
@@ -1316,10 +1336,10 @@ const AdminPanel = () => {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>When</th>
-                                    <th>Who</th>
-                                    <th>Action</th>
-                                    <th>What happened</th>
+                                    <th>{t('admin.colWhen')}</th>
+                                    <th>{t('admin.colWho')}</th>
+                                    <th>{t('admin.colAction')}</th>
+                                    <th>{t('admin.colWhatHappened')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1328,14 +1348,14 @@ const AdminPanel = () => {
                                         <td className="audit-when">
                                             {new Date(entry.createdDate).toLocaleString()}
                                         </td>
-                                        <td>{entry.actorEmail || 'System'}</td>
+                                        <td>{entry.actorEmail || t('admin.systemActor')}</td>
                                         <td><span className="audit-action">{entry.actionName}</span></td>
                                         <td>{entry.summary}</td>
                                     </tr>
                                 ))}
                                 {auditLogs.length === 0 && (
                                     <tr>
-                                        <td colSpan={4} className="audit-empty">Nothing recorded yet.</td>
+                                        <td colSpan={4} className="audit-empty">{t('admin.auditEmpty')}</td>
                                     </tr>
                                 )}
                             </tbody>
@@ -1350,17 +1370,21 @@ const AdminPanel = () => {
                                 disabled={auditPage <= 1}
                             >
                                 <ChevronLeft size={16} />
-                                Previous
+                                {t('admin.previous')}
                             </button>
                             <span className="pager-status">
-                                Page {auditPage} of {auditPaging.totalPages} &middot; {auditPaging.totalCount} entries
+                                {t('admin.pagerAudit', {
+                                    page: auditPage,
+                                    pages: auditPaging.totalPages,
+                                    count: auditPaging.totalCount
+                                })}
                             </span>
                             <button
                                 className="btn btn-sm btn-ghost"
                                 onClick={() => setAuditPage((page) => Math.min(page + 1, auditPaging.totalPages))}
                                 disabled={auditPage >= auditPaging.totalPages}
                             >
-                                Next
+                                {t('admin.next')}
                                 <ChevronRight size={16} />
                             </button>
                         </div>
@@ -1373,7 +1397,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsAddPeriodModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Add Period</h2>
+                            <h2>{t('admin.addPeriodTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsAddPeriodModalOpen(false)}
@@ -1384,11 +1408,11 @@ const AdminPanel = () => {
                         <form onSubmit={handleAddPeriod}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Name</label>
+                                    <label className="form-label">{t('admin.colName')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="2026-Q3"
+                                        placeholder={t('admin.namePlaceholder')}
                                         value={newPeriod.name}
                                         onChange={(e) => setNewPeriod({ ...newPeriod, name: e.target.value })}
                                         required
@@ -1396,7 +1420,7 @@ const AdminPanel = () => {
                                 </div>
                                 <div className="form-row">
                                     <div className="form-group">
-                                        <label className="form-label">Start</label>
+                                        <label className="form-label">{t('admin.colStart')}</label>
                                         <input
                                             type="date"
                                             className="form-input"
@@ -1406,7 +1430,7 @@ const AdminPanel = () => {
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">End</label>
+                                        <label className="form-label">{t('admin.colEnd')}</label>
                                         <input
                                             type="date"
                                             className="form-input"
@@ -1422,7 +1446,7 @@ const AdminPanel = () => {
                                         checked={newPeriod.isCurrent}
                                         onChange={(e) => setNewPeriod({ ...newPeriod, isCurrent: e.target.checked })}
                                     />
-                                    <span>Make this the current period</span>
+                                    <span>{t('admin.makeCurrent')}</span>
                                 </label>
                             </div>
                             <div className="modal-footer">
@@ -1431,10 +1455,10 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsAddPeriodModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button type="submit" className="btn btn-primary" disabled={submitting}>
-                                    {submitting ? 'Saving...' : 'Create Period'}
+                                    {submitting ? t('common.saving') : t('admin.createPeriod')}
                                 </button>
                             </div>
                         </form>
@@ -1447,7 +1471,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsEditPeriodModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Edit Period</h2>
+                            <h2>{t('admin.editPeriodTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsEditPeriodModalOpen(false)}
@@ -1458,7 +1482,7 @@ const AdminPanel = () => {
                         <form onSubmit={handleUpdatePeriod}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Name</label>
+                                    <label className="form-label">{t('admin.colName')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
@@ -1469,7 +1493,7 @@ const AdminPanel = () => {
                                 </div>
                                 <div className="form-row">
                                     <div className="form-group">
-                                        <label className="form-label">Start</label>
+                                        <label className="form-label">{t('admin.colStart')}</label>
                                         <input
                                             type="date"
                                             className="form-input"
@@ -1479,7 +1503,7 @@ const AdminPanel = () => {
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">End</label>
+                                        <label className="form-label">{t('admin.colEnd')}</label>
                                         <input
                                             type="date"
                                             className="form-input"
@@ -1496,10 +1520,10 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsEditPeriodModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button type="submit" className="btn btn-primary" disabled={submitting}>
-                                    {submitting ? 'Saving...' : 'Save Changes'}
+                                    {submitting ? t('common.saving') : t('admin.saveChanges')}
                                 </button>
                             </div>
                         </form>
@@ -1512,7 +1536,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setResetResult(null)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Temporary Password</h2>
+                            <h2>{t('admin.tempPasswordTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setResetResult(null)}
@@ -1522,28 +1546,27 @@ const AdminPanel = () => {
                         </div>
                         <div className="modal-body">
                             <p className="form-hint">
-                                Give this to {resetResult.name} ({resetResult.email}). They will be
-                                asked to choose their own password before they can do anything else.
+                                {t('admin.tempPasswordHint', {
+                                    name: resetResult.name,
+                                    email: resetResult.email
+                                })}
                             </p>
                             <div className="temporary-password">
                                 <code>{resetResult.temporaryPassword}</code>
                                 <button
                                     className="btn btn-sm btn-ghost"
-                                    title="Copy"
+                                    title={t('admin.copy')}
                                     onClick={() => navigator.clipboard?.writeText(resetResult.temporaryPassword)}
                                 >
                                     <Copy size={16} />
-                                    Copy
+                                    {t('admin.copy')}
                                 </button>
                             </div>
-                            <p className="form-hint">
-                                It is shown once. The API stores only its hash and cannot repeat it -
-                                reset again if it is lost.
-                            </p>
+                            <p className="form-hint">{t('admin.tempPasswordNote')}</p>
                         </div>
                         <div className="modal-footer">
                             <button className="btn btn-primary" onClick={() => setResetResult(null)}>
-                                Done
+                                {t('admin.done')}
                             </button>
                         </div>
                     </div>
@@ -1555,7 +1578,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsAddUserModalOpen(false)}>
                     <div className="modal-content modal-md" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Add New User</h2>
+                            <h2>{t('admin.addUserTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsAddUserModalOpen(false)}
@@ -1567,22 +1590,22 @@ const AdminPanel = () => {
                             <div className="modal-body">
                                 <div className="form-row">
                                     <div className="form-group">
-                                        <label className="form-label">First Name</label>
+                                        <label className="form-label">{t('admin.firstName')}</label>
                                         <input
                                             type="text"
                                             className="form-input"
-                                            placeholder="Enter first name"
+                                            placeholder={t('admin.firstNamePlaceholder')}
                                             value={newUser.firstName}
                                             onChange={(e) => setNewUser({ ...newUser, firstName: e.target.value })}
                                             required
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Last Name</label>
+                                        <label className="form-label">{t('admin.lastName')}</label>
                                         <input
                                             type="text"
                                             className="form-input"
-                                            placeholder="Enter last name"
+                                            placeholder={t('admin.lastNamePlaceholder')}
                                             value={newUser.lastName}
                                             onChange={(e) => setNewUser({ ...newUser, lastName: e.target.value })}
                                             required
@@ -1590,22 +1613,22 @@ const AdminPanel = () => {
                                     </div>
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Email Address</label>
+                                    <label className="form-label">{t('admin.emailLabel')}</label>
                                     <input
                                         type="email"
                                         className="form-input"
-                                        placeholder="Enter email address"
+                                        placeholder={t('admin.emailPlaceholder')}
                                         value={newUser.emailAddress}
                                         onChange={(e) => setNewUser({ ...newUser, emailAddress: e.target.value })}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Password</label>
+                                    <label className="form-label">{t('admin.passwordLabel')}</label>
                                     <input
                                         type="password"
                                         className="form-input"
-                                        placeholder="Enter password"
+                                        placeholder={t('admin.passwordPlaceholder')}
                                         value={newUser.password}
                                         onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
                                         required
@@ -1613,21 +1636,21 @@ const AdminPanel = () => {
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Department</label>
+                                    <label className="form-label">{t('admin.colDepartment')}</label>
                                     <select
                                         className="form-input"
                                         value={newUser.departmentID || ''}
                                         onChange={(e) => setNewUser({ ...newUser, departmentID: e.target.value ? parseInt(e.target.value) : null })}
                                         required
                                     >
-                                        <option value="">Select department</option>
+                                        <option value="">{t('admin.selectDepartment')}</option>
                                         {departments.map((dept) => (
                                             <option key={dept.id} value={dept.id}>{dept.name}</option>
                                         ))}
                                     </select>
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Role</label>
+                                    <label className="form-label">{t('admin.roleLabel')}</label>
                                     <select
                                         className="form-input"
                                         value={newUser.roleId || ''}
@@ -1646,14 +1669,14 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsAddUserModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
                                     disabled={submitting}
                                 >
-                                    {submitting ? 'Creating...' : 'Create User'}
+                                    {submitting ? t('common.creating') : t('admin.createUser')}
                                 </button>
                             </div>
                         </form>
@@ -1666,7 +1689,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsEditUserModalOpen(false)}>
                     <div className="modal-content modal-md" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Edit User</h2>
+                            <h2>{t('admin.editUserTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsEditUserModalOpen(false)}
@@ -1678,7 +1701,7 @@ const AdminPanel = () => {
                             <div className="modal-body">
                                 <div className="form-row">
                                     <div className="form-group">
-                                        <label className="form-label">First Name</label>
+                                        <label className="form-label">{t('admin.firstName')}</label>
                                         <input
                                             type="text"
                                             className="form-input"
@@ -1688,7 +1711,7 @@ const AdminPanel = () => {
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label className="form-label">Last Name</label>
+                                        <label className="form-label">{t('admin.lastName')}</label>
                                         <input
                                             type="text"
                                             className="form-input"
@@ -1699,7 +1722,7 @@ const AdminPanel = () => {
                                     </div>
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Email Address</label>
+                                    <label className="form-label">{t('admin.emailLabel')}</label>
                                     <input
                                         type="email"
                                         className="form-input"
@@ -1709,13 +1732,13 @@ const AdminPanel = () => {
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Department</label>
+                                    <label className="form-label">{t('admin.colDepartment')}</label>
                                     <select
                                         className="form-input"
                                         value={editingUser.departmentID || ''}
                                         onChange={(e) => setEditingUser({ ...editingUser, departmentID: e.target.value ? parseInt(e.target.value) : null })}
                                     >
-                                        <option value="">Select department</option>
+                                        <option value="">{t('admin.selectDepartment')}</option>
                                         {departments.map((dept) => (
                                             <option key={dept.id} value={dept.id}>{dept.name}</option>
                                         ))}
@@ -1723,11 +1746,13 @@ const AdminPanel = () => {
                                 </div>
 
                                 <div className="user-edit-info" style={{ marginBottom: '0.5rem', padding: '0.5rem', background: 'rgba(255,255,255,0.05)', borderRadius: '6px' }}>
-                                    <small style={{ color: 'var(--text-secondary)' }}>User ID: {editingUser.id}</small>
+                                    <small style={{ color: 'var(--text-secondary)' }}>
+                                        {t('admin.userIdLabel', { id: editingUser.id })}
+                                    </small>
                                 </div>
 
                                 <div className="form-group">
-                                    <label className="form-label">Role</label>
+                                    <label className="form-label">{t('admin.roleLabel')}</label>
                                     <select
                                         className="form-input"
                                         value={editingUser.roleId}
@@ -1740,7 +1765,7 @@ const AdminPanel = () => {
                                 </div>
 
                                 <div className="form-group">
-                                    <label className="form-label">Status</label>
+                                    <label className="form-label">{t('admin.colStatus')}</label>
                                     <div className="toggle-wrapper">
                                         <label className="toggle">
                                             <input
@@ -1751,7 +1776,7 @@ const AdminPanel = () => {
                                             <span className="toggle-slider"></span>
                                         </label>
                                         <span className="toggle-label">
-                                            {editingUser.isActive ? 'Active' : 'Inactive'}
+                                            {editingUser.isActive ? t('admin.active') : t('admin.inactive')}
                                         </span>
                                     </div>
                                 </div>
@@ -1762,7 +1787,7 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsEditUserModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
@@ -1770,7 +1795,7 @@ const AdminPanel = () => {
                                     disabled={submitting}
                                 >
                                     <Save size={16} />
-                                    {submitting ? 'Saving...' : 'Save'}
+                                    {submitting ? t('common.saving') : t('common.save')}
                                 </button>
                             </div>
                         </form>
@@ -1783,7 +1808,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsAddRoleModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Add New Role</h2>
+                            <h2>{t('admin.addRoleTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsAddRoleModalOpen(false)}
@@ -1794,30 +1819,30 @@ const AdminPanel = () => {
                         <form onSubmit={handleAddRole}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Role Name</label>
+                                    <label className="form-label">{t('admin.roleNameLabel')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="Enter role name"
+                                        placeholder={t('admin.roleNamePlaceholder')}
                                         value={newRole.name}
                                         onChange={(e) => setNewRole({ ...newRole, name: e.target.value })}
                                         required
                                     />
-                                    <span className="form-hint">Note: Cannot create role named 'Admin'</span>
+                                    <span className="form-hint">{t('admin.adminRoleNote')}</span>
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Permissions</label>
+                                    <label className="form-label">{t('admin.permissionsLabel')}</label>
                                     <div className="permissions-table-container">
                                         <table className="permissions-table">
                                             <thead>
                                                 <tr>
-                                                    <th>Module</th>
+                                                    <th>{t('admin.colModule')}</th>
                                                     {['View', 'Add', 'Edit', 'Delete'].map(action => {
                                                         const IconComp = ACTION_ICONS[action];
                                                         return (
                                                             <th key={action} className="perm-action-header">
                                                                 <IconComp size={14} />
-                                                                <span>{action}</span>
+                                                                <span>{t(`admin.actions.${action}`)}</span>
                                                             </th>
                                                         );
                                                     })}
@@ -1826,7 +1851,7 @@ const AdminPanel = () => {
                                             <tbody>
                                                 {PERMISSION_MODULES.map((mod) => (
                                                     <tr key={mod.id}>
-                                                        <td className="perm-module-name">{mod.label}</td>
+                                                        <td className="perm-module-name">{t(`admin.modules.${mod.id}`)}</td>
                                                         {['View', 'Add', 'Edit', 'Delete'].map(action => {
                                                             const permId = `${mod.id}.${action}`;
                                                             const hasAction = mod.actions.includes(action);
@@ -1863,14 +1888,14 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsAddRoleModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
                                     disabled={submitting}
                                 >
-                                    {submitting ? 'Creating...' : 'Create Role'}
+                                    {submitting ? t('common.creating') : t('admin.createRole')}
                                 </button>
                             </div>
                         </form>
@@ -1882,7 +1907,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsEditRoleModalOpen(false)}>
                     <div className="modal-content modal-md" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Edit Role</h2>
+                            <h2>{t('admin.editRoleTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsEditRoleModalOpen(false)}
@@ -1893,29 +1918,29 @@ const AdminPanel = () => {
                         <form onSubmit={handleSaveRole}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Role Name</label>
+                                    <label className="form-label">{t('admin.roleNameLabel')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="Enter role name"
+                                        placeholder={t('admin.roleNamePlaceholder')}
                                         value={editingRole.name}
                                         onChange={(e) => setEditingRole({ ...editingRole, name: e.target.value })}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Permissions</label>
+                                    <label className="form-label">{t('admin.permissionsLabel')}</label>
                                     <div className="permissions-table-container">
                                         <table className="permissions-table">
                                             <thead>
                                                 <tr>
-                                                    <th>Module</th>
+                                                    <th>{t('admin.colModule')}</th>
                                                     {['View', 'Add', 'Edit', 'Delete'].map(action => {
                                                         const IconComp = ACTION_ICONS[action];
                                                         return (
                                                             <th key={action} className="perm-action-header">
                                                                 <IconComp size={14} />
-                                                                <span>{action}</span>
+                                                                <span>{t(`admin.actions.${action}`)}</span>
                                                             </th>
                                                         );
                                                     })}
@@ -1924,7 +1949,7 @@ const AdminPanel = () => {
                                             <tbody>
                                                 {PERMISSION_MODULES.map((mod) => (
                                                     <tr key={mod.id}>
-                                                        <td className="perm-module-name">{mod.label}</td>
+                                                        <td className="perm-module-name">{t(`admin.modules.${mod.id}`)}</td>
                                                         {['View', 'Add', 'Edit', 'Delete'].map(action => {
                                                             const permId = `${mod.id}.${action}`;
                                                             const hasAction = mod.actions.includes(action);
@@ -1962,7 +1987,7 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsEditRoleModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
@@ -1970,7 +1995,7 @@ const AdminPanel = () => {
                                     disabled={submitting}
                                 >
                                     <Save size={16} />
-                                    {submitting ? 'Saving...' : 'Save'}
+                                    {submitting ? t('common.saving') : t('common.save')}
                                 </button>
                             </div>
                         </form>
@@ -1983,7 +2008,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsAddDeptModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Add New Department</h2>
+                            <h2>{t('admin.addDepartmentTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsAddDeptModalOpen(false)}
@@ -1994,11 +2019,11 @@ const AdminPanel = () => {
                         <form onSubmit={handleAddDepartment}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Department Name</label>
+                                    <label className="form-label">{t('admin.departmentNameLabel')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="Enter department name"
+                                        placeholder={t('admin.departmentNamePlaceholder')}
                                         value={newDepartment.name}
                                         onChange={(e) => setNewDepartment({ ...newDepartment, name: e.target.value })}
                                         required
@@ -2011,14 +2036,14 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsAddDeptModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
                                     disabled={submitting}
                                 >
-                                    {submitting ? 'Creating...' : 'Create Department'}
+                                    {submitting ? t('common.creating') : t('admin.createDepartment')}
                                 </button>
                             </div>
                         </form>
@@ -2031,7 +2056,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setIsEditDeptModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Edit Department</h2>
+                            <h2>{t('admin.editDepartmentTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsEditDeptModalOpen(false)}
@@ -2042,11 +2067,11 @@ const AdminPanel = () => {
                         <form onSubmit={handleSaveDepartment}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Department Name</label>
+                                    <label className="form-label">{t('admin.departmentNameLabel')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="Enter department name"
+                                        placeholder={t('admin.departmentNamePlaceholder')}
                                         value={editingDepartment.name}
                                         onChange={(e) => setEditingDepartment({ ...editingDepartment, name: e.target.value })}
                                         required
@@ -2059,7 +2084,7 @@ const AdminPanel = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsEditDeptModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
@@ -2067,7 +2092,7 @@ const AdminPanel = () => {
                                     disabled={submitting}
                                 >
                                     <Save size={16} />
-                                    {submitting ? 'Saving...' : 'Save'}
+                                    {submitting ? t('common.saving') : t('common.save')}
                                 </button>
                             </div>
                         </form>
@@ -2080,7 +2105,7 @@ const AdminPanel = () => {
                 <div className="modal-overlay" onClick={() => setDeleteConfirm({ show: false, type: null, id: null, name: '' })}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Confirm Delete</h2>
+                            <h2>{t('admin.confirmDeleteTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setDeleteConfirm({ show: false, type: null, id: null, name: '' })}
@@ -2092,10 +2117,12 @@ const AdminPanel = () => {
                             <div style={{ textAlign: 'center', padding: '1rem 0' }}>
                                 <AlertCircle size={48} style={{ color: 'var(--danger)', marginBottom: '1rem' }} />
                                 <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>
-                                    Are you sure you want to delete {deleteConfirm.type === 'user' ? 'user' : 'role'} <strong>{deleteConfirm.name}</strong>?
+                                    {deleteConfirm.type === 'user'
+                                        ? t('admin.confirmDeleteUser', { name: deleteConfirm.name })
+                                        : t('admin.confirmDeleteRole', { name: deleteConfirm.name })}
                                 </p>
                                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                                    This action cannot be undone.
+                                    {t('admin.cannotBeUndone')}
                                 </p>
                             </div>
                         </div>
@@ -2105,7 +2132,7 @@ const AdminPanel = () => {
                                 className="btn btn-secondary"
                                 onClick={() => setDeleteConfirm({ show: false, type: null, id: null, name: '' })}
                             >
-                                Cancel
+                                {t('common.cancel')}
                             </button>
                             <button
                                 type="button"
@@ -2114,7 +2141,7 @@ const AdminPanel = () => {
                                 onClick={confirmDelete}
                             >
                                 <Trash2 size={16} />
-                                Delete
+                                {t('common.delete')}
                             </button>
                         </div>
                     </div>
