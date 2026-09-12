@@ -378,6 +378,48 @@ zararsızdır; bu yüzden aynı iş `scan-due` ucundan elle de tetiklenebilir.
 Bildirim yazmak, onu tetikleyen işlemi geri almaz: kayıt sırasında hata olursa
 loglanır ve akış devam eder.
 
+### Uygulama içi mesajlar
+
+Arayüzde tarayıcının `alert` / `confirm` pencereleri kullanılmaz. Her uyarı
+`FeedbackProvider` üzerinden geçer:
+
+- `notifySuccess` / `notifyError` / `notifyInfo` sağ altta bir bildirim
+  (toast) gösterir ve aynı metni bildirim kutusuna düşürür. Süre türe göre
+  değişir: bilgi 5 sn, başarı 4 sn, hata 8 sn.
+- `confirm({ title, message, confirmLabel, danger })` bir söz (promise)
+  döndürür; onay penceresi uygulamanın kendi penceresidir.
+
+Zil, sunucu bildirimleriyle bu yerel mesajları tek listede tarihe göre
+harmanlar; okunmamış sayısı ikisinin toplamıdır. Yerel mesajlar kullanıcı
+başına `localStorage` içinde (`okr-local-notifications:{userId}`) en fazla 50
+kayıt olarak tutulur, sunucuya gitmez.
+
+CSS sınıfları `feedback-` önekiyle yazılıdır: `index.css` içindeki eski
+`.toast` kuralı aynı adı kullanıyor ve bildirimleri ekranın dışına
+konumlandırıyordu.
+
+---
+
+## Dil seçeneği
+
+Arayüz Türkçe ve İngilizce konuşur. Üst çubuktaki TR/EN düğmesi dili anında
+değiştirir; seçim `localStorage` içinde `okr-language` anahtarında saklanır.
+
+- Sözlük tek dosyada: `src/i18n/translations.js`. Bölümler sayfa başına
+  (`common`, `nav`, `login`, `myOkrs`, `companyOkrs`, `teamOkrs`, `dashboard`,
+  `orgTree`, `admin`, `reports`, `profile`, `pending`, `okrCard`, `keyResult`,
+  `topBar`, `language`).
+- `useI18n()` bir `t(key, params)` verir: `t('myOkrs.subtitleClosed', { period })`.
+  Anahtar seçili dilde yoksa İngilizceye, o da yoksa anahtarın kendisine düşer -
+  eksik çeviri sayfayı bozmaz.
+- `language` de aynı kancadan gelir; tarih ve saat biçimleri onunla seçilir
+  (`tr-TR` / `en-US`).
+- Bağımlılık yoktur, kendi `I18nProvider`'ı kullanır.
+
+API'den gelen doğrulama ve hata metinleri çevrilmez; sunucu ne yazdıysa o
+gösterilir. Rol adları, denetim kaydı işlem adları ve dönem adları da veridir,
+çevrilmez.
+
 ---
 
 ## İlerleme hesabı
