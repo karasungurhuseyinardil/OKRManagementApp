@@ -8,13 +8,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService } from '../../services';
+import { useFeedback } from '../../context/useFeedback';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     Building2,
     Plus,
     RefreshCw,
-    AlertCircle,
     TrendingUp,
     Target,
     X,
@@ -41,7 +41,7 @@ const CompanyOKRs = () => {
 
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const { notifyError, confirm } = useFeedback();
     const [selectedObjective, setSelectedObjective] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -56,18 +56,17 @@ const CompanyOKRs = () => {
 
     const fetchObjectives = useCallback(async () => {
         setLoading(true);
-        setError(null);
 
         try {
             const data = await companyObjectiveService.getAll(selectedPeriodId);
             setObjectives(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Error fetching company objectives:', err);
-            setError('Failed to load company objectives. Please try again.');
+            notifyError('Failed to load company objectives. Please try again.');
         } finally {
             setLoading(false);
         }
-    }, [selectedPeriodId]);
+    }, [selectedPeriodId, notifyError]);
 
     // fetchObjectives changes with the selected period, so switching it in the
     // header re-reads the page.
@@ -82,7 +81,7 @@ const CompanyOKRs = () => {
             setIsModalOpen(true);
         } catch (err) {
             console.error('Error fetching objective details:', err);
-            setError('Failed to load objective details.');
+            notifyError('Failed to load objective details.');
         }
     };
 
@@ -99,21 +98,27 @@ const CompanyOKRs = () => {
             await fetchObjectives();
         } catch (err) {
             console.error('Error creating objective:', err);
-            setError('Failed to create objective. Please try again.');
+            notifyError('Failed to create objective. Please try again.');
         } finally {
             setSubmitting(false);
         }
     };
 
     const handleDeleteObjective = async (id) => {
-        if (!window.confirm('Are you sure you want to delete this objective?')) return;
+        const confirmed = await confirm({
+            title: 'Delete this company objective?',
+            message: 'Department objectives linked to it are left unlinked, ready to attach elsewhere.',
+            confirmLabel: 'Delete',
+            danger: true
+        });
+        if (!confirmed) return;
 
         try {
             await companyObjectiveService.delete(id);
             await fetchObjectives();
         } catch (err) {
             console.error('Error deleting objective:', err);
-            setError('Failed to delete objective. Please try again.');
+            notifyError('Failed to delete objective. Please try again.');
         }
     };
 
@@ -136,7 +141,6 @@ const CompanyOKRs = () => {
         if (!carryOverTargetId) return;
 
         setCarryingOver(true);
-        setError(null);
 
         try {
             const summary = await companyObjectiveService.carryOver({
@@ -153,7 +157,7 @@ const CompanyOKRs = () => {
             }
         } catch (err) {
             console.error('Error carrying company objectives over:', err);
-            setError(err.response?.data?.message || 'Failed to carry the objectives over. Please try again.');
+            notifyError(err.response?.data?.message || 'Failed to carry the objectives over. Please try again.');
         } finally {
             setCarryingOver(false);
         }
@@ -171,7 +175,7 @@ const CompanyOKRs = () => {
             setEditingProgressId(null);
         } catch (err) {
             console.error('Error updating progress:', err);
-            setError('Failed to update progress. Please try again.');
+            notifyError('Failed to update progress. Please try again.');
         }
     };
 
@@ -243,20 +247,6 @@ const CompanyOKRs = () => {
                         : 'Manage and track company-wide objectives and key results'}
                 </p>
             </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="error-message">
-                    <AlertCircle size={20} />
-                    <span>{error}</span>
-                    <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setError(null)}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             {/* Stats Summary */}
             <div className="okr-stats-bar">

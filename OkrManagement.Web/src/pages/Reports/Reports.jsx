@@ -7,11 +7,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { usePeriod } from '../../context/usePeriod';
+import { useFeedback } from '../../context/useFeedback';
 import { reportService } from '../../services';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     BarChart3,
-    AlertCircle,
     Download,
     Target,
     CheckCircle2,
@@ -26,7 +26,7 @@ const Reports = () => {
 
     const [report, setReport] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const { notifyError } = useFeedback();
     const [exporting, setExporting] = useState(false);
 
     const fetchReport = useCallback(async () => {
@@ -37,7 +37,6 @@ const Reports = () => {
         }
 
         setLoading(true);
-        setError(null);
 
         try {
             setReport(await reportService.getPeriodReport(selectedPeriodId));
@@ -45,14 +44,14 @@ const Reports = () => {
             console.error('Error loading the period report:', err);
             // The sidebar hides the link without Reports.View, but the URL still
             // opens; say why rather than suggest trying again.
-            setError(err.response?.status === 403
+            notifyError(err.response?.status === 403
                 ? 'Reports need the Reports.View permission.'
                 : 'Failed to load the report. Please try again.');
             setReport(null);
         } finally {
             setLoading(false);
         }
-    }, [selectedPeriodId]);
+    }, [selectedPeriodId, notifyError]);
 
     useEffect(() => {
         fetchReport();
@@ -60,7 +59,6 @@ const Reports = () => {
 
     const handleExport = async () => {
         setExporting(true);
-        setError(null);
         try {
             await reportService.downloadPeriodReport(
                 selectedPeriodId,
@@ -68,7 +66,7 @@ const Reports = () => {
             );
         } catch (err) {
             console.error('Error exporting the report:', err);
-            setError('Failed to export the report. Please try again.');
+            notifyError('Failed to export the report. Please try again.');
         } finally {
             setExporting(false);
         }
@@ -106,17 +104,6 @@ const Reports = () => {
                         : 'Pick a period from the header to see how it went'}
                 </p>
             </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="error-message">
-                    <AlertCircle size={20} />
-                    <span>{error}</span>
-                    <button className="btn btn-sm btn-ghost" onClick={() => setError(null)}>
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             {report ? (
                 <>

@@ -10,6 +10,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import { notificationService } from '../../services';
+import { useFeedback } from '../../context/useFeedback';
 import './NotificationBell.css';
 
 const NotificationBell = () => {
@@ -17,16 +18,26 @@ const NotificationBell = () => {
     const location = useLocation();
     const panelRef = useRef(null);
 
-    const [notifications, setNotifications] = useState([]);
-    const [unreadCount, setUnreadCount] = useState(0);
+    // The app's own messages - what worked, what failed - kept beside the
+    // server's notifications so nothing is lost once it fades from the screen.
+    const { localNotifications, markLocalRead, markAllLocalRead } = useFeedback();
+    const localUnread = localNotifications.filter((n) => !n.isRead).length;
+
+    const [serverNotifications, setServerNotifications] = useState([]);
+    const [serverUnread, setServerUnread] = useState(0);
+    const unreadCount = serverUnread + localUnread;
+
+    const notifications = [...serverNotifications, ...localNotifications]
+        .sort((a, b) => new Date(b.createdDate) - new Date(a.createdDate))
+        .slice(0, 30);
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const refreshCount = useCallback(async () => {
         try {
-            setUnreadCount(await notificationService.getUnreadCount());
+            setServerUnread(await notificationService.getUnreadCount());
         } catch {
-            setUnreadCount(0);
+            setServerUnread(0);
         }
     }, []);
 
@@ -58,10 +69,10 @@ const NotificationBell = () => {
         setIsOpen(true);
         setLoading(true);
         try {
-            setNotifications(await notificationService.getMine({ take: 20 }));
+            setServerNotifications(await notificationService.getMine({ take: 20 }));
         } catch (err) {
             console.error('Error loading notifications:', err);
-            setNotifications([]);
+            setServerNotifications([]);
         } finally {
             setLoading(false);
         }
@@ -69,6 +80,12 @@ const NotificationBell = () => {
 
     const handleOpenNotification = async (notification) => {
         setIsOpen(false);
+
+        // An app message has no page to open; reading it is all there is.
+        if (notification.local) {
+            markLocalRead(notification.id);
+            return;
+        }
 
         if (!notification.isRead) {
             try {
@@ -85,9 +102,13 @@ const NotificationBell = () => {
     };
 
     const handleMarkAllRead = async () => {
+        markAllLocalRead();
+
+        if (serverUnread === 0) return;
+
         try {
             await notificationService.markAllAsRead();
-            setNotifications((current) => current.map((n) => ({ ...n, isRead: true })));
+            setServerNotifications((current) => current.map((n) => ({ ...n, isRead: true })));
             await refreshCount();
         } catch (err) {
             console.error('Error marking all notifications as read:', err);
@@ -130,7 +151,7 @@ const NotificationBell = () => {
                             {notifications.map((notification) => (
                                 <li key={notification.id}>
                                     <button
-                                        className={`notification-item ${notification.isRead ? '' : 'unread'}`}
+                                        className={`notification-item ${notification.isRead ? '' : 'unread'} ${notification.local ? `local-${notification.type}` : ''}`}
                                         onClick={() => handleOpenNotification(notification)}
                                     >
                                         <span className="notification-message">{notification.message}</span>

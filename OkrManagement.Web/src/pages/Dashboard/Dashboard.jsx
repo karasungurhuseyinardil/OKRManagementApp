@@ -4,8 +4,9 @@
  * Main dashboard showing OKR overview and statistics with live API data
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { useFeedback } from '../../context/useFeedback';
 import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService, okrObjectiveService, userService } from '../../services';
 import StatsCard from '../../components/OKR/StatsCard';
@@ -33,6 +34,12 @@ const Dashboard = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [lastUpdated, setLastUpdated] = useState(null);
+    const { notifyError } = useFeedback();
+
+    // The dashboard re-reads itself every 30 seconds. Only the first failure in
+    // a row becomes a message; otherwise an outage would fill the notification
+    // box. The banner with its Try Again stays for as long as it lasts.
+    const failingRef = useRef(false);
 
     // Auto-refresh interval (30 seconds)
     const REFRESH_INTERVAL = 30000;
@@ -65,13 +72,19 @@ const Dashboard = () => {
             }
 
             setLastUpdated(new Date());
+            failingRef.current = false;
         } catch (err) {
             console.error('Error fetching dashboard data:', err);
             setError('Error loading dashboard data.');
+
+            if (!failingRef.current) {
+                notifyError('Error loading dashboard data.');
+            }
+            failingRef.current = true;
         } finally {
             setLoading(false);
         }
-    }, [getUserId, selectedPeriodId]);
+    }, [getUserId, selectedPeriodId, notifyError]);
 
     useEffect(() => {
         fetchDashboardData();

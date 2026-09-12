@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { useFeedback } from '../../context/useFeedback';
 import { usePeriod } from '../../context/usePeriod';
 import {
     userService,
@@ -20,7 +21,6 @@ import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     Users,
     RefreshCw,
-    AlertCircle,
     Target,
     TrendingUp,
     X,
@@ -50,7 +50,7 @@ const TeamOKRs = () => {
     const [userOkrs, setUserOkrs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [okrsLoading, setOkrsLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const { notifyError, confirm } = useFeedback();
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [myKeyResults, setMyKeyResults] = useState([]);
     const [selectedKeyResultId, setSelectedKeyResultId] = useState('');
@@ -59,7 +59,6 @@ const TeamOKRs = () => {
 
     const fetchSubordinates = useCallback(async () => {
         setLoading(true);
-        setError(null);
 
         try {
             const userId = getUserId();
@@ -75,11 +74,11 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error fetching subordinates:', err);
-            setError('Failed to load team members. You might not have any subordinates.');
+            notifyError('Failed to load team members. You might not have any subordinates.');
         } finally {
             setLoading(false);
         }
-    }, [getUserId]);
+    }, [getUserId, notifyError]);
 
     // Quiet after a change made on this page: no loader, which would replace the
     // list, unmount every card and close any that were open.
@@ -94,7 +93,7 @@ const TeamOKRs = () => {
         } catch (err) {
             console.error('Error fetching user OKRs:', err);
             if (quiet) {
-                setError('Failed to reload the objectives. Please try again.');
+                notifyError('Failed to reload the objectives. Please try again.');
             } else {
                 setUserOkrs([]);
             }
@@ -103,7 +102,7 @@ const TeamOKRs = () => {
                 setOkrsLoading(false);
             }
         }
-    }, [selectedPeriodId]);
+    }, [selectedPeriodId, notifyError]);
 
     useEffect(() => {
         fetchSubordinates();
@@ -140,7 +139,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating progress:', err);
-            setError('Failed to update progress. Please try again.');
+            notifyError('Failed to update progress. Please try again.');
         }
     };
 
@@ -166,7 +165,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating key result progress:', err);
-            setError('Failed to update Key Result progress. Please try again.');
+            notifyError('Failed to update Key Result progress. Please try again.');
         }
     };
 
@@ -199,7 +198,6 @@ const TeamOKRs = () => {
         if (!selectedKeyResultId || !selectedUserId) return;
 
         setAssigning(true);
-        setError(null);
 
         try {
             await suggestionService.assign({
@@ -209,7 +207,7 @@ const TeamOKRs = () => {
             setIsAssignModalOpen(false);
         } catch (err) {
             console.error('Error assigning key result:', err);
-            setError(err.response?.data?.message || 'Failed to assign this Key Result. Please try again.');
+            notifyError(err.response?.data?.message || 'Failed to assign this Key Result. Please try again.');
         } finally {
             setAssigning(false);
         }
@@ -223,12 +221,17 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating key result weight:', err);
-            setError('Failed to update the Key Result weight. Please try again.');
+            notifyError('Failed to update the Key Result weight. Please try again.');
         }
     };
 
     const handleDeleteObjective = async (id) => {
-        if (!window.confirm('Are you sure you want to delete this objective?')) return;
+        const confirmed = await confirm({
+            title: 'Delete this objective?',
+            confirmLabel: 'Delete',
+            danger: true
+        });
+        if (!confirmed) return;
 
         try {
             await okrObjectiveService.delete(id);
@@ -237,14 +240,19 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error deleting objective:', err);
-            setError('Failed to delete objective. Please try again.');
+            notifyError('Failed to delete objective. Please try again.');
         }
     };
 
     // Deleting someone else's key result asks for TeamOKRs.Delete, like
     // deleting their objective; the button only shows with it.
     const handleDeleteKeyResult = async (keyResult) => {
-        if (!window.confirm(`Delete "${keyResult.title}"?`)) return;
+        const confirmed = await confirm({
+            title: `Delete "${keyResult.title}"?`,
+            confirmLabel: 'Delete',
+            danger: true
+        });
+        if (!confirmed) return;
 
         try {
             await keyResultService.delete(keyResult.id);
@@ -253,7 +261,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error deleting key result:', err);
-            setError(err.response?.data?.message || 'Failed to delete the Key Result. Please try again.');
+            notifyError(err.response?.data?.message || 'Failed to delete the Key Result. Please try again.');
         }
     };
 
@@ -305,20 +313,6 @@ const TeamOKRs = () => {
                         : "View and manage your team members' objectives and key results"}
                 </p>
             </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="error-message">
-                    <AlertCircle size={20} />
-                    <span>{error}</span>
-                    <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setError(null)}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             {subordinates.length > 0 ? (
                 <div className="team-content">

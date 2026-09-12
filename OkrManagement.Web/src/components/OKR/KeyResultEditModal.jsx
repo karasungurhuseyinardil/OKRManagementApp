@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { keyResultService } from '../../services';
+import { useFeedback } from '../../context/useFeedback';
 
 const toDateInput = (value) => (value ? value.slice(0, 10) : '');
 
@@ -16,6 +17,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
     const [targetDate, setTargetDate] = useState(toDateInput(keyResult.targetDate));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
+    const { notifyError } = useFeedback();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -44,11 +46,14 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
         } catch (err) {
             console.error('Error updating key result:', err);
             const data = err.response?.data;
-            setError(
+            const message =
                 data?.message ||
                 Object.values(data?.errors ?? {}).flat()[0] ||
-                'Failed to save the key result. Please try again.'
-            );
+                'Failed to save the key result. Please try again.';
+
+            // Shown where it happened, and kept in the notification box.
+            setError(message);
+            notifyError(message);
         } finally {
             setSaving(false);
         }

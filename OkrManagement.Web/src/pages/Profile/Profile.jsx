@@ -8,12 +8,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import { useFeedback } from '../../context/useFeedback';
 import { authService } from '../../services';
 import {
     UserCog,
     AlertCircle,
-    CheckCircle2,
-    X,
     KeyRound
 } from 'lucide-react';
 import './Profile.css';
@@ -24,16 +23,13 @@ const Profile = () => {
 
     const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState(null);
-    const [success, setSuccess] = useState(null);
+    const { notifyError, notifySuccess } = useFeedback();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError(null);
-        setSuccess(null);
 
         if (form.newPassword !== form.confirmPassword) {
-            setError('New passwords do not match.');
+            notifyError('New passwords do not match.');
             return;
         }
 
@@ -42,12 +38,12 @@ const Profile = () => {
         setSubmitting(false);
 
         if (!result.success) {
-            setError(result.message);
+            notifyError(result.message);
             return;
         }
 
         setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        setSuccess(`${result.message} Signing you out...`);
+        notifySuccess(`${result.message} Signing you out...`);
 
         // The token this request was made with is no longer valid.
         setTimeout(() => {
@@ -97,23 +93,6 @@ const Profile = () => {
                         Change Password
                     </h2>
                 </div>
-
-                {error && (
-                    <div className="error-message">
-                        <AlertCircle size={20} />
-                        <span>{error}</span>
-                        <button className="btn btn-sm btn-ghost" onClick={() => setError(null)}>
-                            <X size={16} />
-                        </button>
-                    </div>
-                )}
-
-                {success && (
-                    <div className="success-message">
-                        <CheckCircle2 size={20} />
-                        <span>{success}</span>
-                    </div>
-                )}
 
                 <form onSubmit={handleSubmit}>
                     <div className="card-body">

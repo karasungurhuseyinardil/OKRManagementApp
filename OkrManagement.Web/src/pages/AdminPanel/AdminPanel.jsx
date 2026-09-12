@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { useFeedback } from '../../context/useFeedback';
 import {
     userService,
     roleService,
@@ -143,8 +144,7 @@ const AdminPanel = () => {
     const [auditPage, setAuditPage] = useState(1);
     const [auditPaging, setAuditPaging] = useState({ totalCount: 0, totalPages: 0 });
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [successMessage, setSuccessMessage] = useState(null);
+    const { notifySuccess, notifyError, confirm } = useFeedback();
     // Opens on the first tab the caller can see; someone with only the audit
     // log would otherwise land on an empty Periods tab.
     const [activeTab, setActiveTab] = useState(
@@ -239,21 +239,6 @@ const AdminPanel = () => {
         setIsAddUserModalOpen(true);
     };
 
-    // Auto-hide messages after 3 seconds
-    useEffect(() => {
-        if (successMessage) {
-            const timer = setTimeout(() => setSuccessMessage(null), 3000);
-            return () => clearTimeout(timer);
-        }
-    }, [successMessage]);
-
-    useEffect(() => {
-        if (error) {
-            const timer = setTimeout(() => setError(null), 5000);
-            return () => clearTimeout(timer);
-        }
-    }, [error]);
-
     const fetchUsers = useCallback(async () => {
 
         try {
@@ -275,11 +260,11 @@ const AdminPanel = () => {
             }
         } catch (err) {
             console.error('Error fetching users:', err);
-            setError('Error loading users.');
+            notifyError('Error loading users.');
         } finally {
             setLoading(false);
         }
-    }, [userSearch, userPage]);
+    }, [userSearch, userPage, notifyError]);
 
     const fetchAuditLogs = useCallback(async () => {
         try {
@@ -292,18 +277,18 @@ const AdminPanel = () => {
             setAuditPaging({ totalCount: result.totalCount, totalPages: result.totalPages });
         } catch (err) {
             console.error('Error fetching audit logs:', err);
-            setError('Error loading the audit log.');
+            notifyError('Error loading the audit log.');
         }
-    }, [auditAction, auditSearch, auditPage]);
+    }, [auditAction, auditSearch, auditPage, notifyError]);
 
     const fetchPeriods = useCallback(async () => {
         try {
             setPeriods(await periodService.getAll());
         } catch (err) {
             console.error('Error fetching periods:', err);
-            setError('Error loading periods.');
+            notifyError('Error loading periods.');
         }
-    }, []);
+    }, [notifyError]);
 
     const reloadPeriods = async () => {
         await fetchPeriods();
@@ -318,11 +303,11 @@ const AdminPanel = () => {
             await periodService.create(newPeriod);
             setNewPeriod({ name: '', startDate: '', endDate: '', isCurrent: false });
             setIsAddPeriodModalOpen(false);
-            setSuccessMessage('Period created.');
+            notifySuccess('Period created.');
             await reloadPeriods();
         } catch (err) {
             console.error('Error creating period:', err);
-            setError(err.response?.data?.message || 'Error creating period.');
+            notifyError(err.response?.data?.message || 'Error creating period.');
         } finally {
             setSubmitting(false);
         }
@@ -345,60 +330,73 @@ const AdminPanel = () => {
             await periodService.update(editingPeriod.id, editingPeriod);
             setIsEditPeriodModalOpen(false);
             setEditingPeriod(null);
-            setSuccessMessage('Period updated.');
+            notifySuccess('Period updated.');
             await reloadPeriods();
         } catch (err) {
             console.error('Error updating period:', err);
-            setError(err.response?.data?.message || 'Error updating period.');
+            notifyError(err.response?.data?.message || 'Error updating period.');
         } finally {
             setSubmitting(false);
         }
     };
 
     const handleTogglePeriodClosed = async (period) => {
-        if (period.isClosed
-            ? !window.confirm(`Reopen ${period.name}? Its objectives become editable again.`)
-            : !window.confirm(
-                `Close ${period.name}? Everything in it stays readable and keeps reporting, ` +
-                `but nothing can be changed until it is reopened.`)) return;
+        const confirmed = await confirm(period.isClosed
+            ? {
+                title: `Reopen ${period.name}?`,
+                message: 'Its objectives become editable again.',
+                confirmLabel: 'Reopen'
+            }
+            : {
+                title: `Close ${period.name}?`,
+                message: 'Everything in it stays readable and keeps reporting, but nothing can be changed until it is reopened.',
+                confirmLabel: 'Close period',
+                danger: true
+            });
+        if (!confirmed) return;
 
         try {
             if (period.isClosed) {
                 await periodService.reopen(period.id);
-                setSuccessMessage('Period reopened.');
+                notifySuccess('Period reopened.');
             } else {
                 await periodService.close(period.id);
-                setSuccessMessage('Period closed.');
+                notifySuccess('Period closed.');
             }
 
             await reloadPeriods();
         } catch (err) {
             console.error('Error changing the period state:', err);
-            setError(err.response?.data?.message || 'Error changing the period state.');
+            notifyError(err.response?.data?.message || 'Error changing the period state.');
         }
     };
 
     const handleSetCurrentPeriod = async (id) => {
         try {
             await periodService.setCurrent(id);
-            setSuccessMessage('Current period changed.');
+            notifySuccess('Current period changed.');
             await reloadPeriods();
         } catch (err) {
             console.error('Error setting current period:', err);
-            setError(err.response?.data?.message || 'Error setting current period.');
+            notifyError(err.response?.data?.message || 'Error setting current period.');
         }
     };
 
     const handleDeletePeriod = async (period) => {
-        if (!window.confirm(`Delete the period ${period.name}?`)) return;
+        const confirmed = await confirm({
+            title: `Delete the period ${period.name}?`,
+            confirmLabel: 'Delete',
+            danger: true
+        });
+        if (!confirmed) return;
 
         try {
             await periodService.delete(period.id);
-            setSuccessMessage('Period deleted.');
+            notifySuccess('Period deleted.');
             await reloadPeriods();
         } catch (err) {
             console.error('Error deleting period:', err);
-            setError(err.response?.data?.message || 'Error deleting period.');
+            notifyError(err.response?.data?.message || 'Error deleting period.');
         }
     };
 
@@ -487,11 +485,11 @@ const AdminPanel = () => {
                     role: [selectedRole?.name || 'User']
                 };
                 setUsers([...users, newMockUser]);
-                setSuccessMessage('User created successfully.');
+                notifySuccess('User created successfully.');
             } else {
                 await userService.create(newUser);
                 await fetchUsers();
-                setSuccessMessage('User successfully created.');
+                notifySuccess('User successfully created.');
             }
 
             setNewUser({
@@ -505,7 +503,7 @@ const AdminPanel = () => {
             setIsAddUserModalOpen(false);
         } catch (err) {
             console.error('Error creating user:', err);
-            setError('Error creating user.');
+            notifyError('Error creating user.');
         } finally {
             setSubmitting(false);
         }
@@ -542,7 +540,7 @@ const AdminPanel = () => {
                         }
                         : u
                 ));
-                setSuccessMessage('User successfully updated.');
+                notifySuccess('User successfully updated.');
             } else {
                 await userService.update(editingUser.id, {
                     firstName: editingUser.firstName,
@@ -553,14 +551,14 @@ const AdminPanel = () => {
                     roleId: editingUser.roleId
                 });
                 await fetchUsers();
-                setSuccessMessage('User successfully updated.');
+                notifySuccess('User successfully updated.');
             }
 
             setIsEditUserModalOpen(false);
             setEditingUser(null);
         } catch (err) {
             console.error('Error updating user:', err);
-            setError('Error updating user.');
+            notifyError('Error updating user.');
         } finally {
             setSubmitting(false);
         }
@@ -569,13 +567,13 @@ const AdminPanel = () => {
     const handleToggleUserStatus = async (user) => {
         // Don't allow toggling self
         if (user.id === parseInt(getUserId())) {
-            setError('You cannot change your own status.');
+            notifyError('You cannot change your own status.');
             return;
         }
 
         // Don't allow toggling other admins
         if (isAdminUser(user)) {
-            setError('Admin user status cannot be changed.');
+            notifyError('Admin user status cannot be changed.');
             return;
         }
 
@@ -597,10 +595,10 @@ const AdminPanel = () => {
                 });
                 await fetchUsers();
             }
-            setSuccessMessage(`User status set to ${newStatus ? 'active' : 'inactive'}.`);
+            notifySuccess(`User status set to ${newStatus ? 'active' : 'inactive'}.`);
         } catch (err) {
             console.error('Error toggling user status:', err);
-            setError('Error updating user status.');
+            notifyError('Error updating user status.');
         } finally {
             setTogglingUserId(null);
         }
@@ -609,20 +607,22 @@ const AdminPanel = () => {
     const handleResetPassword = async (user) => {
         const name = `${user.firstName} ${user.lastName}`;
 
-        if (!window.confirm(
-            `Reset the password for ${name}? Their current password stops working ` +
-            `immediately and every session they have is signed out.`
-        )) return;
+        const confirmed = await confirm({
+            title: `Reset the password for ${name}?`,
+            message: 'Their current password stops working immediately and every session they have is signed out.',
+            confirmLabel: 'Reset password',
+            danger: true
+        });
+        if (!confirmed) return;
 
         setResettingUserId(user.id);
-        setError(null);
 
         try {
             const temporaryPassword = await userService.resetPassword(user.id);
             setResetResult({ name, email: user.emailAddress, temporaryPassword });
         } catch (err) {
             console.error('Error resetting password:', err);
-            setError(err.response?.data?.message || 'Error resetting the password.');
+            notifyError(err.response?.data?.message || 'Error resetting the password.');
         } finally {
             setResettingUserId(null);
         }
@@ -634,7 +634,7 @@ const AdminPanel = () => {
         const userRoles = Array.isArray(userToDelete?.role) ? userToDelete.role : [userToDelete?.role];
 
         if (userRoles.includes('Admin')) {
-            setError('Admin user cannot be deleted.');
+            notifyError('Admin user cannot be deleted.');
             return;
         }
 
@@ -654,38 +654,38 @@ const AdminPanel = () => {
             try {
                 if (MOCK_MODE) {
                     setUsers(users.filter(u => u.id !== id));
-                    setSuccessMessage('User successfully deleted.');
+                    notifySuccess('User successfully deleted.');
                 } else {
                     await userService.delete(id);
                     await fetchUsers();
-                    setSuccessMessage('User successfully deleted.');
+                    notifySuccess('User successfully deleted.');
                 }
             } catch (err) {
                 console.error('Error deleting user:', err);
-                setError('Error deleting user.');
+                notifyError('Error deleting user.');
             }
         } else if (type === 'role') {
             try {
                 if (MOCK_MODE) {
                     setRoles(roles.filter(r => r.id !== id));
-                    setSuccessMessage('Role successfully deleted.');
+                    notifySuccess('Role successfully deleted.');
                 } else {
                     await roleService.delete(id);
                     await fetchRoles();
-                    setSuccessMessage('Role successfully deleted.');
+                    notifySuccess('Role successfully deleted.');
                 }
             } catch (err) {
                 console.error('Error deleting role:', err);
-                setError(err.response?.data?.message || 'Error deleting role.');
+                notifyError(err.response?.data?.message || 'Error deleting role.');
             }
         } else if (type === 'department') {
             try {
                 await departmentService.delete(id);
                 await fetchDepartments();
-                setSuccessMessage('Department successfully deleted.');
+                notifySuccess('Department successfully deleted.');
             } catch (err) {
                 console.error('Error deleting department:', err);
-                setError(err.response?.data?.message || 'Error deleting department.');
+                notifyError(err.response?.data?.message || 'Error deleting department.');
             }
         }
     };
@@ -695,7 +695,7 @@ const AdminPanel = () => {
 
         // Don't allow creating Admin role
         if (newRole.name.trim().toLowerCase() === 'admin') {
-            setError('Cannot create Admin role.');
+            notifyError('Cannot create Admin role.');
             return;
         }
 
@@ -708,18 +708,18 @@ const AdminPanel = () => {
                     name: newRole.name
                 };
                 setRoles([...roles, newMockRole]);
-                setSuccessMessage('Role successfully created.');
+                notifySuccess('Role successfully created.');
             } else {
                 await roleService.create(newRole);
                 await fetchRoles();
-                setSuccessMessage('Role successfully created.');
+                notifySuccess('Role successfully created.');
             }
 
             setNewRole({ name: '', permissions: [] });
             setIsAddRoleModalOpen(false);
         } catch (err) {
             console.error('Error creating role:', err);
-            setError('Error creating role.');
+            notifyError('Error creating role.');
         } finally {
             setSubmitting(false);
         }
@@ -740,7 +740,7 @@ const AdminPanel = () => {
 
         // Don't allow renaming to Admin
         if (editingRole.name.trim().toLowerCase() === 'admin' && roles.find(r => r.id === editingRole.id)?.name !== 'Admin') {
-            setError('Cannot rename role to Admin.');
+            notifyError('Cannot rename role to Admin.');
             return;
         }
 
@@ -749,18 +749,18 @@ const AdminPanel = () => {
         try {
             if (MOCK_MODE) {
                 setRoles(roles.map(r => r.id === editingRole.id ? editingRole : r));
-                setSuccessMessage('Role successfully updated.');
+                notifySuccess('Role successfully updated.');
             } else {
                 await roleService.update(editingRole.id, { name: editingRole.name, permissions: editingRole.permissions });
                 await fetchRoles();
-                setSuccessMessage('Role successfully updated.');
+                notifySuccess('Role successfully updated.');
             }
 
             setIsEditRoleModalOpen(false);
             setEditingRole(null);
         } catch (err) {
             console.error('Error updating role:', err);
-            setError('Error updating role.');
+            notifyError('Error updating role.');
         } finally {
             setSubmitting(false);
         }
@@ -784,12 +784,12 @@ const AdminPanel = () => {
         try {
             await departmentService.create({ name: newDepartment.name });
             await fetchDepartments();
-            setSuccessMessage('Department successfully added.');
+            notifySuccess('Department successfully added.');
             setIsAddDeptModalOpen(false);
             setNewDepartment({ name: '' });
         } catch (err) {
             console.error('Error adding department:', err);
-            setError(err.response?.data?.message || 'Error adding department.');
+            notifyError(err.response?.data?.message || 'Error adding department.');
         } finally {
             setSubmitting(false);
         }
@@ -806,12 +806,12 @@ const AdminPanel = () => {
         try {
             await departmentService.update(editingDepartment.id, { name: editingDepartment.name });
             await fetchDepartments();
-            setSuccessMessage('Department successfully updated.');
+            notifySuccess('Department successfully updated.');
             setIsEditDeptModalOpen(false);
             setEditingDepartment(null);
         } catch (err) {
             console.error('Error updating department:', err);
-            setError(err.response?.data?.message || 'Error updating department.');
+            notifyError(err.response?.data?.message || 'Error updating department.');
         } finally {
             setSubmitting(false);
         }
@@ -875,34 +875,6 @@ const AdminPanel = () => {
                     Manage users, roles and departments
                 </p>
             </div>
-
-            {/* Success Message */}
-            {successMessage && (
-                <div className="success-message">
-                    <Check size={20} />
-                    <span>{successMessage}</span>
-                    <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setSuccessMessage(null)}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
-
-            {/* Error Message */}
-            {error && (
-                <div className="error-message">
-                    <AlertCircle size={20} />
-                    <span>{error}</span>
-                    <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setError(null)}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             {/* Tabs */}
             <div className="admin-tabs">

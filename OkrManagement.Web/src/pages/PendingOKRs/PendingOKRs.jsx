@@ -7,11 +7,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { useFeedback } from '../../context/useFeedback';
 import { suggestionService } from '../../services';
 import {
     Inbox,
     RefreshCw,
-    AlertCircle,
     Check,
     X,
     UserCheck
@@ -23,7 +23,7 @@ const PendingOKRs = () => {
 
     const [suggestions, setSuggestions] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const { notifyError, confirm } = useFeedback();
     const [actingOnId, setActingOnId] = useState(null);
 
     const fetchSuggestions = useCallback(async () => {
@@ -35,18 +35,17 @@ const PendingOKRs = () => {
         }
 
         setLoading(true);
-        setError(null);
 
         try {
             const data = await suggestionService.getPending(userId);
             setSuggestions(data);
         } catch (err) {
             console.error('Error fetching pending suggestions:', err);
-            setError('Failed to load pending OKRs. Please try again.');
+            notifyError('Failed to load pending OKRs. Please try again.');
         } finally {
             setLoading(false);
         }
-    }, [getUserId]);
+    }, [getUserId, notifyError]);
 
     useEffect(() => {
         fetchSuggestions();
@@ -54,30 +53,34 @@ const PendingOKRs = () => {
 
     const handleApprove = async (suggestionId) => {
         setActingOnId(suggestionId);
-        setError(null);
         try {
             await suggestionService.approve(suggestionId);
             await fetchSuggestions();
         } catch (err) {
             console.error('Error approving suggestion:', err);
             // An OKR accepted in another tab answers 409 with its own reason.
-            setError(err.response?.data?.message || 'Failed to accept this OKR. Please try again.');
+            notifyError(err.response?.data?.message || 'Failed to accept this OKR. Please try again.');
         } finally {
             setActingOnId(null);
         }
     };
 
     const handleDecline = async (suggestionId) => {
-        if (!window.confirm('Reject this OKR?')) return;
+        const confirmed = await confirm({
+            title: 'Reject this OKR?',
+            message: 'Whoever suggested it is told you declined.',
+            confirmLabel: 'Reject',
+            danger: true
+        });
+        if (!confirmed) return;
 
         setActingOnId(suggestionId);
-        setError(null);
         try {
             await suggestionService.decline(suggestionId);
             await fetchSuggestions();
         } catch (err) {
             console.error('Error declining suggestion:', err);
-            setError(err.response?.data?.message || 'Failed to reject this OKR. Please try again.');
+            notifyError(err.response?.data?.message || 'Failed to reject this OKR. Please try again.');
         } finally {
             setActingOnId(null);
         }
@@ -105,20 +108,6 @@ const PendingOKRs = () => {
                     Key results your manager suggested. Accepting one adds it to your OKRs.
                 </p>
             </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="error-message">
-                    <AlertCircle size={20} />
-                    <span>{error}</span>
-                    <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setError(null)}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             {loading ? (
                 <div className="loader-container" style={{ minHeight: 200 }}>

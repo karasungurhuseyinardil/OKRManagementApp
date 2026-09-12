@@ -7,12 +7,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { useFeedback } from '../../context/useFeedback';
 import { userService } from '../../services';
 import { MOCK_MODE, DEMO_USERS } from '../../config/api';
 import {
     Network,
     RefreshCw,
-    AlertCircle,
     ChevronDown,
     ChevronRight,
     User,
@@ -90,17 +90,16 @@ const OrganizationTree = () => {
     const { getUserId, getUserName } = useAuth();
     const [treeData, setTreeData] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const { notifyError } = useFeedback();
     const [expandedNodes, setExpandedNodes] = useState(new Set());
 
     const fetchOrganizationTree = useCallback(async () => {
         setLoading(true);
-        setError(null);
 
         try {
             const currentUserId = parseInt(getUserId());
             if (!currentUserId) {
-                setError('User ID not found.');
+                notifyError('User ID not found.');
                 return;
             }
 
@@ -110,15 +109,15 @@ const OrganizationTree = () => {
                 // Auto-expand current user
                 setExpandedNodes(new Set([currentUserId]));
             } else {
-                setError('Could not build organization tree.');
+                notifyError('Could not build organization tree.');
             }
         } catch (err) {
             console.error('Error fetching organization tree:', err);
-            setError('Error loading organization tree.');
+            notifyError('Error loading organization tree.');
         } finally {
             setLoading(false);
         }
-    }, [getUserId]);
+    }, [getUserId, notifyError]);
 
     useEffect(() => {
         fetchOrganizationTree();
@@ -321,20 +320,6 @@ const OrganizationTree = () => {
                     </div>
                 </div>
             </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="error-message">
-                    <AlertCircle size={20} />
-                    <span>{error}</span>
-                    <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => setError(null)}
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
-            )}
 
             {/* Organization Tree */}
             {treeData ? (
