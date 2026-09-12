@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService, okrObjectiveService, userService } from '../../services';
 import StatsCard from '../../components/OKR/StatsCard';
@@ -35,6 +36,7 @@ const Dashboard = () => {
     const [error, setError] = useState(null);
     const [lastUpdated, setLastUpdated] = useState(null);
     const { notifyError } = useFeedback();
+    const { t, language } = useI18n();
 
     // The dashboard re-reads itself every 30 seconds. Only the first failure in
     // a row becomes a message; otherwise an outage would fill the notification
@@ -75,16 +77,16 @@ const Dashboard = () => {
             failingRef.current = false;
         } catch (err) {
             console.error('Error fetching dashboard data:', err);
-            setError('Error loading dashboard data.');
+            setError(t('dashboard.loadFailed'));
 
             if (!failingRef.current) {
-                notifyError('Error loading dashboard data.');
+                notifyError(t('dashboard.loadFailed'));
             }
             failingRef.current = true;
         } finally {
             setLoading(false);
         }
-    }, [getUserId, selectedPeriodId, notifyError]);
+    }, [getUserId, selectedPeriodId, notifyError, t]);
 
     useEffect(() => {
         fetchDashboardData();
@@ -147,7 +149,7 @@ const Dashboard = () => {
     // Format last updated time
     const formatLastUpdated = () => {
         if (!lastUpdated) return '';
-        return lastUpdated.toLocaleTimeString('tr-TR', {
+        return lastUpdated.toLocaleTimeString(language === 'tr' ? 'tr-TR' : 'en-US', {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit'
@@ -169,13 +171,13 @@ const Dashboard = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <Target size={32} className="title-icon" />
-                        Dashboard
+                        {t('dashboard.title')}
                     </h1>
                     <div className="header-actions">
                         {lastUpdated && (
                             <span className="last-updated">
                                 <Clock size={14} />
-                                Last updated: {formatLastUpdated()}
+                                {t('dashboard.lastUpdated', { time: formatLastUpdated() })}
                             </span>
                         )}
                         <button
@@ -184,12 +186,14 @@ const Dashboard = () => {
                             disabled={loading}
                         >
                             <RefreshCw size={18} className={loading ? 'spin' : ''} />
-                            Refresh
+                            {t('common.refresh')}
                         </button>
                     </div>
                 </div>
                 <p className="page-subtitle">
-                    Welcome, {getUserName() || 'User'}! Overview of your OKR status.
+                    {t('dashboard.welcome', {
+                        name: getUserName() || t('dashboard.userFallback')
+                    })}
                 </p>
             </div>
 
@@ -200,7 +204,7 @@ const Dashboard = () => {
                         <AlertCircle size={20} />
                         <span>{error}</span>
                         <button className="btn btn-sm btn-ghost" onClick={fetchDashboardData}>
-                            Try Again
+                            {t('common.tryAgain')}
                         </button>
                     </div>
                 )
@@ -209,32 +213,32 @@ const Dashboard = () => {
             {/* Stats Grid */}
             <div className="stats-grid">
                 <StatsCard
-                    title="Company OKRs"
+                    title={t('dashboard.companyOkrs')}
                     value={stats.totalCompanyOkrs}
                     icon={Building2}
                     color="primary"
-                    subtitle="Active objectives"
+                    subtitle={t('dashboard.companyOkrsSubtitle')}
                 />
                 <StatsCard
-                    title="My OKRs"
+                    title={t('dashboard.myOkrs')}
                     value={stats.totalUserOkrs}
                     icon={Target}
                     color="info"
-                    subtitle="Personal objectives"
+                    subtitle={t('dashboard.myOkrsSubtitle')}
                 />
                 <StatsCard
-                    title="Average Progress"
+                    title={t('dashboard.averageProgress')}
                     value={`${stats.avgCompanyProgress}%`}
                     icon={TrendingUp}
                     color="warning"
-                    subtitle="Company wide"
+                    subtitle={t('dashboard.averageProgressSubtitle')}
                 />
                 <StatsCard
-                    title="Completed"
+                    title={t('dashboard.completed')}
                     value={stats.completed}
                     icon={Award}
                     color="success"
-                    subtitle="OKR objectives"
+                    subtitle={t('dashboard.completedSubtitle')}
                 />
             </div>
 
@@ -243,32 +247,32 @@ const Dashboard = () => {
                 canSeeUserStats && (
                     <div className="stats-grid secondary">
                         <StatsCard
-                            title="Total Users"
+                            title={t('dashboard.totalUsers')}
                             value={stats.totalUsers}
                             icon={Users}
                             color="primary"
-                            subtitle="Registered in system"
+                            subtitle={t('dashboard.totalUsersSubtitle')}
                         />
                         <StatsCard
-                            title="Active Users"
+                            title={t('dashboard.activeUsers')}
                             value={stats.activeUsers}
                             icon={UserCheck}
                             color="success"
-                            subtitle="Active accounts"
+                            subtitle={t('dashboard.activeUsersSubtitle')}
                         />
                         <StatsCard
-                            title="Managers"
+                            title={t('dashboard.managers')}
                             value={stats.managerCount}
                             icon={Shield}
                             color="warning"
-                            subtitle="Manager role"
+                            subtitle={t('dashboard.managersSubtitle')}
                         />
                         <StatsCard
-                            title="At Risk"
+                            title={t('dashboard.atRisk')}
                             value={stats.atRisk}
                             icon={AlertCircle}
                             color="danger"
-                            subtitle="Progress < 40%"
+                            subtitle={t('dashboard.atRiskSubtitle')}
                         />
                     </div>
                 )
@@ -281,9 +285,11 @@ const Dashboard = () => {
                     <div className="section-header">
                         <h3>
                             <Building2 size={20} />
-                            Company OKRs
+                            {t('dashboard.companyOkrs')}
                         </h3>
-                        <span className="section-count">{stats.totalCompanyOkrs} objectives</span>
+                        <span className="section-count">
+                            {t('dashboard.objectiveCount', { count: stats.totalCompanyOkrs })}
+                        </span>
                     </div>
 
                     <div className="section-content">
@@ -293,7 +299,9 @@ const Dashboard = () => {
                                     <div key={okr.id} className="okr-summary-item">
                                         <div className="okr-summary-info">
                                             <span className="okr-summary-title">{okr.title}</span>
-                                            <span className="okr-summary-weight">Weight: {okr.weight}</span>
+                                            <span className="okr-summary-weight">
+                                                {t('dashboard.weight', { weight: okr.weight })}
+                                            </span>
                                         </div>
                                         <div className="okr-summary-progress">
                                             <ProgressBar value={okr.progress || 0} size="sm" />
@@ -304,7 +312,7 @@ const Dashboard = () => {
                         ) : (
                             <div className="empty-state">
                                 <Building2 size={48} />
-                                <p>No Company OKRs found</p>
+                                <p>{t('dashboard.noCompanyOkrs')}</p>
                             </div>
                         )}
                     </div>
@@ -315,9 +323,11 @@ const Dashboard = () => {
                     <div className="section-header">
                         <h3>
                             <Target size={20} />
-                            My OKRs
+                            {t('dashboard.myOkrs')}
                         </h3>
-                        <span className="section-count">{stats.totalUserOkrs} objectives</span>
+                        <span className="section-count">
+                            {t('dashboard.objectiveCount', { count: stats.totalUserOkrs })}
+                        </span>
                     </div>
 
                     <div className="section-content">
@@ -327,7 +337,9 @@ const Dashboard = () => {
                                     <div key={okr.id} className="okr-summary-item">
                                         <div className="okr-summary-info">
                                             <span className="okr-summary-title">{okr.title}</span>
-                                            <span className="okr-summary-weight">Weight: {okr.weight}</span>
+                                            <span className="okr-summary-weight">
+                                                {t('dashboard.weight', { weight: okr.weight })}
+                                            </span>
                                         </div>
                                         <div className="okr-summary-progress">
                                             <ProgressBar value={okr.progress || 0} size="sm" />
@@ -338,7 +350,7 @@ const Dashboard = () => {
                         ) : (
                             <div className="empty-state">
                                 <Target size={48} />
-                                <p>No Personal OKRs found</p>
+                                <p>{t('dashboard.noPersonalOkrs')}</p>
                             </div>
                         )}
                     </div>
@@ -350,21 +362,21 @@ const Dashboard = () => {
                 <div className="section-header">
                     <h3>
                         <TrendingUp size={20} />
-                        Overall Progress
+                        {t('dashboard.overallProgress')}
                     </h3>
                 </div>
                 <div className="section-content">
                     <div className="progress-overview-grid">
                         <div className="progress-overview-item">
                             <div className="progress-overview-header">
-                                <span className="progress-label-text">Company Progress</span>
+                                <span className="progress-label-text">{t('dashboard.companyProgress')}</span>
                                 <span className="progress-percentage">{stats.avgCompanyProgress}%</span>
                             </div>
                             <ProgressBar value={stats.avgCompanyProgress} size="lg" />
                         </div>
                         <div className="progress-overview-item">
                             <div className="progress-overview-header">
-                                <span className="progress-label-text">Personal Progress</span>
+                                <span className="progress-label-text">{t('dashboard.personalProgress')}</span>
                                 <span className="progress-percentage">{stats.avgUserProgress}%</span>
                             </div>
                             <ProgressBar value={stats.avgUserProgress} size="lg" />
@@ -378,7 +390,7 @@ const Dashboard = () => {
                 <div className="section-header">
                     <h3>
                         <Award size={20} />
-                        OKR Status Summary
+                        {t('dashboard.statusSummary')}
                     </h3>
                 </div>
                 <div className="section-content">
@@ -389,7 +401,7 @@ const Dashboard = () => {
                             </div>
                             <div className="status-info">
                                 <span className="status-value">{stats.completed}</span>
-                                <span className="status-label">Completed</span>
+                                <span className="status-label">{t('dashboard.completed')}</span>
                             </div>
                         </div>
                         <div className="status-summary-item in-progress">
@@ -398,7 +410,7 @@ const Dashboard = () => {
                             </div>
                             <div className="status-info">
                                 <span className="status-value">{stats.inProgress}</span>
-                                <span className="status-label">In Progress</span>
+                                <span className="status-label">{t('dashboard.inProgress')}</span>
                             </div>
                         </div>
                         <div className="status-summary-item at-risk">
@@ -407,7 +419,7 @@ const Dashboard = () => {
                             </div>
                             <div className="status-info">
                                 <span className="status-value">{stats.atRisk}</span>
-                                <span className="status-label">At Risk</span>
+                                <span className="status-label">{t('dashboard.atRisk')}</span>
                             </div>
                         </div>
                     </div>
