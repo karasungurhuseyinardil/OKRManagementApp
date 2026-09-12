@@ -54,6 +54,19 @@ namespace OkrManagement.Business.Constants
             [Messages.ReportGenerated] = new("Rapor başarılı bir şekilde oluşturuldu.", "Report generated."),
             [Messages.ReportFailed] = new("Rapor oluşturulurken bir hata oluştu.", "Something went wrong while generating the report."),
 
+            // The exported CSV
+            [Messages.CsvPeriod] = new("Dönem", "Period"),
+            [Messages.CsvStart] = new("Başlangıç", "Start"),
+            [Messages.CsvEnd] = new("Bitiş", "End"),
+            [Messages.CsvDepartment] = new("Departman", "Department"),
+            [Messages.CsvPeople] = new("Kişi", "People"),
+            [Messages.CsvObjectives] = new("Hedef", "Objectives"),
+            [Messages.CsvCompleted] = new("Tamamlanan", "Completed"),
+            [Messages.CsvAtRisk] = new("Riskli", "At risk"),
+            [Messages.CsvCancelled] = new("Vazgeçilen", "Cancelled"),
+            [Messages.CsvAverageProgress] = new("Ortalama İlerleme (%)", "Average progress (%)"),
+            [Messages.CsvTotal] = new("TOPLAM", "TOTAL"),
+
             // Departments
             [Messages.DepartmentAdded] = new("Departman başarılı bir şekilde kaydedildi.", "Department saved."),
             [Messages.DepartmentsListed] = new("Departmanlar başarılı bir şekilde listelendi.", "Departments listed."),

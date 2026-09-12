@@ -4,6 +4,7 @@ using System.Net;
 using System.Text;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Core.Localization;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.ViewModel.Report;
@@ -19,11 +20,14 @@ namespace OkrManagement.Business.Concrete
         private const char Separator = ';';
 
         private readonly IReportDal _reportDal;
+        private readonly IMessageLocalizer _localizer;
         private readonly ILogger<ReportManager> _logger;
 
-        public ReportManager(IReportDal reportDal, ILogger<ReportManager> logger)
+        public ReportManager(IReportDal reportDal, IMessageLocalizer localizer,
+            ILogger<ReportManager> logger)
         {
             _reportDal = reportDal;
+            _localizer = localizer;
             _logger = logger;
         }
 
@@ -51,7 +55,8 @@ namespace OkrManagement.Business.Concrete
             var report = await GetPeriodReportAsync(periodId);
             if (report is IErrorResult error)
             {
-                return new ErrorDataResult<(string, byte[])>(error.Message, error.StatusCode);
+                return new ErrorDataResult<(string, byte[])>(
+                    error.Message, error.StatusCode, error.MessageArgs?.ToArray());
             }
 
             try
@@ -74,20 +79,22 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        private static string BuildCsv(PeriodReportViewModel report)
+        private string BuildCsv(PeriodReportViewModel report)
         {
             var builder = new StringBuilder();
 
-            builder.Append("Dönem").Append(Separator)
-                .Append("Başlangıç").Append(Separator)
-                .Append("Bitiş").Append(Separator)
-                .Append("Departman").Append(Separator)
-                .Append("Kişi").Append(Separator)
-                .Append("Hedef").Append(Separator)
-                .Append("Tamamlanan").Append(Separator)
-                .Append("Riskli").Append(Separator)
-                .Append("Vazgeçilen").Append(Separator)
-                .Append("Ortalama İlerleme (%)")
+            // The person who asked for the file reads its header row, so it is
+            // written in the language they asked in.
+            builder.Append(Escape(_localizer.Render(Messages.CsvPeriod))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvStart))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvEnd))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvDepartment))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvPeople))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvObjectives))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvCompleted))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvAtRisk))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvCancelled))).Append(Separator)
+                .Append(Escape(_localizer.Render(Messages.CsvAverageProgress)))
                 .AppendLine();
 
             foreach (var department in report.Departments)
@@ -100,7 +107,8 @@ namespace OkrManagement.Business.Concrete
 
             // A total line, so the file answers the headline question without the
             // reader having to sum the rows themselves.
-            AppendRow(builder, report, "TOPLAM", report.Departments.Sum(d => d.UserCount),
+            AppendRow(builder, report, _localizer.Render(Messages.CsvTotal),
+                report.Departments.Sum(d => d.UserCount),
                 report.ObjectiveCount, report.CompletedObjectiveCount,
                 report.AtRiskObjectiveCount, report.CancelledObjectiveCount,
                 report.AverageProgress);

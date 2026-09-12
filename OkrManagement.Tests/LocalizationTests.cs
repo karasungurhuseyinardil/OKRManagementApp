@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace OkrManagement.Tests;
@@ -142,6 +143,31 @@ public class LocalizationTests : ApiTestBase
 
         Assert.Equal("User deactivated", entry.GetProperty("actionName").GetString());
         Assert.Equal("User deactivated: test@example.com", entry.GetProperty("summary").GetString());
+    }
+
+    [Fact]
+    public async Task The_exported_report_carries_its_header_in_the_asked_language()
+    {
+        using var admin = await CreateAdminClientAsync();
+
+        var periods = await ReadAsync<List<JsonElement>>(await admin.GetAsync("/api/Period")) ?? [];
+        var periodId = periods.First(p => p.GetProperty("isCurrent").GetBoolean())
+            .GetProperty("id").GetInt32();
+
+        AskFor(admin, "en");
+
+        var response = await admin.GetAsync($"/api/Report/period/{periodId}/export");
+        response.EnsureSuccessStatusCode();
+
+        var csv = Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync());
+        var header = csv.Split("\n", StringSplitOptions.None)[0];
+
+        // The file is read by the person who asked for it, so its header and its
+        // total line follow the same language as the screen they asked from.
+        Assert.Contains("Department", header);
+        Assert.Contains("Average progress", header);
+        Assert.DoesNotContain("Departman", header);
+        Assert.Contains("TOTAL", csv);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-﻿namespace OkrManagement.Business.Constants
+namespace OkrManagement.Business.Constants
 {
     /// <summary>
     /// Message keys, not sentences. Every one of these has a Turkish and an
@@ -36,6 +36,20 @@
 
         public const string ReportGenerated = "ReportGenerated";
         public const string ReportFailed = "ReportFailed";
+
+        // The exported file is read by a person too, so its header row and its
+        // total line follow the language the export was asked for.
+        public const string CsvPeriod = "CsvPeriod";
+        public const string CsvStart = "CsvStart";
+        public const string CsvEnd = "CsvEnd";
+        public const string CsvDepartment = "CsvDepartment";
+        public const string CsvPeople = "CsvPeople";
+        public const string CsvObjectives = "CsvObjectives";
+        public const string CsvCompleted = "CsvCompleted";
+        public const string CsvAtRisk = "CsvAtRisk";
+        public const string CsvCancelled = "CsvCancelled";
+        public const string CsvAverageProgress = "CsvAverageProgress";
+        public const string CsvTotal = "CsvTotal";
 
         public const string RefreshTokenInvalid = "RefreshTokenInvalid";
         public const string LoggedOut = "LoggedOut";
