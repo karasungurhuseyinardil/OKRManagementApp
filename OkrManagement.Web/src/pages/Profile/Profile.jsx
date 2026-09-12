@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import { authService } from '../../services';
 import {
     UserCog,
@@ -24,12 +25,13 @@ const Profile = () => {
     const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
     const [submitting, setSubmitting] = useState(false);
     const { notifyError, notifySuccess } = useFeedback();
+    const { t } = useI18n();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (form.newPassword !== form.confirmPassword) {
-            notifyError('New passwords do not match.');
+            notifyError(t('profile.mismatch'));
             return;
         }
 
@@ -43,7 +45,7 @@ const Profile = () => {
         }
 
         setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        notifySuccess(`${result.message} Signing you out...`);
+        notifySuccess(t('profile.signingOut', { message: result.message }));
 
         // The token this request was made with is no longer valid.
         setTimeout(() => {
@@ -59,29 +61,26 @@ const Profile = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <UserCog size={32} className="title-icon" />
-                        Profile
+                        {t('profile.title')}
                     </h1>
                 </div>
-                <p className="page-subtitle">Your account details and password</p>
+                <p className="page-subtitle">{t('profile.subtitle')}</p>
             </div>
 
             {mustChangePassword() && (
                 <div className="notice-message">
                     <AlertCircle size={20} />
-                    <span>
-                        Hesabınız yönetici tarafından verilen geçici bir şifrede. Devam
-                        edebilmek için yeni bir şifre belirleyin.
-                    </span>
+                    <span>{t('profile.temporaryNotice')}</span>
                 </div>
             )}
 
             <div className="profile-identity card">
                 <div className="profile-field">
-                    <span className="profile-label">Name</span>
+                    <span className="profile-label">{t('profile.name')}</span>
                     <span className="profile-value">{getUserName() || 'User'}</span>
                 </div>
                 <div className="profile-field">
-                    <span className="profile-label">E-mail</span>
+                    <span className="profile-label">{t('profile.email')}</span>
                     <span className="profile-value">{getUserEmail() || '-'}</span>
                 </div>
             </div>
@@ -90,14 +89,14 @@ const Profile = () => {
                 <div className="card-header">
                     <h2>
                         <KeyRound size={20} />
-                        Change Password
+                        {t('profile.changePassword')}
                     </h2>
                 </div>
 
                 <form onSubmit={handleSubmit}>
                     <div className="card-body">
                         <div className="form-group">
-                            <label className="form-label">Current Password</label>
+                            <label className="form-label">{t('profile.currentPassword')}</label>
                             <input
                                 type="password"
                                 className="form-input"
@@ -108,7 +107,7 @@ const Profile = () => {
                             />
                         </div>
                         <div className="form-group">
-                            <label className="form-label">New Password</label>
+                            <label className="form-label">{t('profile.newPassword')}</label>
                             <input
                                 type="password"
                                 className="form-input"
@@ -118,10 +117,10 @@ const Profile = () => {
                                 minLength={8}
                                 required
                             />
-                            <span className="form-hint">At least 8 characters.</span>
+                            <span className="form-hint">{t('profile.hint')}</span>
                         </div>
                         <div className="form-group">
-                            <label className="form-label">Confirm New Password</label>
+                            <label className="form-label">{t('profile.confirmPassword')}</label>
                             <input
                                 type="password"
                                 className="form-input"
@@ -138,7 +137,7 @@ const Profile = () => {
                     </div>
                     <div className="card-footer">
                         <button type="submit" className="btn btn-primary" disabled={submitting}>
-                            {submitting ? 'Saving...' : 'Change Password'}
+                            {submitting ? t('common.saving') : t('profile.changePassword')}
                         </button>
                     </div>
                 </form>

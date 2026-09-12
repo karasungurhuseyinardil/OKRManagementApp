@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import { useI18n } from '../../context/useI18n';
 import { Target, Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
 import './Login.css';
 
@@ -17,6 +18,7 @@ const Login = () => {
     const [isLoading, setIsLoading] = useState(false);
 
     const { login } = useAuth();
+    const { t } = useI18n();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -38,7 +40,7 @@ const Login = () => {
                 setError(result.message);
             }
         } catch {
-            setError('An unexpected error occurred. Please try again.');
+            setError(t('login.unexpectedError'));
         } finally {
             setIsLoading(false);
         }
@@ -66,22 +68,19 @@ const Login = () => {
                             </div>
                         </div>
                         <h1 className="branding-title">OKR Management</h1>
-                        <p className="branding-subtitle">
-                            Transform your organization's goals into measurable results.
-                            Track progress, align teams, and achieve excellence.
-                        </p>
+                        <p className="branding-subtitle">{t('login.brandSubtitle')}</p>
                         <div className="branding-features">
                             <div className="feature-item">
                                 <span className="feature-icon">📊</span>
-                                <span>Track Company OKRs</span>
+                                <span>{t('login.featureCompany')}</span>
                             </div>
                             <div className="feature-item">
                                 <span className="feature-icon">👥</span>
-                                <span>Manage Team Objectives</span>
+                                <span>{t('login.featureTeam')}</span>
                             </div>
                             <div className="feature-item">
                                 <span className="feature-icon">🎯</span>
-                                <span>Monitor Key Results</span>
+                                <span>{t('login.featureKeyResults')}</span>
                             </div>
                         </div>
                     </div>
@@ -91,8 +90,8 @@ const Login = () => {
                 <div className="login-form-container">
                     <div className="login-form-card card">
                         <div className="login-header">
-                            <h2 className="login-title">Welcome Back</h2>
-                            <p className="login-subtitle">Sign in to continue to your account</p>
+                            <h2 className="login-title">{t('login.welcome')}</h2>
+                            <p className="login-subtitle">{t('login.subtitle')}</p>
                         </div>
 
                         <form onSubmit={handleSubmit} className="login-form">
@@ -105,7 +104,7 @@ const Login = () => {
 
                             <div className="form-group">
                                 <label className="form-label" htmlFor="email">
-                                    Email Address
+                                    {t('login.email')}
                                 </label>
                                 <div className="input-with-icon">
                                     <Mail size={18} className="input-icon" />
@@ -125,7 +124,7 @@ const Login = () => {
 
                             <div className="form-group">
                                 <label className="form-label" htmlFor="password">
-                                    Password
+                                    {t('login.password')}
                                 </label>
                                 <div className="input-with-icon">
                                     <Lock size={18} className="input-icon" />
@@ -133,7 +132,7 @@ const Login = () => {
                                         type="password"
                                         id="password"
                                         className="form-input"
-                                        placeholder="Enter your password"
+                                        placeholder={t('login.passwordPlaceholder')}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         required
@@ -151,11 +150,11 @@ const Login = () => {
                                 {isLoading ? (
                                     <>
                                         <span className="loader" style={{ width: 20, height: 20 }}></span>
-                                        Signing in...
+                                        {t('login.signingIn')}
                                     </>
                                 ) : (
                                     <>
-                                        Sign In
+                                        {t('login.signIn')}
                                         <ArrowRight size={18} />
                                     </>
                                 )}
@@ -163,9 +162,7 @@ const Login = () => {
                         </form>
 
                         <div className="login-footer">
-                            <p className="text-muted">
-                                Secure authentication powered by JWT
-                            </p>
+                            <p className="text-muted">{t('login.footer')}</p>
                         </div>
                     </div>
                 </div>

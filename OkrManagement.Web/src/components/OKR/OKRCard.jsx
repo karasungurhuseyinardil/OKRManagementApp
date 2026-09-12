@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import ProgressBar from './ProgressBar';
 import { keyResultTransactionService } from '../../services';
+import { useI18n } from '../../context/useI18n';
 import './OKRCard.css';
 
 const OKRCard = ({
@@ -40,6 +41,7 @@ const OKRCard = ({
     expandable = true,
     canEditProgress = true
 }) => {
+    const { t, language } = useI18n();
     const [isExpanded, setIsExpanded] = useState(false);
     const [editingProgress, setEditingProgress] = useState(false);
     const [editingKRProgress, setEditingKRProgress] = useState(null);
@@ -61,7 +63,7 @@ const OKRCard = ({
 
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
-        return new Date(dateString).toLocaleDateString('en-US', {
+        return new Date(dateString).toLocaleDateString(language === 'tr' ? 'tr-TR' : 'en-US', {
             year: 'numeric',
             month: 'short',
             day: 'numeric'
@@ -70,10 +72,10 @@ const OKRCard = ({
 
     const getStatusBadge = (statusId) => {
         const statuses = {
-            1: { label: 'In Progress', class: 'badge-success' },
-            2: { label: 'Completed', class: 'badge-warning' },
-            3: { label: 'Cancelled', class: 'badge-danger' },
-            default: { label: 'Not Started', class: 'badge-primary' }
+            1: { label: t('okrCard.statusInProgress'), class: 'badge-success' },
+            2: { label: t('okrCard.statusCompleted'), class: 'badge-warning' },
+            3: { label: t('okrCard.statusCancelled'), class: 'badge-danger' },
+            default: { label: t('okrCard.statusNotStarted'), class: 'badge-primary' }
         };
         return statuses[statusId] || statuses.default;
     };
@@ -243,7 +245,7 @@ const OKRCard = ({
                                 {formatDate(objective.createdDate)}
                             </span>
                             {objective.companyObjectiveTitle && (
-                                <span className="okr-meta-item" title="Counts towards this company objective">
+                                <span className="okr-meta-item" title={t('okrCard.countsTowards')}>
                                     <Building2 size={14} />
                                     {objective.companyObjectiveTitle}
                                 </span>
@@ -268,7 +270,7 @@ const OKRCard = ({
                                         className="btn btn-xs btn-success weight-action-btn"
                                         onClick={handleWeightSave}
                                         disabled={saving}
-                                        title="Save"
+                                        title={t('common.save')}
                                     >
                                         <Check size={12} />
                                     </button>
@@ -276,7 +278,7 @@ const OKRCard = ({
                                         className="btn btn-xs btn-ghost weight-action-btn"
                                         onClick={handleWeightCancel}
                                         disabled={saving}
-                                        title="Cancel"
+                                        title={t('common.cancel')}
                                     >
                                         <X size={12} />
                                     </button>
@@ -285,10 +287,10 @@ const OKRCard = ({
                                 <span
                                     className={`okr-meta-item ${onWeightUpdate ? 'weight-editable' : ''}`}
                                     onClick={onWeightUpdate ? handleWeightEdit : undefined}
-                                    title={onWeightUpdate ? 'Click to edit weight' : ''}
+                                    title={onWeightUpdate ? t('okrCard.clickToEditWeight') : ''}
                                 >
                                     <TrendingUp size={14} />
-                                    Weight: {objective.weight}
+                                    {t('okrCard.weightLabel', { weight: objective.weight })}
                                     {onWeightUpdate && (
                                         <Edit2 size={10} className="weight-edit-icon" />
                                     )}
@@ -309,7 +311,7 @@ const OKRCard = ({
                                 <button
                                     className="btn btn-ghost btn-icon btn-sm"
                                     onClick={() => onEdit(objective)}
-                                    title="Edit"
+                                    title={t('common.edit')}
                                 >
                                     <Edit2 size={16} />
                                 </button>
@@ -318,7 +320,7 @@ const OKRCard = ({
                                 <button
                                     className="btn btn-ghost btn-icon btn-sm"
                                     onClick={() => onDelete(objective.id)}
-                                    title="Delete"
+                                    title={t('common.delete')}
                                 >
                                     <Trash2 size={16} />
                                 </button>
@@ -357,7 +359,7 @@ const OKRCard = ({
                                 className="btn btn-sm btn-success"
                                 onClick={handleProgressSave}
                                 disabled={saving}
-                                title="Save"
+                                title={t('common.save')}
                             >
                                 <Check size={14} />
                             </button>
@@ -365,7 +367,7 @@ const OKRCard = ({
                                 className="btn btn-sm btn-ghost"
                                 onClick={handleProgressCancel}
                                 disabled={saving}
-                                title="Cancel"
+                                title={t('common.cancel')}
                             >
                                 <X size={14} />
                             </button>
@@ -376,8 +378,8 @@ const OKRCard = ({
                         className={`progress-display ${progressEditable ? 'editable' : ''}`}
                         onClick={() => progressEditable && handleProgressEdit()}
                         title={progressEditable
-                            ? 'Click to edit progress'
-                            : progressIsDerived ? 'Averaged from the key results below' : ''}
+                            ? t('okrCard.clickToEditProgress')
+                            : progressIsDerived ? t('okrCard.averagedFromKeyResults') : ''}
                     >
                         <ProgressBar
                             value={objective.progress || 0}
@@ -389,7 +391,7 @@ const OKRCard = ({
                             </span>
                         )}
                         {progressIsDerived && (
-                            <span className="derived-hint">from key results</span>
+                            <span className="derived-hint">{t('okrCard.fromKeyResults')}</span>
                         )}
                     </div>
                 )}
@@ -398,14 +400,14 @@ const OKRCard = ({
             {/* Key Results Section */}
             {expandable && isExpanded && objective.keyResults?.length > 0 && (
                 <div className="key-results-section">
-                    <h5 className="key-results-title">Key Results</h5>
+                    <h5 className="key-results-title">{t('okrCard.keyResults')}</h5>
                     <div className="key-results-list">
                         {objective.keyResults.map((kr) => (
                             <div key={kr.id} className="key-result-item">
                                 <div className="kr-info">
                                     <span className="kr-title">{kr.title}</span>
                                     <span className="kr-date">
-                                        Target: {formatDate(kr.targetDate)}
+                                        {t('okrCard.target', { date: formatDate(kr.targetDate) })}
                                     </span>
                                     {editingKRWeight === kr.id ? (
                                         <span className="kr-weight-edit">
@@ -428,7 +430,7 @@ const OKRCard = ({
                                                 className="btn btn-xs btn-success"
                                                 onClick={() => handleKRWeightSave(kr.id)}
                                                 disabled={saving}
-                                                title="Save"
+                                                title={t('common.save')}
                                             >
                                                 <Check size={12} />
                                             </button>
@@ -436,7 +438,7 @@ const OKRCard = ({
                                                 className="btn btn-xs btn-ghost"
                                                 onClick={handleKRWeightCancel}
                                                 disabled={saving}
-                                                title="Cancel"
+                                                title={t('common.cancel')}
                                             >
                                                 <X size={12} />
                                             </button>
@@ -447,8 +449,8 @@ const OKRCard = ({
                                             onClick={() => canEditProgress && onKeyResultWeightUpdate && handleKRWeightEdit(kr)}
                                             disabled={!canEditProgress || !onKeyResultWeightUpdate}
                                             title={canEditProgress && onKeyResultWeightUpdate
-                                                ? 'Click to edit this key result\'s share'
-                                                : 'Share of the objective'}
+                                                ? t('okrCard.shareEditable')
+                                                : t('okrCard.shareStatic')}
                                         >
                                             &times;{kr.weight || 1}
                                         </button>
@@ -456,7 +458,7 @@ const OKRCard = ({
                                     <button
                                         className={`btn btn-ghost btn-icon btn-xs kr-history-btn ${openHistoryKrId === kr.id ? 'active' : ''}`}
                                         onClick={() => handleHistoryToggle(kr.id)}
-                                        title="Progress history"
+                                        title={t('okrCard.progressHistory')}
                                     >
                                         <History size={14} />
                                     </button>
@@ -464,7 +466,7 @@ const OKRCard = ({
                                         <button
                                             className="btn btn-ghost btn-icon btn-xs kr-history-btn"
                                             onClick={() => onKeyResultEdit(kr)}
-                                            title="Edit title and target date"
+                                            title={t('okrCard.editKeyResult')}
                                         >
                                             <Edit2 size={14} />
                                         </button>
@@ -473,7 +475,7 @@ const OKRCard = ({
                                         <button
                                             className="btn btn-ghost btn-icon btn-xs kr-history-btn"
                                             onClick={() => onKeyResultDelete(kr)}
-                                            title="Delete key result"
+                                            title={t('okrCard.deleteKeyResult')}
                                         >
                                             <Trash2 size={14} />
                                         </button>
@@ -511,8 +513,8 @@ const OKRCard = ({
                                             className={`kr-progress-display ${canEditProgress && onKeyResultProgressUpdate && !kr.isProgressDerived ? 'editable' : ''}`}
                                             onClick={() => canEditProgress && onKeyResultProgressUpdate && !kr.isProgressDerived && handleKRProgressEdit(kr)}
                                             title={kr.isProgressDerived
-                                                ? 'Averaged from the objectives of the people it was assigned to'
-                                                : canEditProgress && onKeyResultProgressUpdate ? 'Click to edit progress' : ''}
+                                                ? t('okrCard.averagedFromAssignees')
+                                                : canEditProgress && onKeyResultProgressUpdate ? t('okrCard.clickToEditProgress') : ''}
                                         >
                                             <ProgressBar
                                                 value={kr.progress || 0}
@@ -524,7 +526,7 @@ const OKRCard = ({
                                                 </span>
                                             )}
                                             {kr.isProgressDerived && (
-                                                <span className="derived-hint">from assignees</span>
+                                                <span className="derived-hint">{t('okrCard.fromAssignees')}</span>
                                             )}
                                         </div>
                                     )}
@@ -534,7 +536,7 @@ const OKRCard = ({
                                     <div className="kr-history">
                                         {historyLoadingKrId === kr.id ? (
                                             <div className="kr-history-empty">
-                                                <Loader2 size={14} className="spin" /> Loading history...
+                                                <Loader2 size={14} className="spin" /> {t('okrCard.loadingHistory')}
                                             </div>
                                         ) : historyByKrId[kr.id]?.length ? (
                                             <ul className="kr-history-list">
@@ -545,13 +547,13 @@ const OKRCard = ({
                                                         </span>
                                                         <span className="kr-history-content">{entry.content}</span>
                                                         <span className="kr-history-meta">
-                                                            {entry.updatedByUserFullName || 'Unknown'} &middot; {formatDate(entry.updatedDate)}
+                                                            {entry.updatedByUserFullName || t('okrCard.unknownUser')} &middot; {formatDate(entry.updatedDate)}
                                                         </span>
                                                     </li>
                                                 ))}
                                             </ul>
                                         ) : (
-                                            <div className="kr-history-empty">No check-ins recorded yet.</div>
+                                            <div className="kr-history-empty">{t('okrCard.noCheckIns')}</div>
                                         )}
                                     </div>
                                 )}

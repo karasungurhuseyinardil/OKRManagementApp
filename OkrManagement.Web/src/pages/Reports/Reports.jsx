@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePeriod } from '../../context/usePeriod';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import { reportService } from '../../services';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
@@ -27,6 +28,7 @@ const Reports = () => {
     const [report, setReport] = useState(null);
     const [loading, setLoading] = useState(true);
     const { notifyError } = useFeedback();
+    const { t } = useI18n();
     const [exporting, setExporting] = useState(false);
 
     const fetchReport = useCallback(async () => {
@@ -45,13 +47,13 @@ const Reports = () => {
             // The sidebar hides the link without Reports.View, but the URL still
             // opens; say why rather than suggest trying again.
             notifyError(err.response?.status === 403
-                ? 'Reports need the Reports.View permission.'
-                : 'Failed to load the report. Please try again.');
+                ? t('reports.permissionNeeded')
+                : t('reports.loadFailed'));
             setReport(null);
         } finally {
             setLoading(false);
         }
-    }, [selectedPeriodId, notifyError]);
+    }, [selectedPeriodId, notifyError, t]);
 
     useEffect(() => {
         fetchReport();
@@ -66,7 +68,7 @@ const Reports = () => {
             );
         } catch (err) {
             console.error('Error exporting the report:', err);
-            notifyError('Failed to export the report. Please try again.');
+            notifyError(t('reports.exportFailed'));
         } finally {
             setExporting(false);
         }
@@ -87,7 +89,7 @@ const Reports = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <BarChart3 size={32} className="title-icon" />
-                        Reports
+                        {t('reports.title')}
                     </h1>
                     <button
                         className="btn btn-primary"
@@ -95,13 +97,17 @@ const Reports = () => {
                         disabled={exporting || !report}
                     >
                         <Download size={18} />
-                        {exporting ? 'Exporting...' : 'Export CSV'}
+                        {exporting ? t('reports.exporting') : t('reports.exportCsv')}
                     </button>
                 </div>
                 <p className="page-subtitle">
                     {report
-                        ? `${report.periodName} · ${report.startDate?.slice(0, 10)} to ${report.endDate?.slice(0, 10)}`
-                        : 'Pick a period from the header to see how it went'}
+                        ? t('reports.range', {
+                            name: report.periodName,
+                            start: report.startDate?.slice(0, 10),
+                            end: report.endDate?.slice(0, 10)
+                        })
+                        : t('reports.pickPeriod')}
                 </p>
             </div>
 
@@ -111,16 +117,16 @@ const Reports = () => {
                         <div className="report-stat card">
                             <Building2 size={20} />
                             <span className="report-stat-value">{report.companyObjectiveCount}</span>
-                            <span className="report-stat-label">Company OKRs</span>
+                            <span className="report-stat-label">{t('reports.companyOkrs')}</span>
                             <ProgressBar value={report.companyAverageProgress} size="sm" />
                         </div>
                         <div className="report-stat card">
                             <Target size={20} />
                             <span className="report-stat-value">{report.objectiveCount}</span>
-                            <span className="report-stat-label">Objectives</span>
+                            <span className="report-stat-label">{t('reports.objectives')}</span>
                             {report.cancelledObjectiveCount > 0 && (
                                 <span className="report-stat-label">
-                                    {report.cancelledObjectiveCount} cancelled, left out of the average
+                                    {t('reports.cancelledNote', { count: report.cancelledObjectiveCount })}
                                 </span>
                             )}
                             <ProgressBar value={report.averageProgress} size="sm" />
@@ -128,12 +134,12 @@ const Reports = () => {
                         <div className="report-stat card">
                             <CheckCircle2 size={20} />
                             <span className="report-stat-value">{report.completedObjectiveCount}</span>
-                            <span className="report-stat-label">Completed</span>
+                            <span className="report-stat-label">{t('reports.completed')}</span>
                         </div>
                         <div className="report-stat card">
                             <TriangleAlert size={20} />
                             <span className="report-stat-value">{report.atRiskObjectiveCount}</span>
-                            <span className="report-stat-label">At risk (under 40%)</span>
+                            <span className="report-stat-label">{t('reports.atRisk')}</span>
                         </div>
                     </div>
 
@@ -141,13 +147,13 @@ const Reports = () => {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>Department</th>
-                                    <th>People</th>
-                                    <th>Objectives</th>
-                                    <th>Completed</th>
-                                    <th>At risk</th>
-                                    <th>Cancelled</th>
-                                    <th>Average progress</th>
+                                    <th>{t('reports.department')}</th>
+                                    <th>{t('reports.people')}</th>
+                                    <th>{t('reports.objectives')}</th>
+                                    <th>{t('reports.completed')}</th>
+                                    <th>{t('reports.atRiskShort')}</th>
+                                    <th>{t('reports.cancelled')}</th>
+                                    <th>{t('reports.averageProgress')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -167,7 +173,7 @@ const Reports = () => {
                                 {report.departments.length === 0 && (
                                     <tr>
                                         <td colSpan={7} className="report-empty">
-                                            No objectives were filed in this period.
+                                            {t('reports.noneFiled')}
                                         </td>
                                     </tr>
                                 )}
@@ -178,8 +184,8 @@ const Reports = () => {
             ) : (
                 <div className="empty-state card">
                     <BarChart3 size={48} />
-                    <h3>No Report</h3>
-                    <p>There is nothing to report for the selected period.</p>
+                    <h3>{t('reports.noReportTitle')}</h3>
+                    <p>{t('reports.noReportBody')}</p>
                 </div>
             )}
         </div>

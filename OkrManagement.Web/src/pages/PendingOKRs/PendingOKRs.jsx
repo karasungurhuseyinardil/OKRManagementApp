@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import { suggestionService } from '../../services';
 import {
     Inbox,
@@ -24,6 +25,7 @@ const PendingOKRs = () => {
     const [suggestions, setSuggestions] = useState([]);
     const [loading, setLoading] = useState(true);
     const { notifyError, confirm } = useFeedback();
+    const { t } = useI18n();
     const [actingOnId, setActingOnId] = useState(null);
 
     const fetchSuggestions = useCallback(async () => {
@@ -41,11 +43,11 @@ const PendingOKRs = () => {
             setSuggestions(data);
         } catch (err) {
             console.error('Error fetching pending suggestions:', err);
-            notifyError('Failed to load pending OKRs. Please try again.');
+            notifyError(t('pending.loadFailed'));
         } finally {
             setLoading(false);
         }
-    }, [getUserId, notifyError]);
+    }, [getUserId, notifyError, t]);
 
     useEffect(() => {
         fetchSuggestions();
@@ -59,7 +61,7 @@ const PendingOKRs = () => {
         } catch (err) {
             console.error('Error approving suggestion:', err);
             // An OKR accepted in another tab answers 409 with its own reason.
-            notifyError(err.response?.data?.message || 'Failed to accept this OKR. Please try again.');
+            notifyError(err.response?.data?.message || t('pending.acceptFailed'));
         } finally {
             setActingOnId(null);
         }
@@ -67,9 +69,9 @@ const PendingOKRs = () => {
 
     const handleDecline = async (suggestionId) => {
         const confirmed = await confirm({
-            title: 'Reject this OKR?',
-            message: 'Whoever suggested it is told you declined.',
-            confirmLabel: 'Reject',
+            title: t('pending.confirmTitle'),
+            message: t('pending.confirmMessage'),
+            confirmLabel: t('pending.reject'),
             danger: true
         });
         if (!confirmed) return;
@@ -80,7 +82,7 @@ const PendingOKRs = () => {
             await fetchSuggestions();
         } catch (err) {
             console.error('Error declining suggestion:', err);
-            notifyError(err.response?.data?.message || 'Failed to reject this OKR. Please try again.');
+            notifyError(err.response?.data?.message || t('pending.rejectFailed'));
         } finally {
             setActingOnId(null);
         }
@@ -93,7 +95,7 @@ const PendingOKRs = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <Inbox size={32} className="title-icon" />
-                        Pending OKRs
+                        {t('pending.title')}
                     </h1>
                     <button
                         className="btn btn-secondary"
@@ -101,12 +103,10 @@ const PendingOKRs = () => {
                         disabled={loading}
                     >
                         <RefreshCw size={18} />
-                        Refresh
+                        {t('common.refresh')}
                     </button>
                 </div>
-                <p className="page-subtitle">
-                    Key results your manager suggested. Accepting one adds it to your OKRs.
-                </p>
+                <p className="page-subtitle">{t('pending.subtitle')}</p>
             </div>
 
             {loading ? (
@@ -121,7 +121,9 @@ const PendingOKRs = () => {
                                 <span className="suggestion-title">{suggestion.keyResultTitle}</span>
                                 <span className="suggestion-sender">
                                     <UserCheck size={14} />
-                                    From {suggestion.senderFullName || 'Unknown'}
+                                    {t('pending.from', {
+                                        name: suggestion.senderFullName || t('pending.unknownSender')
+                                    })}
                                 </span>
                             </div>
                             <div className="suggestion-actions">
@@ -131,7 +133,7 @@ const PendingOKRs = () => {
                                     disabled={actingOnId === suggestion.suggestionId}
                                 >
                                     <Check size={14} />
-                                    Accept
+                                    {t('pending.accept')}
                                 </button>
                                 <button
                                     className="btn btn-sm btn-ghost"
@@ -139,7 +141,7 @@ const PendingOKRs = () => {
                                     disabled={actingOnId === suggestion.suggestionId}
                                 >
                                     <X size={14} />
-                                    Reject
+                                    {t('pending.reject')}
                                 </button>
                             </div>
                         </div>
@@ -148,8 +150,8 @@ const PendingOKRs = () => {
             ) : (
                 <div className="empty-state card">
                     <Inbox size={48} />
-                    <h3>Nothing Pending</h3>
-                    <p>You have no OKRs waiting for a decision.</p>
+                    <h3>{t('pending.nothingTitle')}</h3>
+                    <p>{t('pending.nothingBody')}</p>
                 </div>
             )}
         </div>

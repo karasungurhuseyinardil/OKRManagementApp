@@ -9,6 +9,7 @@ import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService } from '../../services';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
@@ -42,6 +43,7 @@ const CompanyOKRs = () => {
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const { notifyError, confirm } = useFeedback();
+    const { t } = useI18n();
     const [selectedObjective, setSelectedObjective] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -62,11 +64,11 @@ const CompanyOKRs = () => {
             setObjectives(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Error fetching company objectives:', err);
-            notifyError('Failed to load company objectives. Please try again.');
+            notifyError(t('companyOkrs.loadFailed'));
         } finally {
             setLoading(false);
         }
-    }, [selectedPeriodId, notifyError]);
+    }, [selectedPeriodId, notifyError, t]);
 
     // fetchObjectives changes with the selected period, so switching it in the
     // header re-reads the page.
@@ -81,7 +83,7 @@ const CompanyOKRs = () => {
             setIsModalOpen(true);
         } catch (err) {
             console.error('Error fetching objective details:', err);
-            notifyError('Failed to load objective details.');
+            notifyError(t('companyOkrs.detailFailed'));
         }
     };
 
@@ -98,7 +100,7 @@ const CompanyOKRs = () => {
             await fetchObjectives();
         } catch (err) {
             console.error('Error creating objective:', err);
-            notifyError('Failed to create objective. Please try again.');
+            notifyError(t('companyOkrs.createFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -106,9 +108,9 @@ const CompanyOKRs = () => {
 
     const handleDeleteObjective = async (id) => {
         const confirmed = await confirm({
-            title: 'Delete this company objective?',
-            message: 'Department objectives linked to it are left unlinked, ready to attach elsewhere.',
-            confirmLabel: 'Delete',
+            title: t('companyOkrs.confirmDeleteTitle'),
+            message: t('companyOkrs.confirmDeleteMessage'),
+            confirmLabel: t('common.delete'),
             danger: true
         });
         if (!confirmed) return;
@@ -118,7 +120,7 @@ const CompanyOKRs = () => {
             await fetchObjectives();
         } catch (err) {
             console.error('Error deleting objective:', err);
-            notifyError('Failed to delete objective. Please try again.');
+            notifyError(t('companyOkrs.deleteFailed'));
         }
     };
 
@@ -157,7 +159,7 @@ const CompanyOKRs = () => {
             }
         } catch (err) {
             console.error('Error carrying company objectives over:', err);
-            notifyError(err.response?.data?.message || 'Failed to carry the objectives over. Please try again.');
+            notifyError(err.response?.data?.message || t('companyOkrs.carryOverFailed'));
         } finally {
             setCarryingOver(false);
         }
@@ -175,7 +177,7 @@ const CompanyOKRs = () => {
             setEditingProgressId(null);
         } catch (err) {
             console.error('Error updating progress:', err);
-            notifyError('Failed to update progress. Please try again.');
+            notifyError(t('companyOkrs.progressFailed'));
         }
     };
 
@@ -210,7 +212,7 @@ const CompanyOKRs = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <Building2 size={32} className="title-icon" />
-                        Company OKRs
+                        {t('companyOkrs.title')}
                     </h1>
                     <div className="header-actions">
                         <button
@@ -218,16 +220,16 @@ const CompanyOKRs = () => {
                             onClick={fetchObjectives}
                         >
                             <RefreshCw size={18} />
-                            Refresh
+                            {t('common.refresh')}
                         </button>
                         {canAdd && !periodIsClosed && objectives.length > 0 && (
                             <button
                                 className="btn btn-secondary"
                                 onClick={openCarryOverModal}
-                                title="Copy the unfinished ones into another period"
+                                title={t('companyOkrs.carryOverTooltip')}
                             >
                                 <CalendarArrowUp size={18} />
-                                Carry Over
+                                {t('companyOkrs.carryOver')}
                             </button>
                         )}
                         {canAdd && !periodIsClosed && (
@@ -236,15 +238,15 @@ const CompanyOKRs = () => {
                                 onClick={() => setIsAddModalOpen(true)}
                             >
                                 <Plus size={18} />
-                                Add Objective
+                                {t('companyOkrs.addObjective')}
                             </button>
                         )}
                     </div>
                 </div>
                 <p className="page-subtitle">
                     {periodIsClosed
-                        ? `${selectedPeriod?.name} is closed - these objectives are read-only`
-                        : 'Manage and track company-wide objectives and key results'}
+                        ? t('companyOkrs.subtitleClosed', { period: selectedPeriod?.name })
+                        : t('companyOkrs.subtitle')}
                 </p>
             </div>
 
@@ -253,17 +255,17 @@ const CompanyOKRs = () => {
                 <div className="stat-item">
                     <Target size={20} />
                     <span className="stat-value">{objectives.length}</span>
-                    <span className="stat-label">Objectives</span>
+                    <span className="stat-label">{t('companyOkrs.statObjectives')}</span>
                 </div>
                 <div className="stat-divider"></div>
                 <div className="stat-item">
                     <TrendingUp size={20} />
                     <span className="stat-value">{calculateWeightedProgress()}%</span>
-                    <span className="stat-label">Avg Progress</span>
+                    <span className="stat-label">{t('companyOkrs.statAvgProgress')}</span>
                 </div>
                 <div className="stat-divider"></div>
                 <div className="stat-item progress-stat">
-                    <span className="stat-label">Overall Progress</span>
+                    <span className="stat-label">{t('companyOkrs.statOverall')}</span>
                     <div className="stat-progress">
                         <ProgressBar value={calculateWeightedProgress()} size="sm" />
                     </div>
@@ -275,7 +277,7 @@ const CompanyOKRs = () => {
                 <div className="modal-overlay" onClick={() => setIsCarryOverModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Carry Over</h2>
+                            <h2>{t('companyOkrs.carryOver')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsCarryOverModalOpen(false)}
@@ -286,33 +288,32 @@ const CompanyOKRs = () => {
                         <form onSubmit={handleCarryOver}>
                             <div className="modal-body">
                                 <p className="form-hint">
-                                    Copies the company objectives that are not finished in{' '}
-                                    <strong>{selectedPeriod?.name}</strong> into the period you pick,
-                                    with progress starting over. Do this first: department objectives
-                                    carried over afterwards reattach themselves to these copies.
+                                    {t('companyOkrs.carryOverHint', { period: selectedPeriod?.name ?? '' })}
                                 </p>
                                 <div className="form-group">
-                                    <label className="form-label">Copy into</label>
+                                    <label className="form-label">{t('companyOkrs.copyInto')}</label>
                                     <select
                                         className="form-input"
                                         value={carryOverTargetId}
                                         onChange={(e) => setCarryOverTargetId(e.target.value)}
                                         required
                                     >
-                                        <option value="">Select a period</option>
+                                        <option value="">{t('companyOkrs.selectPeriod')}</option>
                                         {periods
                                             .filter((p) => p.id !== selectedPeriodId && !p.isClosed)
                                             .map((period) => (
                                                 <option key={period.id} value={period.id}>
-                                                    {period.name}{period.isCurrent ? ' (current)' : ''}
+                                                    {period.name}
+                                                    {period.isCurrent ? ` (${t('topBar.current')})` : ''}
                                                 </option>
                                             ))}
                                     </select>
                                 </div>
                                 {carryOverSummary && carryOverSummary.copiedCount === 0 && (
                                     <p className="form-hint">
-                                        Nothing to copy: {carryOverSummary.skippedCount} objective(s)
-                                        here are either finished or already in that period.
+                                        {t('companyOkrs.nothingToCopy', {
+                                            count: carryOverSummary.skippedCount
+                                        })}
                                     </p>
                                 )}
                             </div>
@@ -322,14 +323,14 @@ const CompanyOKRs = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsCarryOverModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
                                     disabled={carryingOver || !carryOverTargetId}
                                 >
-                                    {carryingOver ? 'Copying...' : 'Carry Over'}
+                                    {carryingOver ? t('companyOkrs.copying') : t('companyOkrs.carryOver')}
                                 </button>
                             </div>
                         </form>
@@ -363,7 +364,7 @@ const CompanyOKRs = () => {
                                         <button
                                             className="btn btn-ghost btn-icon btn-sm"
                                             onClick={() => handleDeleteObjective(objective.id)}
-                                            title="Delete"
+                                            title={t('common.delete')}
                                         >
                                             <Trash2 size={16} />
                                         </button>
@@ -399,7 +400,7 @@ const CompanyOKRs = () => {
                                     <div className={`progress-wrapper ${canEdit && !objective.isProgressDerived ? 'editable' : ''}`}>
                                         <ProgressBar value={objective.progress || 0} size="md" />
                                         {objective.isProgressDerived && (
-                                            <span className="derived-hint">from department OKRs</span>
+                                            <span className="derived-hint">{t('companyOkrs.fromDepartmentOkrs')}</span>
                                         )}
                                         {canEdit && !objective.isProgressDerived && (
                                             <button
@@ -408,7 +409,7 @@ const CompanyOKRs = () => {
                                                     e.stopPropagation();
                                                     handleProgressEdit(objective);
                                                 }}
-                                                title="Edit progress"
+                                                title={t('companyOkrs.editProgress')}
                                             >
                                                 <Edit2 size={14} />
                                             </button>
@@ -421,15 +422,15 @@ const CompanyOKRs = () => {
                 ) : (
                     <div className="empty-state">
                         <Building2 size={64} />
-                        <h3>No Company OKRs Found</h3>
-                        <p>Get started by creating your first company objective</p>
+                        <h3>{t('companyOkrs.emptyTitle')}</h3>
+                        <p>{t('companyOkrs.emptyBody')}</p>
                         {canAdd && !periodIsClosed && (
                             <button
                                 className="btn btn-primary"
                                 onClick={() => setIsAddModalOpen(true)}
                             >
                                 <Plus size={18} />
-                                Add Objective
+                                {t('companyOkrs.addObjective')}
                             </button>
                         )}
                     </div>
@@ -452,15 +453,15 @@ const CompanyOKRs = () => {
                         <div className="modal-body">
                             <div className="detail-stats">
                                 <div className="detail-stat">
-                                    <span className="detail-label">Weight</span>
+                                    <span className="detail-label">{t('common.weight')}</span>
                                     <span className="detail-value">{selectedObjective.weight}</span>
                                 </div>
                                 <div className="detail-stat">
-                                    <span className="detail-label">Progress</span>
+                                    <span className="detail-label">{t('common.progress')}</span>
                                     <span className="detail-value">{selectedObjective.progress || 0}%</span>
                                 </div>
                                 <div className="detail-stat">
-                                    <span className="detail-label">Created</span>
+                                    <span className="detail-label">{t('companyOkrs.created')}</span>
                                     <span className="detail-value">
                                         {new Date(selectedObjective.createdDate).toLocaleDateString()}
                                     </span>
@@ -473,7 +474,7 @@ const CompanyOKRs = () => {
 
                             {selectedObjective.okrObjectives?.length > 0 && (
                                 <div className="linked-okrs">
-                                    <h4>Linked OKR Objectives</h4>
+                                    <h4>{t('companyOkrs.linkedObjectives')}</h4>
                                     <div className="linked-okrs-list">
                                         {selectedObjective.okrObjectives.map((okr) => (
                                             <OKRCard
@@ -496,7 +497,7 @@ const CompanyOKRs = () => {
                 <div className="modal-overlay" onClick={() => setIsAddModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Add Company Objective</h2>
+                            <h2>{t('companyOkrs.addTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsAddModalOpen(false)}
@@ -507,22 +508,22 @@ const CompanyOKRs = () => {
                         <form onSubmit={handleAddObjective}>
                             <div className="modal-body">
                                 <div className="form-group">
-                                    <label className="form-label">Title</label>
+                                    <label className="form-label">{t('common.title')}</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="Enter objective title"
+                                        placeholder={t('companyOkrs.titlePlaceholder')}
                                         value={newObjective.title}
                                         onChange={(e) => setNewObjective({ ...newObjective, title: e.target.value })}
                                         required
                                     />
                                 </div>
                                 <div className="form-group">
-                                    <label className="form-label">Weight</label>
+                                    <label className="form-label">{t('common.weight')}</label>
                                     <input
                                         type="number"
                                         className="form-input"
-                                        placeholder="Enter weight"
+                                        placeholder={t('companyOkrs.weightPlaceholder')}
                                         value={newObjective.weight}
                                         onChange={(e) => setNewObjective({ ...newObjective, weight: parseInt(e.target.value) || 0 })}
                                         min="1"
@@ -537,14 +538,14 @@ const CompanyOKRs = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsAddModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
                                     disabled={submitting}
                                 >
-                                    {submitting ? 'Creating...' : 'Create Objective'}
+                                    {submitting ? t('common.creating') : t('companyOkrs.createObjective')}
                                 </button>
                             </div>
                         </form>

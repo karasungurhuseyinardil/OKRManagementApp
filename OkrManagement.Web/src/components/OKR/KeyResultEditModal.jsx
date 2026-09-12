@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { keyResultService } from '../../services';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 
 const toDateInput = (value) => (value ? value.slice(0, 10) : '');
 
@@ -18,6 +19,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
     const { notifyError } = useFeedback();
+    const { t } = useI18n();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -49,7 +51,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
             const message =
                 data?.message ||
                 Object.values(data?.errors ?? {}).flat()[0] ||
-                'Failed to save the key result. Please try again.';
+                t('keyResult.saveFailed');
 
             // Shown where it happened, and kept in the notification box.
             setError(message);
@@ -63,7 +65,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2>Edit Key Result</h2>
+                    <h2>{t('keyResult.editTitle')}</h2>
                     <button className="btn btn-ghost btn-icon" onClick={onClose}>
                         <X size={20} />
                     </button>
@@ -71,7 +73,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
                         <div className="form-group">
-                            <label className="form-label">Title</label>
+                            <label className="form-label">{t('common.title')}</label>
                             <input
                                 type="text"
                                 className="form-input"
@@ -81,7 +83,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
                             />
                         </div>
                         <div className="form-group">
-                            <label className="form-label">Target Date</label>
+                            <label className="form-label">{t('common.targetDate')}</label>
                             <input
                                 type="date"
                                 className="form-input"
@@ -94,14 +96,14 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
                     </div>
                     <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose}>
-                            Cancel
+                            {t('common.cancel')}
                         </button>
                         <button
                             type="submit"
                             className="btn btn-primary"
                             disabled={saving || !title.trim()}
                         >
-                            {saving ? 'Saving...' : 'Save'}
+                            {saving ? t('common.saving') : t('common.save')}
                         </button>
                     </div>
                 </form>
