@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import { usePeriod } from '../../context/usePeriod';
 import {
     userService,
@@ -51,6 +52,7 @@ const TeamOKRs = () => {
     const [loading, setLoading] = useState(true);
     const [okrsLoading, setOkrsLoading] = useState(false);
     const { notifyError, confirm } = useFeedback();
+    const { t } = useI18n();
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [myKeyResults, setMyKeyResults] = useState([]);
     const [selectedKeyResultId, setSelectedKeyResultId] = useState('');
@@ -74,11 +76,11 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error fetching subordinates:', err);
-            notifyError('Failed to load team members. You might not have any subordinates.');
+            notifyError(t('teamOkrs.loadMembersFailed'));
         } finally {
             setLoading(false);
         }
-    }, [getUserId, notifyError]);
+    }, [getUserId, notifyError, t]);
 
     // Quiet after a change made on this page: no loader, which would replace the
     // list, unmount every card and close any that were open.
@@ -93,7 +95,7 @@ const TeamOKRs = () => {
         } catch (err) {
             console.error('Error fetching user OKRs:', err);
             if (quiet) {
-                notifyError('Failed to reload the objectives. Please try again.');
+                notifyError(t('teamOkrs.reloadFailed'));
             } else {
                 setUserOkrs([]);
             }
@@ -102,7 +104,7 @@ const TeamOKRs = () => {
                 setOkrsLoading(false);
             }
         }
-    }, [selectedPeriodId, notifyError]);
+    }, [selectedPeriodId, notifyError, t]);
 
     useEffect(() => {
         fetchSubordinates();
@@ -139,7 +141,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating progress:', err);
-            notifyError('Failed to update progress. Please try again.');
+            notifyError(t('teamOkrs.progressFailed'));
         }
     };
 
@@ -165,7 +167,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating key result progress:', err);
-            notifyError('Failed to update Key Result progress. Please try again.');
+            notifyError(t('teamOkrs.keyResultProgressFailed'));
         }
     };
 
@@ -207,7 +209,7 @@ const TeamOKRs = () => {
             setIsAssignModalOpen(false);
         } catch (err) {
             console.error('Error assigning key result:', err);
-            notifyError(err.response?.data?.message || 'Failed to assign this Key Result. Please try again.');
+            notifyError(err.response?.data?.message || t('teamOkrs.assignFailed'));
         } finally {
             setAssigning(false);
         }
@@ -221,14 +223,14 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating key result weight:', err);
-            notifyError('Failed to update the Key Result weight. Please try again.');
+            notifyError(t('teamOkrs.keyResultWeightFailed'));
         }
     };
 
     const handleDeleteObjective = async (id) => {
         const confirmed = await confirm({
-            title: 'Delete this objective?',
-            confirmLabel: 'Delete',
+            title: t('teamOkrs.confirmDeleteObjective'),
+            confirmLabel: t('common.delete'),
             danger: true
         });
         if (!confirmed) return;
@@ -240,7 +242,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error deleting objective:', err);
-            notifyError('Failed to delete objective. Please try again.');
+            notifyError(t('teamOkrs.deleteFailed'));
         }
     };
 
@@ -248,8 +250,8 @@ const TeamOKRs = () => {
     // deleting their objective; the button only shows with it.
     const handleDeleteKeyResult = async (keyResult) => {
         const confirmed = await confirm({
-            title: `Delete "${keyResult.title}"?`,
-            confirmLabel: 'Delete',
+            title: t('teamOkrs.confirmDeleteKeyResult', { title: keyResult.title }),
+            confirmLabel: t('common.delete'),
             danger: true
         });
         if (!confirmed) return;
@@ -261,7 +263,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error deleting key result:', err);
-            notifyError(err.response?.data?.message || 'Failed to delete the Key Result. Please try again.');
+            notifyError(err.response?.data?.message || t('teamOkrs.deleteKeyResultFailed'));
         }
     };
 
@@ -283,8 +285,8 @@ const TeamOKRs = () => {
             <div className="team-okrs-page animate-fadeIn">
                 <div className="empty-state card" style={{ padding: 'var(--space-16)' }}>
                     <Users size={64} />
-                    <h3>Team OKRs are not available to you</h3>
-                    <p>Viewing your team&apos;s objectives needs the TeamOKRs.View permission.</p>
+                    <h3>{t('teamOkrs.noPermissionTitle')}</h3>
+                    <p>{t('teamOkrs.noPermissionBody')}</p>
                 </div>
             </div>
         );
@@ -297,20 +299,20 @@ const TeamOKRs = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <Users size={32} className="title-icon" />
-                        Team OKRs
+                        {t('teamOkrs.title')}
                     </h1>
                     <button
                         className="btn btn-secondary"
                         onClick={fetchSubordinates}
                     >
                         <RefreshCw size={18} />
-                        Refresh
+                        {t('common.refresh')}
                     </button>
                 </div>
                 <p className="page-subtitle">
                     {periodIsClosed
-                        ? `${selectedPeriod?.name} is closed - your team's objectives in it are read-only`
-                        : "View and manage your team members' objectives and key results"}
+                        ? t('teamOkrs.subtitleClosed', { period: selectedPeriod?.name })
+                        : t('teamOkrs.subtitle')}
                 </p>
             </div>
 
@@ -319,7 +321,7 @@ const TeamOKRs = () => {
                     {/* Team Members Sidebar */}
                     <div className="team-sidebar card">
                         <div className="sidebar-header">
-                            <h3>Team Members</h3>
+                            <h3>{t('teamOkrs.teamMembers')}</h3>
                             <span className="member-count">{subordinates.length}</span>
                         </div>
                         <div className="members-list">
@@ -334,9 +336,13 @@ const TeamOKRs = () => {
                                     </div>
                                     <div className="member-info">
                                         <span className="member-name">
-                                            {member.firstName ? `${member.firstName} ${member.lastName || ''}` : member.name || 'User'}
+                                            {member.firstName
+                                                ? `${member.firstName} ${member.lastName || ''}`
+                                                : member.name || t('teamOkrs.userFallback')}
                                         </span>
-                                        <span className="member-department">{member.departmentName || 'Team Member'}</span>
+                                        <span className="member-department">
+                                            {member.departmentName || t('teamOkrs.memberFallback')}
+                                        </span>
                                     </div>
                                     <ChevronDown size={16} className="member-arrow" />
                                 </button>
@@ -356,9 +362,9 @@ const TeamOKRs = () => {
                                         <h2>
                                             {selectedUser.firstName
                                                 ? `${selectedUser.firstName} ${selectedUser.lastName || ''}`
-                                                : selectedUser.name || 'User'}
+                                                : selectedUser.name || t('teamOkrs.userFallback')}
                                         </h2>
-                                        <p>{selectedUser.departmentName || 'Team Member'}</p>
+                                        <p>{selectedUser.departmentName || t('teamOkrs.memberFallback')}</p>
                                     </div>
                                 </div>
 
@@ -368,7 +374,7 @@ const TeamOKRs = () => {
                                         onClick={openAssignModal}
                                     >
                                         <Send size={16} />
-                                        Assign OKR
+                                        {t('teamOkrs.assignOkr')}
                                     </button>
                                 )}
 
@@ -376,12 +382,12 @@ const TeamOKRs = () => {
                                     <div className="user-stat">
                                         <Target size={20} />
                                         <span className="stat-value">{stats.totalOkrs}</span>
-                                        <span className="stat-label">OKRs</span>
+                                        <span className="stat-label">{t('teamOkrs.statOkrs')}</span>
                                     </div>
                                     <div className="user-stat">
                                         <TrendingUp size={20} />
                                         <span className="stat-value">{stats.avgProgress}%</span>
-                                        <span className="stat-label">Progress</span>
+                                        <span className="stat-label">{t('teamOkrs.statProgress')}</span>
                                     </div>
                                 </div>
                             </div>
@@ -390,7 +396,7 @@ const TeamOKRs = () => {
                         {/* Progress Bar */}
                         <div className="progress-section card">
                             <div className="progress-header">
-                                <span>Overall Progress</span>
+                                <span>{t('teamOkrs.overallProgress')}</span>
                                 <span className="progress-value">{stats.avgProgress}%</span>
                             </div>
                             <ProgressBar value={stats.avgProgress} size="lg" />
@@ -422,8 +428,8 @@ const TeamOKRs = () => {
                         ) : (
                             <div className="empty-state card">
                                 <Target size={48} />
-                                <h3>No OKRs Found</h3>
-                                <p>This team member doesn't have any objectives yet.</p>
+                                <h3>{t('teamOkrs.noOkrsTitle')}</h3>
+                                <p>{t('teamOkrs.noOkrsBody')}</p>
                             </div>
                         )}
                     </div>
@@ -431,8 +437,8 @@ const TeamOKRs = () => {
             ) : (
                 <div className="empty-state card" style={{ padding: 'var(--space-16)' }}>
                     <Users size={64} />
-                    <h3>No Team Members</h3>
-                    <p>You don't have any subordinates or team members to view.</p>
+                    <h3>{t('teamOkrs.noMembersTitle')}</h3>
+                    <p>{t('teamOkrs.noMembersBody')}</p>
                 </div>
             )}
 
@@ -456,7 +462,7 @@ const TeamOKRs = () => {
                 <div className="modal-overlay" onClick={() => setIsAssignModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2>Assign Key Result</h2>
+                            <h2>{t('teamOkrs.assignTitle')}</h2>
                             <button
                                 className="btn btn-ghost btn-icon"
                                 onClick={() => setIsAssignModalOpen(false)}
@@ -468,18 +474,22 @@ const TeamOKRs = () => {
                             <div className="modal-body">
                                 <p className="modal-hint">
                                     {selectedUser
-                                        ? `${selectedUser.firstName || selectedUser.name || 'This member'} decides whether to accept it.`
-                                        : 'The member decides whether to accept it.'}
+                                        ? t('teamOkrs.assignHint', {
+                                            name: selectedUser.firstName
+                                                || selectedUser.name
+                                                || t('teamOkrs.thisMember')
+                                        })
+                                        : t('teamOkrs.assignHintUnknown')}
                                 </p>
                                 <div className="form-group">
-                                    <label className="form-label">Key Result</label>
+                                    <label className="form-label">{t('teamOkrs.keyResultLabel')}</label>
                                     <select
                                         className="form-input"
                                         value={selectedKeyResultId}
                                         onChange={(e) => setSelectedKeyResultId(e.target.value)}
                                         required
                                     >
-                                        <option value="">Select one of your key results</option>
+                                        <option value="">{t('teamOkrs.selectKeyResult')}</option>
                                         {myKeyResults.map((kr) => (
                                             <option key={kr.id} value={kr.id}>
                                                 {kr.title} ({kr.objectiveTitle})
@@ -488,9 +498,7 @@ const TeamOKRs = () => {
                                     </select>
                                 </div>
                                 {myKeyResults.length === 0 && (
-                                    <p className="modal-hint">
-                                        You have no key results to assign yet. Create one under My OKRs first.
-                                    </p>
+                                    <p className="modal-hint">{t('teamOkrs.noKeyResults')}</p>
                                 )}
                             </div>
                             <div className="modal-footer">
@@ -499,14 +507,14 @@ const TeamOKRs = () => {
                                     className="btn btn-secondary"
                                     onClick={() => setIsAssignModalOpen(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     className="btn btn-primary"
                                     disabled={assigning || !selectedKeyResultId}
                                 >
-                                    {assigning ? 'Sending...' : 'Send'}
+                                    {assigning ? t('teamOkrs.sending') : t('teamOkrs.send')}
                                 </button>
                             </div>
                         </form>
