@@ -50,6 +50,16 @@ namespace OkrManagement.Business.Concrete
             _logger = logger;
         }
 
+        /// <summary>
+        /// A key result belongs to the period of the objective that holds it.
+        /// </summary>
+        private async Task<bool> KeyResultIsInClosedPeriodAsync(KeyResult keyResult)
+        {
+            var objective = await _objectiveDal.GetAsync(o => o.Id == keyResult.OkrObjectiveId);
+
+            return await _periodService.IsPeriodClosedAsync(objective?.PeriodId);
+        }
+
         //Takım Okrlarını kullanıcılara atama işlemi için
         public async Task<IResult> CreateSuggestionAsync(AddSuggestionViewModel suggestionViewModel)
         {
@@ -71,6 +81,15 @@ namespace OkrManagement.Business.Concrete
             if (keyResult.OwnerId != suggestionViewModel.SenderId)
             {
                 return new ErrorResult(Messages.SuggestionNotYourKeyResult, (int)HttpStatusCode.Forbidden);
+            }
+
+            // A closed quarter is finished being worked on. Accepting would write
+            // an assignment against it, and the rollup would rightly refuse to
+            // move the key result - so the receiver would take on work that could
+            // never count anywhere.
+            if (await KeyResultIsInClosedPeriodAsync(keyResult))
+            {
+                return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
             }
 
             var receiverIds = suggestionViewModel.ReceiverIds
@@ -156,6 +175,15 @@ namespace OkrManagement.Business.Concrete
                 {
                     await _unitOfWork.RollbackTransactionAsync();
                     return new ErrorResult(Messages.KeyResultNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                // The period may have closed while the suggestion sat in the
+                // inbox. The offer is stale then, and taking it on would be work
+                // that counts for nobody.
+                if (await KeyResultIsInClosedPeriodAsync(keyResult))
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
                 //Atanan key resultları Okr oluşturmak için

@@ -554,6 +554,10 @@ geri açar.
 - Kapalı bir dönemi aktif yapmak onu **yeniden açar**; ikisi bir arada tutarsız
   olurdu.
 - Devir kapalı dönemden **dışarı** çalışır (zaten amacı bu), **içine** çalışmaz.
+- Kapalı dönemdeki bir key result **önerilemez**; bekleyen bir öneri de, dönemi
+  bu arada kapandıysa **kabul edilemez**. Kabul, kapalı döneme bir atama satırı
+  yazar ve ilerleme toplaması o key result'ı zaten kıpırdatmaz - yani alan kişi
+  hiçbir yere sayılmayan bir iş devralırdı.
 - Kapatma ve açma denetim kaydına yazılır.
 
 Arayüzde: Admin panelinde Periods sekmesinde Close/Reopen ve `Current / Open /

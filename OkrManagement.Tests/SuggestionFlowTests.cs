@@ -235,4 +235,116 @@ public class SuggestionFlowTests : ApiTestBase
         return inbox.First(s => s.GetProperty("keyResultTitle").GetString() == keyResultTitle)
             .GetProperty("suggestionId").GetInt32();
     }
+
+    [Fact]
+    public async Task A_key_result_in_a_closed_period_cannot_be_suggested()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var manager = await CreateManagerClientAsync();
+
+        var (keyResultId, periodId) = await KeyResultInOwnPeriodAsync(
+            admin, manager, "closed-suggest", "Finished quarter");
+
+        (await admin.PostAsync($"/api/Period/{periodId}/close", null)).EnsureSuccessStatusCode();
+
+        var suggest = await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = ManagerUserId,
+            receiverIds = new[] { RegularUserId }
+        });
+
+        // Taking it on would write an assignment into a period that is done, and
+        // the rollup would refuse to move the key result anyway.
+        Assert.Equal(HttpStatusCode.BadRequest, suggest.StatusCode);
+
+        var message = (await ReadAsync<JsonElement>(suggest)).GetProperty("message").GetString();
+        Assert.Equal("Bu dönem kapatıldı; içindeki hedefler değiştirilemez.", message);
+    }
+
+    [Fact]
+    public async Task A_suggestion_whose_period_closes_while_it_waits_cannot_be_accepted()
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var manager = await CreateManagerClientAsync();
+        using var receiver = await CreateUserClientAsync();
+
+        var (keyResultId, periodId) = await KeyResultInOwnPeriodAsync(
+            admin, manager, "closed-accept", "Offered before closing");
+
+        (await manager.PostAsJsonAsync("/api/Suggestion/add", new
+        {
+            keyResultId,
+            senderId = ManagerUserId,
+            receiverIds = new[] { RegularUserId }
+        })).EnsureSuccessStatusCode();
+
+        (await admin.PostAsync($"/api/Period/{periodId}/close", null)).EnsureSuccessStatusCode();
+
+        var inbox = await ReadAsync<List<JsonElement>>(
+            await receiver.GetAsync($"/api/Suggestion/{RegularUserId}"));
+        Assert.NotNull(inbox);
+
+        var suggestionId = inbox
+            .Single(entry => entry.GetProperty("keyResultTitle").GetString() == "Offered before closing")
+            .GetProperty("suggestionId").GetInt32();
+
+        var approve = await receiver.PostAsync($"/api/Suggestion/approve/{suggestionId}", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, approve.StatusCode);
+
+        // Refused, and nothing half-written: no objective of that name appeared.
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await receiver.GetAsync($"/api/OkrObjective/{RegularUserId}"));
+        Assert.NotNull(objectives);
+        Assert.DoesNotContain(objectives,
+            objective => objective.GetProperty("title").GetString() == "Offered before closing");
+    }
+
+    /// <summary>
+    /// A key result in a period of its own, so closing that period touches
+    /// nothing else the other tests rely on.
+    /// </summary>
+    private async Task<(int KeyResultId, int PeriodId)> KeyResultInOwnPeriodAsync(
+        HttpClient admin, HttpClient owner, string periodName, string title)
+    {
+        (await admin.PostAsJsonAsync("/api/Period", new
+        {
+            name = periodName,
+            startDate = new DateTime(2115, 1, 1),
+            endDate = new DateTime(2115, 3, 31),
+            isCurrent = false
+        })).EnsureSuccessStatusCode();
+
+        var periods = await ReadAsync<List<JsonElement>>(await admin.GetAsync("/api/Period"));
+        Assert.NotNull(periods);
+        var periodId = periods.First(p => p.GetProperty("name").GetString() == periodName)
+            .GetProperty("id").GetInt32();
+
+        (await owner.PostAsJsonAsync("/api/OkrObjective/create", new
+        {
+            title = $"{title} objective",
+            weight = 10,
+            createdByUserId = ManagerUserId,
+            periodId
+        })).EnsureSuccessStatusCode();
+
+        var objectives = await ReadAsync<List<JsonElement>>(
+            await owner.GetAsync($"/api/OkrObjective/{ManagerUserId}?periodId={periodId}"));
+        Assert.NotNull(objectives);
+        var objectiveId = objectives
+            .Single(o => o.GetProperty("title").GetString() == $"{title} objective")
+            .GetProperty("id").GetInt32();
+
+        var created = await owner.PostAsJsonAsync("/api/KeyResult/create", new
+        {
+            title,
+            targetDate = new DateTime(2115, 3, 1),
+            createdByUserId = ManagerUserId,
+            okrObjectiveId = objectiveId
+        });
+        created.EnsureSuccessStatusCode();
+
+        return ((await ReadAsync<JsonElement>(created)).GetProperty("data").GetInt32(), periodId);
+    }
 }
