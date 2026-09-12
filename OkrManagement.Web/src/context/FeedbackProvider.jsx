@@ -14,6 +14,7 @@ import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { FeedbackContext } from './feedbackContext';
 import { useAuth } from './useAuth';
+import { useI18n } from './useI18n';
 import '../components/Feedback/Feedback.css';
 
 const MAX_KEPT = 50;
@@ -42,6 +43,7 @@ const nextId = () => `local-${Date.now()}-${++sequence}`;
 
 export const FeedbackProvider = ({ children }) => {
     const { getUserId } = useAuth();
+    const { t } = useI18n();
     const userId = getUserId();
 
     const [toasts, setToasts] = useState([]);
@@ -137,7 +139,7 @@ export const FeedbackProvider = ({ children }) => {
                             <button
                                 className="btn btn-ghost btn-icon btn-xs feedback-toast-close"
                                 onClick={() => dismiss(toast.id)}
-                                aria-label="Dismiss"
+                                aria-label={t('common.dismiss')}
                             >
                                 <X size={14} />
                             </button>
@@ -168,7 +170,7 @@ export const FeedbackProvider = ({ children }) => {
                                 className="btn btn-secondary"
                                 onClick={() => settleConfirm(false)}
                             >
-                                {pendingConfirm.cancelLabel ?? 'Cancel'}
+                                {pendingConfirm.cancelLabel ?? t('common.cancel')}
                             </button>
                             <button
                                 type="button"
@@ -176,7 +178,7 @@ export const FeedbackProvider = ({ children }) => {
                                 onClick={() => settleConfirm(true)}
                                 autoFocus
                             >
-                                {pendingConfirm.confirmLabel ?? 'Confirm'}
+                                {pendingConfirm.confirmLabel ?? t('common.confirm')}
                             </button>
                         </div>
                     </div>

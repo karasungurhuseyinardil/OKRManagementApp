@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import { useI18n } from '../../context/useI18n';
 import { suggestionService } from '../../services';
 import {
     LayoutDashboard,
@@ -28,6 +29,7 @@ import './Sidebar.css';
 
 const Sidebar = () => {
     const { logout, getUserName, getUserEmail, hasPermission, getUserId } = useAuth();
+    const { t } = useI18n();
     const navigate = useNavigate();
     const location = useLocation();
     const [pendingCount, setPendingCount] = useState(0);
@@ -64,16 +66,16 @@ const Sidebar = () => {
     };
 
     const navItems = [
-        { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { path: '/company-okrs', label: 'Company OKRs', icon: Building2 },
-        canViewTeamOkrs && { path: '/team-okrs', label: 'Team OKRs', icon: Users },
-        canViewOrganizationTree && { path: '/organization-tree', label: 'Organization Tree', icon: Network },
-        canViewReports && { path: '/reports', label: 'Reports', icon: BarChart3 },
-        { path: '/my-okrs', label: 'My OKRs', icon: User },
-        { path: '/pending-okrs', label: 'Pending OKRs', icon: Inbox, badge: pendingCount },
-        { path: '/profile', label: 'Profile', icon: UserCog },
+        { path: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+        { path: '/company-okrs', label: t('nav.companyOkrs'), icon: Building2 },
+        canViewTeamOkrs && { path: '/team-okrs', label: t('nav.teamOkrs'), icon: Users },
+        canViewOrganizationTree && { path: '/organization-tree', label: t('nav.organizationTree'), icon: Network },
+        canViewReports && { path: '/reports', label: t('nav.reports'), icon: BarChart3 },
+        { path: '/my-okrs', label: t('nav.myOkrs'), icon: User },
+        { path: '/pending-okrs', label: t('nav.pendingOkrs'), icon: Inbox, badge: pendingCount },
+        { path: '/profile', label: t('nav.profile'), icon: UserCog },
         // The panel opens for any one of its tabs, exactly as the page itself does.
-        canOpenAdminPanel(hasPermission) && { path: '/admin', label: 'Admin Panel', icon: Shield },
+        canOpenAdminPanel(hasPermission) && { path: '/admin', label: t('nav.adminPanel'), icon: Shield },
     ].filter(Boolean);
 
     return (
@@ -128,7 +130,7 @@ const Sidebar = () => {
                 </div>
                 <button className="logout-btn" onClick={handleLogout}>
                     <LogOut size={18} />
-                    <span>Logout</span>
+                    <span>{t('nav.logout')}</span>
                 </button>
             </div>
         </aside>

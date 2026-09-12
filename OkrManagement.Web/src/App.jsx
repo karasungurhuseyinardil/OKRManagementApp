@@ -1,10 +1,12 @@
 /**
  * Main Application Component
- * 
- * Sets up routing and authentication context for the OKR Management application
+ *
+ * Sets up routing, the chosen language and authentication context for the OKR
+ * Management application.
  */
 
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { I18nProvider } from './context/I18nProvider';
 import { AuthProvider } from './context/AuthProvider';
 import { PeriodProvider } from './context/PeriodProvider';
 import { FeedbackProvider } from './context/FeedbackProvider';
@@ -28,43 +30,46 @@ import './index.css';
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/login" element={<Login />} />
+    // The language wraps everything: the login page speaks it too.
+    <I18nProvider>
+      <AuthProvider>
+        <Router>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/login" element={<Login />} />
 
-          {/* Protected Routes with Layout */}
-          <Route
-            element={
-              <ProtectedRoute>
-                <PeriodProvider>
-                  <FeedbackProvider>
-                    <MainLayout />
-                  </FeedbackProvider>
-                </PeriodProvider>
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/company-okrs" element={<CompanyOKRs />} />
-            <Route path="/team-okrs" element={<TeamOKRs />} />
-            <Route path="/organization-tree" element={<OrganizationTree />} />
-            <Route path="/my-okrs" element={<UserOKRs />} />
-            <Route path="/pending-okrs" element={<PendingOKRs />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/admin" element={<AdminPanel />} />
-          </Route>
+            {/* Protected Routes with Layout */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <PeriodProvider>
+                    <FeedbackProvider>
+                      <MainLayout />
+                    </FeedbackProvider>
+                  </PeriodProvider>
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/company-okrs" element={<CompanyOKRs />} />
+              <Route path="/team-okrs" element={<TeamOKRs />} />
+              <Route path="/organization-tree" element={<OrganizationTree />} />
+              <Route path="/my-okrs" element={<UserOKRs />} />
+              <Route path="/pending-okrs" element={<PendingOKRs />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/admin" element={<AdminPanel />} />
+            </Route>
 
-          {/* Redirect root to dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            {/* Redirect root to dashboard */}
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-          {/* Catch all - redirect to dashboard */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </Router>
-    </AuthProvider>
+            {/* Catch all - redirect to dashboard */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </Router>
+      </AuthProvider>
+    </I18nProvider>
   );
 }
 

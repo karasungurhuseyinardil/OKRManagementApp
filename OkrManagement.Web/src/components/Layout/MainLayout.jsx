@@ -7,6 +7,7 @@
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import PeriodPicker from './PeriodPicker';
+import LanguagePicker from './LanguagePicker';
 import NotificationBell from './NotificationBell';
 import './MainLayout.css';
 
@@ -17,6 +18,7 @@ const MainLayout = () => {
             <main className="main-content">
                 <div className="top-bar">
                     <PeriodPicker />
+                    <LanguagePicker />
                     <NotificationBell />
                 </div>
                 <div className="content-wrapper">

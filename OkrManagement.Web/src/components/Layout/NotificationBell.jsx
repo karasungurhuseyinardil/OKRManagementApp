@@ -11,6 +11,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import { notificationService } from '../../services';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import './NotificationBell.css';
 
 const NotificationBell = () => {
@@ -21,6 +22,7 @@ const NotificationBell = () => {
     // The app's own messages - what worked, what failed - kept beside the
     // server's notifications so nothing is lost once it fades from the screen.
     const { localNotifications, markLocalRead, markAllLocalRead } = useFeedback();
+    const { t, language } = useI18n();
     const localUnread = localNotifications.filter((n) => !n.isRead).length;
 
     const [serverNotifications, setServerNotifications] = useState([]);
@@ -116,15 +118,22 @@ const NotificationBell = () => {
     };
 
     const formatDate = (value) =>
-        value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+        value
+            ? new Date(value).toLocaleDateString(language === 'tr' ? 'tr-TR' : 'en-US', {
+                month: 'short',
+                day: 'numeric'
+            })
+            : '';
 
     return (
         <div className="notification-bell" ref={panelRef}>
             <button
                 className="notification-trigger"
                 onClick={togglePanel}
-                title="Notifications"
-                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+                title={t('topBar.notifications')}
+                aria-label={unreadCount > 0
+                    ? t('topBar.notificationsWithUnread', { count: unreadCount })
+                    : t('topBar.notifications')}
             >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -135,17 +144,17 @@ const NotificationBell = () => {
             {isOpen && (
                 <div className="notification-panel">
                     <div className="notification-panel-header">
-                        <span>Notifications</span>
+                        <span>{t('topBar.notifications')}</span>
                         {unreadCount > 0 && (
                             <button className="btn btn-xs btn-ghost" onClick={handleMarkAllRead}>
                                 <CheckCheck size={14} />
-                                Mark all read
+                                {t('topBar.markAllRead')}
                             </button>
                         )}
                     </div>
 
                     {loading ? (
-                        <div className="notification-empty">Loading...</div>
+                        <div className="notification-empty">{t('common.loading')}</div>
                     ) : notifications.length > 0 ? (
                         <ul className="notification-list">
                             {notifications.map((notification) => (
@@ -161,7 +170,7 @@ const NotificationBell = () => {
                             ))}
                         </ul>
                     ) : (
-                        <div className="notification-empty">Nothing here yet.</div>
+                        <div className="notification-empty">{t('topBar.nothingHere')}</div>
                     )}
                 </div>
             )}
