@@ -5,7 +5,8 @@ namespace OkrManagement.Core.Utilities.Results
         /// <summary>Used when a caller does not state a status code.</summary>
         public const int DefaultStatusCode = 500;
 
-        public ErrorResult(string message, int statusCode) : base(false, message)
+        public ErrorResult(string message, int statusCode, object?[]? messageArgs = null)
+            : base(false, message, messageArgs)
         {
             StatusCode = statusCode;
         }

@@ -1,4 +1,6 @@
+using OkrManagement.Business.Constants;
 using OkrManagement.Common.Security;
+using OkrManagement.Core.Localization;
 
 namespace OkrManagement.Api.Middleware
 {
@@ -28,7 +30,7 @@ namespace OkrManagement.Api.Middleware
             _next = next;
         }
 
-        public async Task InvokeAsync(HttpContext context)
+        public async Task InvokeAsync(HttpContext context, IMessageLocalizer localizer)
         {
             var mustChange = context.User.FindFirst(AppClaimTypes.MustChangePassword)?.Value;
 
@@ -41,7 +43,7 @@ namespace OkrManagement.Api.Middleware
                 // is something the user can do about it.
                 await context.Response.WriteAsJsonAsync(new
                 {
-                    message = "Devam etmeden önce şifrenizi değiştirmeniz gerekiyor.",
+                    message = localizer.Render(Messages.MustChangePasswordFirst),
                     mustChangePassword = true
                 });
 

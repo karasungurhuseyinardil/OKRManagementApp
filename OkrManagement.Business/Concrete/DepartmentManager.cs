@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -122,8 +122,9 @@ namespace OkrManagement.Business.Concrete
                 if (usersInDept.Any())
                 {
                     return new ErrorResult(
-                        $"Bu departmanda {usersInDept.Count} aktif kullanıcı var. Önce kullanıcıları başka departmana taşıyın.",
-                        (int)HttpStatusCode.BadRequest
+                        Messages.DepartmentHasActiveUsers,
+                        (int)HttpStatusCode.BadRequest,
+                        [usersInDept.Count]
                     );
                 }
 

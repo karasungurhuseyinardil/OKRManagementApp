@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -168,8 +168,9 @@ namespace OkrManagement.Business.Concrete
                 if (systemRoles.Any(sr => sr.Equals(role.Name, StringComparison.OrdinalIgnoreCase)))
                 {
                     return new ErrorResult(
-                        $"{role.Name} sistem rolü silinemez.",
-                        (int)HttpStatusCode.BadRequest
+                        Messages.SystemRoleNotDeletable,
+                        (int)HttpStatusCode.BadRequest,
+                        [role.Name]
                     );
                 }
 

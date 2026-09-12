@@ -1,8 +1,9 @@
-﻿namespace OkrManagement.Core.Utilities.Results
+namespace OkrManagement.Core.Utilities.Results
 {
     public class DataResult<T> : Result, IDataResult<T>
     {
-        public DataResult(T data, bool success, string message) : base(success, message)
+        public DataResult(T data, bool success, string message, object?[]? messageArgs = null)
+            : base(success, message, messageArgs)
         {
             Data = data;
         }

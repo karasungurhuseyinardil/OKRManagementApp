@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using OkrManagement.Api.Extensions;
+using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Api.Middleware;
+using OkrManagement.Business.Constants;
+using OkrManagement.Core.Localization;
 using OkrManagement.Api.Services;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Extensions;
@@ -54,6 +57,31 @@ builder.Services.AddCurrentUser();
 builder.Services.AddHostedService<DueKeyResultNotifier>();
 
 builder.Services.AddControllers();
+
+// FluentValidation writes message keys; this is where they become sentences, in
+// the language the request asked for. Shape stays { message, errors } so the
+// client can show either the summary or the first field error.
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var localizer = context.HttpContext.RequestServices.GetRequiredService<IMessageLocalizer>();
+
+        var errors = context.ModelState
+            .Where(entry => entry.Value is { Errors.Count: > 0 })
+            .ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value!.Errors
+                    .Select(error => localizer.Render(error.ErrorMessage))
+                    .ToArray());
+
+        return new BadRequestObjectResult(new
+        {
+            message = localizer.Render(Messages.ValidationFailed),
+            errors
+        });
+    };
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -127,6 +155,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(CorsPolicyName);
+
+// Before anything that speaks to a person, so every message downstream - results,
+// validation errors, stored notifications - is worded in the requested language.
+app.UseMiddleware<LanguageMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();

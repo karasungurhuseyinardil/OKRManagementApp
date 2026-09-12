@@ -10,6 +10,7 @@
 
 import axios from 'axios';
 import { API_BASE_URL, TOKEN_KEY } from '../config/api';
+import { readStoredLanguage } from '../i18n/language';
 import { authService } from './authService';
 
 // Shared across requests so concurrent 401s trigger one refresh, not several.
@@ -39,7 +40,11 @@ axiosInstance.interceptors.request.use(
       // Format: Bearer <token>
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
+
+    // Read per request, not once at module load: the language can change while
+    // the app is open, and the API words its messages from this header.
+    config.headers['Accept-Language'] = readStoredLanguage();
+
     return config;
   },
   (error) => {

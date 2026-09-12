@@ -1,9 +1,9 @@
-﻿namespace OkrManagement.Core.Utilities.Results
+namespace OkrManagement.Core.Utilities.Results
 {
     public class ErrorDataResult<T> : DataResult<T>, IErrorResult
     {
-        public ErrorDataResult(T data, string message, int statusCode)
-            : base(data, false, message)
+        public ErrorDataResult(T data, string message, int statusCode, object?[]? messageArgs = null)
+            : base(data, false, message, messageArgs)
         {
             StatusCode = statusCode;
         }
@@ -14,8 +14,8 @@
             StatusCode = statusCode;
         }
 
-        public ErrorDataResult(string message, int statusCode)
-            : base(default!, false, message)
+        public ErrorDataResult(string message, int statusCode, object?[]? messageArgs = null)
+            : base(default!, false, message, messageArgs)
         {
             StatusCode = statusCode;
         }

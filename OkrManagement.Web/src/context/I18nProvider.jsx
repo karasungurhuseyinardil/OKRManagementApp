@@ -8,26 +8,12 @@
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { I18nContext } from './i18nContext';
-import { translations, LANGUAGES, DEFAULT_LANGUAGE } from '../i18n/translations';
-
-const STORAGE_KEY = 'okr-language';
-
-const isSupported = (code) => LANGUAGES.some((language) => language.code === code);
-
-const initialLanguage = () => {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored && isSupported(stored)) {
-            return stored;
-        }
-    } catch {
-        // Storage blocked: fall through to the browser's language.
-    }
-
-    const preferred = (navigator.language ?? '').slice(0, 2).toLowerCase();
-
-    return isSupported(preferred) ? preferred : DEFAULT_LANGUAGE;
-};
+import { translations, DEFAULT_LANGUAGE } from '../i18n/translations';
+import {
+    LANGUAGE_STORAGE_KEY,
+    isSupportedLanguage,
+    readStoredLanguage
+} from '../i18n/language';
 
 /** Walks 'nav.myOkrs' through a dictionary; undefined when it is not there. */
 const lookup = (dictionary, key) =>
@@ -40,20 +26,20 @@ const fill = (text, params) =>
     );
 
 export const I18nProvider = ({ children }) => {
-    const [language, setLanguageState] = useState(initialLanguage);
+    const [language, setLanguageState] = useState(readStoredLanguage);
 
     useEffect(() => {
         document.documentElement.lang = language;
 
         try {
-            localStorage.setItem(STORAGE_KEY, language);
+            localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
         } catch {
             // Storage blocked: the choice lasts for this visit only.
         }
     }, [language]);
 
     const setLanguage = useCallback((code) => {
-        if (isSupported(code)) {
+        if (isSupportedLanguage(code)) {
             setLanguageState(code);
         }
     }, []);

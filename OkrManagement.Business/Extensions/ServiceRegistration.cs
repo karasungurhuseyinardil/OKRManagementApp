@@ -8,6 +8,7 @@ using System.Security.Claims;
 using System.Text;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Concrete;
+using OkrManagement.Core.Localization;
 using OkrManagement.Business.MappingProfiles;
 using OkrManagement.Business.Options;
 using OkrManagement.Business.Validators.Authentication;
@@ -24,6 +25,9 @@ namespace OkrManagement.Business.Extensions
         /// </summary>
         public static IServiceCollection AddBusinessServices(this IServiceCollection services)
         {
+            services.AddScoped<ILanguageContext, LanguageContext>();
+            services.AddScoped<IMessageLocalizer, MessageLocalizer>();
+
             services.AddScoped<IAuthenticationService, SimpleAuthenticationManager>();
             services.AddScoped<ITokenService, JwtHelper>();
             services.AddScoped<IUserService, UserManager>();

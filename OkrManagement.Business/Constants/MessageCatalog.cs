@@ -1,0 +1,183 @@
+using OkrManagement.Core.Localization;
+
+namespace OkrManagement.Business.Constants
+{
+    /// <summary>
+    /// What every message key says, in each language the application speaks.
+    /// Keys travel through the layers; the wording is picked here, once, at the
+    /// edge of the request.
+    /// </summary>
+    /// <remarks>
+    /// A message may carry placeholders - <c>{0}</c>, <c>{1}</c> - filled from
+    /// the result's MessageArgs in order. The two wordings of one key must take
+    /// the same placeholders, so the arguments do not have to know the language.
+    /// </remarks>
+    public static class MessageCatalog
+    {
+        /// <summary>One key's wording per language.</summary>
+        public sealed record Entry(string Turkish, string English)
+        {
+            public string For(string language) =>
+                language == AppLanguage.English ? English : Turkish;
+        }
+
+        public static readonly IReadOnlyDictionary<string, Entry> Entries = new Dictionary<string, Entry>
+        {
+            // Sign-in and the session
+            [Messages.UserAuthenticated] = new("Giriş başarılı bir şekilde gerçekleşti.", "Signed in."),
+            [Messages.UserAuthenticationFailed] = new("E-posta adresi veya şifre hatalı.", "Wrong e-mail address or password."),
+            [Messages.UserNotFound] = new("Kullanıcı bulunamadı.", "User not found."),
+            [Messages.UserDbNotFound] = new("Giriş yetkiniz bulunamadı.", "You have no sign-in rights."),
+            [Messages.GeneralException] = new("Oturum açma sırasında bir hata oluştu.", "Something went wrong while signing in."),
+            [Messages.NotAuthorized] = new("Bu işlem için yetkiniz bulunmuyor.", "You do not have permission for this."),
+            [Messages.ValidationFailed] = new("Girdiğiniz bilgileri kontrol edin.", "Check the details you entered."),
+            [Messages.RefreshTokenInvalid] = new("Oturum bilgisi geçersiz. Lütfen tekrar giriş yapın.", "Your session is no longer valid. Please sign in again."),
+            [Messages.LoggedOut] = new("Oturum kapatıldı.", "Signed out."),
+
+            // Passwords
+            [Messages.CurrentPasswordWrong] = new("Mevcut şifreniz hatalı.", "Your current password is wrong."),
+            [Messages.PasswordChanged] = new("Şifreniz güncellendi. Diğer oturumlarınız kapatıldı.", "Your password is changed. Your other sessions were signed out."),
+            [Messages.PasswordChangeFailed] = new("Şifre güncellenirken bir hata oluştu.", "Something went wrong while changing the password."),
+            [Messages.PasswordReset] = new("Geçici şifre oluşturuldu. Kullanıcı ilk girişte yeni şifre belirlemek zorundadır.", "A temporary password was created. The user has to choose a new one at the next sign-in."),
+            [Messages.PasswordResetFailed] = new("Şifre sıfırlanırken bir hata oluştu.", "Something went wrong while resetting the password."),
+            [Messages.MustChangePasswordFirst] = new("Devam etmeden önce şifrenizi değiştirmeniz gerekiyor.", "You have to change your password before you can continue."),
+
+            // Notifications
+            [Messages.NotificationsListed] = new("Bildirimler başarılı bir şekilde listelendi.", "Notifications listed."),
+            [Messages.NotificationsFailedListed] = new("Bildirimler alınırken bir hata oluştu.", "Something went wrong while loading the notifications."),
+            [Messages.NotificationNotFound] = new("Bildirim bulunamadı.", "Notification not found."),
+            [Messages.NotificationRead] = new("Bildirim okundu olarak işaretlendi.", "Notification marked as read."),
+
+            // Audit log and reports
+            [Messages.AuditLogsListed] = new("Kayıtlar başarılı bir şekilde listelendi.", "Entries listed."),
+            [Messages.AuditLogsFailedListed] = new("Kayıtlar listelenirken bir hata oluştu.", "Something went wrong while listing the entries."),
+            [Messages.ReportGenerated] = new("Rapor başarılı bir şekilde oluşturuldu.", "Report generated."),
+            [Messages.ReportFailed] = new("Rapor oluşturulurken bir hata oluştu.", "Something went wrong while generating the report."),
+
+            // Departments
+            [Messages.DepartmentAdded] = new("Departman başarılı bir şekilde kaydedildi.", "Department saved."),
+            [Messages.DepartmentsListed] = new("Departmanlar başarılı bir şekilde listelendi.", "Departments listed."),
+            [Messages.DepartmentListed] = new("Departman başarılı bir şekilde listelendi.", "Department listed."),
+            [Messages.DepartmentDeleted] = new("Departman başarılı bir şekilde silindi.", "Department deleted."),
+            [Messages.DepartmentUpdated] = new("Departman başarılı bir şekilde güncellendi.", "Department updated."),
+            [Messages.DepartmentNotFound] = new("Departman bulunamadı", "Department not found"),
+            [Messages.DepartmentIdFetched] = new("Departman ID başarıyla alındı.", "Department id retrieved."),
+            [Messages.DepartmentHasActiveUsers] = new(
+                "Bu departmanda {0} aktif kullanıcı var. Önce kullanıcıları başka departmana taşıyın.",
+                "This department still has {0} active user(s). Move them to another department first."),
+
+            // Periods
+            [Messages.PeriodsListed] = new("Dönemler başarılı bir şekilde listelendi.", "Periods listed."),
+            [Messages.PeriodsFailedListed] = new("Dönemler listelenirken bir hata oluştu.", "Something went wrong while listing the periods."),
+            [Messages.PeriodAdded] = new("Dönem başarılı bir şekilde kaydedildi.", "Period saved."),
+            [Messages.PeriodFailedAdded] = new("Dönem eklenirken bir hata oluştu.", "Something went wrong while adding the period."),
+            [Messages.PeriodUpdated] = new("Dönem başarılı bir şekilde güncellendi.", "Period updated."),
+            [Messages.PeriodFailedUpdated] = new("Dönem güncellenirken bir hata oluştu.", "Something went wrong while updating the period."),
+            [Messages.PeriodDeleted] = new("Dönem başarılı bir şekilde silindi.", "Period deleted."),
+            [Messages.PeriodFailedDeleted] = new("Dönem silinirken bir hata oluştu.", "Something went wrong while deleting the period."),
+            [Messages.PeriodNotFound] = new("Dönem bulunamadı.", "Period not found."),
+            [Messages.PeriodNameTaken] = new("Bu isimde bir dönem zaten var.", "A period with this name already exists."),
+            [Messages.PeriodDatesInvalid] = new("Bitiş tarihi başlangıç tarihinden sonra olmalıdır.", "The end date has to come after the start date."),
+            [Messages.PeriodCurrentNotFound] = new("Tanımlı bir aktif dönem yok.", "There is no current period."),
+            [Messages.PeriodCurrentChanged] = new("Aktif dönem güncellendi.", "Current period changed."),
+            [Messages.PeriodCurrentNotDeletable] = new("Aktif dönem silinemez. Önce başka bir dönemi aktif yapın.", "The current period cannot be deleted. Make another one current first."),
+            [Messages.PeriodClosed] = new("Dönem kapatıldı.", "Period closed."),
+            [Messages.PeriodReopened] = new("Dönem yeniden açıldı.", "Period reopened."),
+            [Messages.PeriodCurrentNotClosable] = new("Aktif dönem kapatılamaz. Önce başka bir dönemi aktif yapın.", "The current period cannot be closed. Make another one current first."),
+            [Messages.PeriodIsClosed] = new("Bu dönem kapatıldı; içindeki hedefler değiştirilemez.", "This period is closed; the objectives in it cannot be changed."),
+
+            // Users
+            [Messages.UserAdded] = new("Kullanıcı başarılı bir şekilde kaydedildi.", "User saved."),
+            [Messages.UserAddedFailed] = new("Kullanıcı eklenirken bir hata gerçekleşti.", "Something went wrong while adding the user."),
+            [Messages.UsersListed] = new("Kullanıcılar başarılı bir şekilde listelendi.", "Users listed."),
+            [Messages.UserListed] = new("Kullanıcı başarılı bir şekilde listelendi.", "User listed."),
+            [Messages.UserListedFailed] = new("Kullanıcı listelenirken bir hata gerçekleşti.", "Something went wrong while listing the user."),
+            [Messages.UserDeactivated] = new("Kullanıcının durumu güncellendi.", "The user's status is updated."),
+            [Messages.UserDeactivationFailed] = new("Kullanıcının durumu güncellenirken bir hata gerçekleşti.", "Something went wrong while updating the user's status."),
+            [Messages.UserUpdated] = new("Kullanıcı başarılı bir şekilde güncellendi.", "User updated."),
+            [Messages.UserUpdatedFailed] = new("Kullanıcı güncellenirken bir hata gerçekleşti.", "Something went wrong while updating the user."),
+
+            [Messages.StatusesListed] = new("Statüler başarılı bir şekilde listelendi.", "Statuses listed."),
+
+            // Company objectives
+            [Messages.CompanyObjectiveSuccessAdded] = new("Şirket hedefi başarılı bir şekilde kaydedildi.", "Company objective saved."),
+            [Messages.CompanyObjectiveFailedAdded] = new("Şirket hedefi eklenirken bir hatayla karşılaşıldı.", "Something went wrong while adding the company objective."),
+            [Messages.CompanyObjectivesListed] = new("Şirket hedefi başarılı bir şekilde listelendi.", "Company objectives listed."),
+            [Messages.CompanyObjectivesFailedListed] = new("Şirket hedefi listelenirken bir hatayla karşılaşıldı.", "Something went wrong while listing the company objectives."),
+            [Messages.CompanyObjectiveSuccessDeleted] = new("Şirket hedefi başarılı bir şekilde silindi.", "Company objective deleted."),
+            [Messages.CompanyObjectiveFailedDeleted] = new("Şirket hedefi silinirken bir hatayla karşılaşıldı.", "Something went wrong while deleting the company objective."),
+            [Messages.CompanyObjectiveSuccessUpdated] = new("Şirket hedefi başarılı bir şekilde güncellendi.", "Company objective updated."),
+            [Messages.CompanyObjectiveFailedUpdated] = new("Şirket hedefi güncellenirken bir hatayla karşılaşıldı.", "Something went wrong while updating the company objective."),
+            [Messages.CompanyObjectiveNotFound] = new("Şirket hedefi bulunamadı.", "Company objective not found."),
+            [Messages.CompanyObjectiveInOtherPeriod] = new(
+                "Departman hedefi yalnızca kendi dönemindeki bir şirket hedefine bağlanabilir.",
+                "A department objective can only be linked to a company objective in its own period."),
+
+            // Key results
+            [Messages.KeyResultSuccessAdded] = new("Key Result başarılı bir şekilde kaydedildi.", "Key result saved."),
+            [Messages.KeyResultFailedAdded] = new("Key Result eklenirken bir hatayla karşılaşıldı.", "Something went wrong while adding the key result."),
+            [Messages.KeyResultListed] = new("Key Result başarılı bir şekilde listelendi.", "Key results listed."),
+            [Messages.KeyResultFailedListed] = new("Key Result listelenirken bir hatayla karşılaşıldı.", "Something went wrong while listing the key results."),
+            [Messages.KeyResultSuccessDeleted] = new("Key Result başarılı bir şekilde silindi.", "Key result deleted."),
+            [Messages.KeyResultFailedDeleted] = new("Key Result silinirken bir hatayla karşılaşıldı.", "Something went wrong while deleting the key result."),
+            [Messages.KeyResultSuccessUpdated] = new("Key Result başarılı bir şekilde güncellendi.", "Key result updated."),
+            [Messages.KeyResultFailedUpdated] = new("Key Result güncellenirken bir hatayla karşılaşıldı.", "Something went wrong while updating the key result."),
+            [Messages.KeyResultNotFound] = new("Key Result bulunamadı.", "Key result not found."),
+
+            // Objectives
+            [Messages.ObjectiveAddedRole] = new(
+                "Bu hedefi ekleyebilmeniz için departman yöneticisi olmanız gerekiyor.",
+                "Only a department manager can file this objective."),
+            [Messages.ObjectiveAddedSuccess] = new("Hedef başarıyla eklendi.", "Objective added."),
+            [Messages.ObjectiveAddedFailed] = new("Hedef eklenirken bir hata oluştu.", "Something went wrong while adding the objective."),
+            [Messages.ObjectiveDeletedSuccess] = new("Hedef başarıyla silindi.", "Objective deleted."),
+            [Messages.ObjectiveDeletedFailed] = new("Hedef silinirken bir hata oluştu.", "Something went wrong while deleting the objective."),
+            [Messages.ObjectiveListedFailed] = new("Hedef listelenirken bir hata oluştu.", "Something went wrong while listing the objective."),
+            [Messages.ObjectiveListedSuccess] = new("Hedef başarılı bir şekilde listelendi.", "Objective listed."),
+            [Messages.ObjectiveUpdatedSuccess] = new("Hedef başarıyla güncellendi.", "Objective updated."),
+            [Messages.ObjectiveUpdatedFailed] = new("Hedef güncellenirken bir hata oluştu.", "Something went wrong while updating the objective."),
+            [Messages.ObjectiveNotFound] = new("Hedef bulunamadı.", "Objective not found."),
+            [Messages.ObjectivesListedSuccess] = new("Hedefler başarılı bir şekilde listelendi.", "Objectives listed."),
+            [Messages.ObjectivesListedFailed] = new("Hedefler listelenirken bir hata oluştu.", "Something went wrong while listing the objectives."),
+            [Messages.ObjectivesCarriedOver] = new("Hedefler yeni döneme taşındı.", "The objectives were carried over to the new period."),
+            [Messages.ObjectivesCarryOverFailed] = new("Hedefler taşınırken bir hata oluştu.", "Something went wrong while carrying the objectives over."),
+            [Messages.CarryOverSamePeriod] = new("Kaynak ve hedef dönem aynı olamaz.", "The source and the target period cannot be the same."),
+
+            // Suggestions
+            [Messages.SuggestionSuccess] = new("İşlem başarıyla gerçekleşti.", "Done."),
+            [Messages.SuggestionNotFound] = new("İşlem bulunamadı.", "That suggestion was not found."),
+            [Messages.SuggestionError] = new("İşlem gerçekleşirken bir hata oluştu.", "Something went wrong."),
+            [Messages.SuggestionNotYourKeyResult] = new(
+                "Yalnızca kendi key result'ınızı önerebilirsiniz.",
+                "You can only suggest a key result of your own."),
+            [Messages.SuggestionNoReceivers] = new(
+                "Öneri kendiniz dışında en az bir kişiye gönderilmelidir.",
+                "A suggestion has to go to at least one person other than yourself."),
+            [Messages.SuggestionAlreadyAccepted] = new("Bu öneri zaten kabul edildi.", "This suggestion was already accepted."),
+
+            // Objective history
+            [Messages.OkrObjectiveTransactionSuccess] = new("Başarıyla kaydedildi.", "Saved."),
+            [Messages.OkrObjectiveTransactionFailed] = new("Bir hata oluştu.", "Something went wrong."),
+            [Messages.OkrObjectiveTransactionNotFound] = new("İşlem bulunamadı.", "That entry was not found."),
+
+            // Managers
+            [Messages.ManagerNotFound] = new("Kullanıcıya ait yönetici bulunamadı.", "This user has no manager."),
+            [Messages.ManagerInformationRetrievedSuccessfully] = new("Yönetici bilgileri başarıyla alındı.", "Manager details retrieved."),
+            [Messages.ErrorRetrievingManager] = new("Kullanıcı yöneticisi alınırken bir hata oluştu.", "Something went wrong while loading the user's manager."),
+
+            // Roles
+            [Messages.RoleNotFound] = new("Rol bulunamadı.", "Role not found."),
+            [Messages.RoleUpdateFailed] = new("Rol güncelleme işlemi başarısız oldu.", "Updating the role failed."),
+            [Messages.RoleUpdateSuccess] = new("Rol başarıyla güncellendi.", "Role updated."),
+            [Messages.UserRoleNotFound] = new("Kullanıcıya ait rol bulunamadı.", "This user has no role."),
+            [Messages.RolesListed] = new("Roller başarılı bir şekilde listelendi.", "Roles listed."),
+            [Messages.SystemRoleNotDeletable] = new("{0} sistem rolü silinemez.", "{0} is a system role and cannot be deleted."),
+
+            // Key result history
+            [Messages.KeyResultTransactionSuccessAdded] = new("Key Result işlemi başarılı bir şekilde kaydedildi.", "Key result entry saved."),
+            [Messages.KeyResultTransactionFailedAdded] = new("Key Result işlemi eklenirken bir hatayla karşılaşıldı.", "Something went wrong while adding the key result entry."),
+            [Messages.KeyResultTransactionsListed] = new("Key Result geçmişi başarılı bir şekilde listelendi.", "Key result history listed."),
+            [Messages.KeyResultTransactionsFailedListed] = new("Key Result geçmişi listelenirken bir hatayla karşılaşıldı.", "Something went wrong while listing the key result history.")
+        };
+    }
+}

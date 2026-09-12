@@ -1,8 +1,9 @@
-﻿namespace OkrManagement.Core.Utilities.Results
+namespace OkrManagement.Core.Utilities.Results
 {
     public class SuccessResult : Result
     {
-        public SuccessResult(string message) : base(true, message)
+        public SuccessResult(string message, object?[]? messageArgs = null)
+            : base(true, message, messageArgs)
         {
 
         }
