@@ -1,5 +1,6 @@
 using FluentValidation;
 using OkrManagement.ViewModel.User;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.User
 {
@@ -11,11 +12,11 @@ namespace OkrManagement.Business.Validators.User
             // is sent, not that it has to be sent. Requiring RoleId here forced
             // every caller to restate the user's role to change anything else.
             RuleFor(x => x.RoleId)
-                .GreaterThan(0).WithMessage("RoleId 0'dan büyük olmalıdır.")
+                .GreaterThan(0).WithMessage(ValidationMessages.RoleIdPositive)
                 .When(x => x.RoleId.HasValue);
 
             RuleFor(x => x.EmailAddress)
-                .EmailAddress().WithMessage("Geçersiz e-posta adresi.")
+                .EmailAddress().WithMessage(ValidationMessages.EmailInvalid)
                 .When(x => !string.IsNullOrWhiteSpace(x.EmailAddress));
         }
     }

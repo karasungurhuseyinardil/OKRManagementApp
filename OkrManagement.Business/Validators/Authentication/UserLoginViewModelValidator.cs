@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.Authentication;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.Authentication
 {
@@ -8,11 +9,11 @@ namespace OkrManagement.Business.Validators.Authentication
         public UserLoginViewModelValidator()
         {
             RuleFor(x => x.Email)
-                .NotEmpty().WithMessage("E-posta adresi boş girilemez.")
-                .EmailAddress().WithMessage("Geçersiz e-posta adresi.");
+                .NotEmpty().WithMessage(ValidationMessages.EmailRequired)
+                .EmailAddress().WithMessage(ValidationMessages.EmailInvalid);
 
             RuleFor(x => x.Password)
-                .NotEmpty().WithMessage("Şifre boş girilemez.");
+                .NotEmpty().WithMessage(ValidationMessages.PasswordRequired);
         }
     }
 }

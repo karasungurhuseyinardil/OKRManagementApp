@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.KeyResultTransaction;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.KeyResultTransaction
 {
@@ -8,19 +9,19 @@ namespace OkrManagement.Business.Validators.KeyResultTransaction
         public AddKeyResultTransactionViewModelValidator()
         {
             RuleFor(x => x.KeyResultId)
-                .NotEmpty().WithMessage("KeyResultId zorunludur.")
-                .GreaterThan(0).WithMessage("KeyResultId 0'dan büyük olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.KeyResultIdRequired)
+                .GreaterThan(0).WithMessage(ValidationMessages.KeyResultIdRequired);
 
             RuleFor(x => x.Content)
-                .NotEmpty().WithMessage("İçerik zorunludur.")
-                .MaximumLength(1000).WithMessage("İçerik en fazla 1000 karakter olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.ContentRequired)
+                .MaximumLength(1000).WithMessage(ValidationMessages.ContentMax1000);
 
             RuleFor(x => x.EndingRate)
-                .NotEmpty().WithMessage("Bitiş Oranı zorunludur.")
-                .InclusiveBetween(0, 100).WithMessage("Bitiş Oranı 0 ile 100 arasında olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.TargetRateRequired)
+                .InclusiveBetween(0, 100).WithMessage(ValidationMessages.TargetRateRange);
 
             RuleFor(x => x.UpdatedByUserId)
-                .NotEmpty().When(x => x.UpdatedByUserId.HasValue).WithMessage("Güncellenen Kullanıcı Kimliği zorunludur.");            
+                .NotEmpty().When(x => x.UpdatedByUserId.HasValue).WithMessage(ValidationMessages.UpdatedUserIdRequired);            
         }
     }
 }

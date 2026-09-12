@@ -14,9 +14,12 @@ public class MessageCatalogTests
 {
     private static readonly Regex Placeholder = new(@"\{(\d+)\}", RegexOptions.Compiled);
 
+    /// <summary>Both key classes: results and refused fields are read the same way.</summary>
+    private static readonly Type[] KeyHolders = [typeof(Messages), typeof(ValidationMessages)];
+
     private static IEnumerable<string> AllKeys() =>
-        typeof(Messages)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
+        KeyHolders
+            .SelectMany(holder => holder.GetFields(BindingFlags.Public | BindingFlags.Static))
             .Where(field => field is { IsLiteral: true, FieldType: var type } && type == typeof(string))
             .Select(field => (string)field.GetRawConstantValue()!);
 
@@ -40,7 +43,8 @@ public class MessageCatalogTests
     public void A_key_constant_and_its_name_stay_in_step()
     {
         // The value is the key, so a rename cannot leave the lookup behind.
-        foreach (var field in typeof(Messages).GetFields(BindingFlags.Public | BindingFlags.Static))
+        foreach (var field in KeyHolders.SelectMany(holder =>
+                     holder.GetFields(BindingFlags.Public | BindingFlags.Static)))
         {
             Assert.Equal(field.Name, (string)field.GetRawConstantValue()!);
         }

@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.CompanyObjective;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.CompanyObjective
 {
@@ -8,11 +9,11 @@ namespace OkrManagement.Business.Validators.CompanyObjective
         public AddCompanyObjectiveViewModelValidator()
         {
             RuleFor(x => x.Title)
-                .NotEmpty().WithMessage("Başlık boş olamaz.");
+                .NotEmpty().WithMessage(ValidationMessages.TitleRequired);
 
             RuleFor(x => x.Weight)
-                .GreaterThan(0).WithMessage("Ağırlık 0'dan büyük olmalıdır.")
-                .LessThanOrEqualTo(100).WithMessage("Ağırlık 100'den küçük veya eşit olmalıdır.");
+                .GreaterThan(0).WithMessage(ValidationMessages.WeightPositive)
+                .LessThanOrEqualTo(100).WithMessage(ValidationMessages.WeightAtMost100);
         }
     }
 }

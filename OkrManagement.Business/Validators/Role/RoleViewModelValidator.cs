@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.Role;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.Role
 {
@@ -8,8 +9,8 @@ namespace OkrManagement.Business.Validators.Role
         public RoleViewModelValidator() 
         {
             RuleFor(x => x.Name)
-                .NotEmpty().WithMessage("Ad boş olamaz.")
-                .Length(2, 100).WithMessage("Ad, 2 ile 100 karakter arasında olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.NameRequired)
+                .Length(2, 100).WithMessage(ValidationMessages.NameLength);
         }
     }
 }

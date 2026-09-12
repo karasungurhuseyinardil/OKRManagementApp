@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.KeyResult;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.KeyResult
 {
@@ -8,20 +9,20 @@ namespace OkrManagement.Business.Validators.KeyResult
         public AddKeyResultViewModelValidator()
         {
             RuleFor(x => x.Title)
-                .NotEmpty().WithMessage("Başlık boş olamaz.")
-                .Length(3, 100).WithMessage("Başlık 3 ile 100 karakter arasında olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.TitleRequired)
+                .Length(3, 100).WithMessage(ValidationMessages.TitleLengthFrom3);
 
             RuleFor(x => x.TargetDate)
-                .GreaterThan(DateTime.UtcNow).WithMessage("Hedef tarih gelecekte olmalıdır.");
+                .GreaterThan(DateTime.UtcNow).WithMessage(ValidationMessages.TargetDateInFuture);
 
             RuleFor(x => x.CreatedByUserId)
-                .GreaterThan(0).WithMessage("Oluşturan Kullanıcı ID'si pozitif bir tam sayı olmalıdır.");
+                .GreaterThan(0).WithMessage(ValidationMessages.CreatedUserIdPositive);
 
             RuleFor(x => x.OkrObjectiveId)
-                .GreaterThan(0).WithMessage("OKR Hedef ID'si pozitif bir tam sayı olmalıdır.");
+                .GreaterThan(0).WithMessage(ValidationMessages.ObjectiveIdPositive);
 
             RuleFor(x => x.Weight)
-                .InclusiveBetween(1, 100).WithMessage("Ağırlık 1 ile 100 arasında olmalıdır.")
+                .InclusiveBetween(1, 100).WithMessage(ValidationMessages.WeightRange)
                 .When(x => x.Weight.HasValue);
         }
     }

@@ -1,5 +1,6 @@
 using FluentValidation;
 using OkrManagement.ViewModel.Authentication;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.Authentication
 {
@@ -8,12 +9,12 @@ namespace OkrManagement.Business.Validators.Authentication
         public ChangePasswordViewModelValidator()
         {
             RuleFor(x => x.CurrentPassword)
-                .NotEmpty().WithMessage("Mevcut şifre boş girilemez.");
+                .NotEmpty().WithMessage(ValidationMessages.CurrentPasswordRequired);
 
             RuleFor(x => x.NewPassword)
-                .NotEmpty().WithMessage("Yeni şifre boş girilemez.")
-                .MinimumLength(8).WithMessage("Yeni şifre en az 8 karakter olmalıdır.")
-                .NotEqual(x => x.CurrentPassword).WithMessage("Yeni şifre mevcut şifreden farklı olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.NewPasswordRequired)
+                .MinimumLength(8).WithMessage(ValidationMessages.NewPasswordMinLength)
+                .NotEqual(x => x.CurrentPassword).WithMessage(ValidationMessages.NewPasswordMustDiffer);
         }
     }
 }

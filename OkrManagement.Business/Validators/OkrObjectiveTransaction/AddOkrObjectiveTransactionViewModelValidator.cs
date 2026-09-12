@@ -1,6 +1,7 @@
 using FluentValidation;
 using OkrManagement.Common.Enum;
 using OkrManagement.ViewModel.OkrObjectiveTransaction;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.OkrObjectiveTransaction
 {
@@ -9,17 +10,17 @@ namespace OkrManagement.Business.Validators.OkrObjectiveTransaction
         public AddOkrObjectiveTransactionViewModelValidator()
         {
             RuleFor(x => x.OkrObjectiveId)
-                .NotEmpty().WithMessage("OKRObjectiveId zorunludur.")
-                .GreaterThan(0).WithMessage("OKRObjectiveId 0'dan büyük olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.ObjectiveIdPositive)
+                .GreaterThan(0).WithMessage(ValidationMessages.ObjectiveIdPositive);
 
             RuleFor(x => x.Content)
-                .NotEmpty().WithMessage("İçerik zorunludur.")
-                .MaximumLength(500).WithMessage("İçerik en fazla 500 karakter olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.ContentRequired)
+                .MaximumLength(500).WithMessage(ValidationMessages.ContentMax500);
 
             // UpdatedByUserId is not checked: the server takes it from the token.
             RuleFor(x => x.StatusId)
                 .Must(statusId => Enum.IsDefined(typeof(OkrStatus), statusId))
-                .WithMessage("Geçersiz durum.");
+                .WithMessage(ValidationMessages.StatusInvalid);
         }
     }
 }

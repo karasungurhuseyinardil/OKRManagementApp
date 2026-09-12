@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using OkrManagement.ViewModel.Objective;
+using OkrManagement.Business.Constants;
 
 namespace OkrManagement.Business.Validators.OkrObjective
 {
@@ -8,17 +9,17 @@ namespace OkrManagement.Business.Validators.OkrObjective
         public UpdateDepartmentOkrObjectiveViewModelValidator()
         {
             RuleFor(x => x.Title)
-                .NotEmpty().WithMessage("Başlık alanı boş geçilemez.")
-                .Length(1, 100).WithMessage("Başlık 1 ile 100 karakter arasında olmalıdır.");
+                .NotEmpty().WithMessage(ValidationMessages.TitleRequired)
+                .Length(1, 100).WithMessage(ValidationMessages.TitleLengthTo100);
 
             RuleFor(x => x.Weight)
-                .GreaterThan(0).WithMessage("Ağırlık 0'dan büyük olmalıdır.");
+                .GreaterThan(0).WithMessage(ValidationMessages.WeightPositive);
 
             RuleFor(x => x.StatusId)
-                .GreaterThan(0).WithMessage("Durum ID'si 0'dan büyük olmalıdır.");
+                .GreaterThan(0).WithMessage(ValidationMessages.StatusIdPositive);
 
             RuleFor(x => x.CompanyObjectiveId)
-                .GreaterThan(0).WithMessage("CompanyObjectiveId  0'dan büyük olmalıdır.");
+                .GreaterThan(0).WithMessage(ValidationMessages.CompanyObjectiveIdPositive);
         }
     }
 }

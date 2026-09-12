@@ -177,7 +177,135 @@ namespace OkrManagement.Business.Constants
             [Messages.KeyResultTransactionSuccessAdded] = new("Key Result işlemi başarılı bir şekilde kaydedildi.", "Key result entry saved."),
             [Messages.KeyResultTransactionFailedAdded] = new("Key Result işlemi eklenirken bir hatayla karşılaşıldı.", "Something went wrong while adding the key result entry."),
             [Messages.KeyResultTransactionsListed] = new("Key Result geçmişi başarılı bir şekilde listelendi.", "Key result history listed."),
-            [Messages.KeyResultTransactionsFailedListed] = new("Key Result geçmişi listelenirken bir hatayla karşılaşıldı.", "Something went wrong while listing the key result history.")
+            [Messages.KeyResultTransactionsFailedListed] = new("Key Result geçmişi listelenirken bir hatayla karşılaşıldı.", "Something went wrong while listing the key result history."),
+
+            // What a refused field says
+            [ValidationMessages.CompanyObjectiveIdPositive] = new(
+                "Şirket hedefi ID'si 0'dan büyük olmalıdır.",
+                "The company objective id has to be greater than 0."),
+            [ValidationMessages.ContentMax1000] = new(
+                "İçerik en fazla 1000 karakter olabilir.",
+                "The note can be at most 1000 characters."),
+            [ValidationMessages.ContentMax500] = new(
+                "İçerik en fazla 500 karakter olabilir.",
+                "The note can be at most 500 characters."),
+            [ValidationMessages.ContentRequired] = new(
+                "İçerik zorunludur.",
+                "The note is required."),
+            [ValidationMessages.CreatedUserIdPositive] = new(
+                "Oluşturan kullanıcı ID'si 0'dan büyük olmalıdır.",
+                "The id of the creating user has to be greater than 0."),
+            [ValidationMessages.CurrentPasswordRequired] = new(
+                "Mevcut şifre boş girilemez.",
+                "Your current password cannot be empty."),
+            [ValidationMessages.EmailInvalid] = new(
+                "Geçersiz e-posta adresi.",
+                "That e-mail address is not valid."),
+            [ValidationMessages.EmailRequired] = new(
+                "E-posta adresi boş girilemez.",
+                "The e-mail address cannot be empty."),
+            [ValidationMessages.EndDateAfterStart] = new(
+                "Bitiş tarihi başlangıç tarihinden sonra olmalıdır.",
+                "The end date has to come after the start date."),
+            [ValidationMessages.EndDateRequired] = new(
+                "Bitiş tarihi boş girilemez.",
+                "The end date cannot be empty."),
+            [ValidationMessages.KeyResultIdRequired] = new(
+                "Key result ID'si 0'dan büyük olmalıdır.",
+                "The key result id has to be greater than 0."),
+            [ValidationMessages.NameLength] = new(
+                "Ad, 2 ile 100 karakter arasında olmalıdır.",
+                "Name has to be between 2 and 100 characters."),
+            [ValidationMessages.NameRequired] = new(
+                "Ad boş olamaz.",
+                "Name cannot be empty."),
+            [ValidationMessages.NewPasswordMinLength] = new(
+                "Yeni şifre en az 8 karakter olmalıdır.",
+                "The new password has to be at least 8 characters."),
+            [ValidationMessages.NewPasswordMustDiffer] = new(
+                "Yeni şifre mevcut şifreden farklı olmalıdır.",
+                "The new password has to differ from the current one."),
+            [ValidationMessages.NewPasswordRequired] = new(
+                "Yeni şifre boş girilemez.",
+                "The new password cannot be empty."),
+            [ValidationMessages.ObjectiveIdPositive] = new(
+                "Hedef ID'si 0'dan büyük olmalıdır.",
+                "The objective id has to be greater than 0."),
+            [ValidationMessages.PasswordRequired] = new(
+                "Şifre boş girilemez.",
+                "The password cannot be empty."),
+            [ValidationMessages.PeriodNameMaxLength] = new(
+                "Dönem adı en fazla 50 karakter olabilir.",
+                "The period name can be at most 50 characters."),
+            [ValidationMessages.PeriodNameRequired] = new(
+                "Dönem adı boş girilemez.",
+                "The period name cannot be empty."),
+            [ValidationMessages.PeriodsMustDiffer] = new(
+                "Kaynak ve hedef dönem aynı olamaz.",
+                "The source and the target period cannot be the same."),
+            [ValidationMessages.ProgressRange] = new(
+                "İlerleme 0 ile 100 arasında olmalıdır.",
+                "Progress has to be between 0 and 100."),
+            [ValidationMessages.ReceiverIdsPositive] = new(
+                "Her alıcı ID'si 0'dan büyük olmalıdır.",
+                "Every receiver id has to be greater than 0."),
+            [ValidationMessages.ReceiversRequired] = new(
+                "Alıcı listesi boş olamaz.",
+                "The list of receivers cannot be empty."),
+            [ValidationMessages.RoleIdPositive] = new(
+                "Rol ID'si 0'dan büyük olmalıdır.",
+                "The role id has to be greater than 0."),
+            [ValidationMessages.SenderIdPositive] = new(
+                "Gönderen ID'si 0'dan büyük olmalıdır.",
+                "The sender id has to be greater than 0."),
+            [ValidationMessages.SourcePeriodRequired] = new(
+                "Kaynak dönem seçilmelidir.",
+                "A source period has to be chosen."),
+            [ValidationMessages.StartDateRequired] = new(
+                "Başlangıç tarihi boş girilemez.",
+                "The start date cannot be empty."),
+            [ValidationMessages.StatusIdPositive] = new(
+                "Durum ID'si 0'dan büyük olmalıdır.",
+                "The status id has to be greater than 0."),
+            [ValidationMessages.StatusInvalid] = new(
+                "Geçersiz durum.",
+                "That status is not valid."),
+            [ValidationMessages.StatusValueInvalid] = new(
+                "Geçersiz durum değeri.",
+                "That status value is not valid."),
+            [ValidationMessages.TargetDateInFuture] = new(
+                "Hedef tarih gelecekte olmalıdır.",
+                "The target date has to be in the future."),
+            [ValidationMessages.TargetPeriodRequired] = new(
+                "Hedef dönem seçilmelidir.",
+                "A target period has to be chosen."),
+            [ValidationMessages.TargetRateRange] = new(
+                "Bitiş oranı 0 ile 100 arasında olmalıdır.",
+                "The target rate has to be between 0 and 100."),
+            [ValidationMessages.TargetRateRequired] = new(
+                "Bitiş oranı zorunludur.",
+                "The target rate is required."),
+            [ValidationMessages.TitleLengthFrom3] = new(
+                "Başlık 3 ile 100 karakter arasında olmalıdır.",
+                "Title has to be between 3 and 100 characters."),
+            [ValidationMessages.TitleLengthTo100] = new(
+                "Başlık 1 ile 100 karakter arasında olmalıdır.",
+                "Title has to be between 1 and 100 characters."),
+            [ValidationMessages.TitleRequired] = new(
+                "Başlık boş olamaz.",
+                "Title cannot be empty."),
+            [ValidationMessages.UpdatedUserIdRequired] = new(
+                "Güncellenen kullanıcı kimliği zorunludur.",
+                "The id of the user being updated is required."),
+            [ValidationMessages.WeightAtMost100] = new(
+                "Ağırlık 100'den küçük veya eşit olmalıdır.",
+                "Weight has to be 100 or less."),
+            [ValidationMessages.WeightPositive] = new(
+                "Ağırlık 0'dan büyük olmalıdır.",
+                "Weight has to be greater than 0."),
+            [ValidationMessages.WeightRange] = new(
+                "Ağırlık 1 ile 100 arasında olmalıdır.",
+                "Weight has to be between 1 and 100.")
         };
     }
 }
