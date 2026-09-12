@@ -67,7 +67,11 @@ const AUDIT_ACTIONS = [
     'KeyResultDeleted',
     'PeriodCurrentChanged',
     'PeriodDeleted',
-    'PasswordChanged'
+    'ObjectivesCarriedOver',
+    'PeriodClosed',
+    'PeriodReopened',
+    'PasswordChanged',
+    'PasswordReset'
 ];
 
 // Mock role data
@@ -1316,7 +1320,9 @@ const AdminPanel = () => {
                             >
                                 <option value="">{t('admin.allActions')}</option>
                                 {AUDIT_ACTIONS.map((action) => (
-                                    <option key={action} value={action}>{action}</option>
+                                    <option key={action} value={action}>
+                                        {t(`admin.auditActions.${action}`)}
+                                    </option>
                                 ))}
                             </select>
                             <label className="search-box">

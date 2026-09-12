@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace OkrManagement.ViewModel.AuditLog
 {
     public class AuditLogViewModel
@@ -10,6 +12,13 @@ namespace OkrManagement.ViewModel.AuditLog
         public string EntityType { get; set; } = string.Empty;
         public int? EntityId { get; set; }
         public string Summary { get; set; } = string.Empty;
+
+        /// <summary>The stored key and values behind the summary, worded on read.</summary>
+        [JsonIgnore]
+        public string? SummaryKey { get; set; }
+
+        [JsonIgnore]
+        public string? SummaryArgs { get; set; }
         public DateTime CreatedDate { get; set; }
     }
 }

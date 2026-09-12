@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Business.Constants;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.ViewModel.Authentication;
 
@@ -55,16 +56,18 @@ namespace OkrManagement.Api.Controllers
                     success.Data.RefreshToken,
                     success.Data.AccessTokenExpiresAt,
                     success.Data.MustChangePassword,
-                    Message = success.Message
+                    Message = Say(success)
                 });
             }
 
             if (result is IErrorResult error)
             {
-                return StatusCode(error.StatusCode, new { message = error.Message });
+                return StatusCode(error.StatusCode, new { message = Say(error) });
             }
 
-            return StatusCode((int)HttpStatusCode.InternalServerError, new { message = "İşlem hatası" });
+            return StatusCode(
+                (int)HttpStatusCode.InternalServerError,
+                new { message = Say(Messages.UnexpectedError) });
         }
 
         /// <summary>

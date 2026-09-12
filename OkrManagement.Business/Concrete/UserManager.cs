@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Security.Cryptography;
@@ -74,7 +74,7 @@ namespace OkrManagement.Business.Concrete
                 var existingUser = await _userDal.GetAsync(u => u.EmailAddress == userViewModel.EmailAddress);
                 if (existingUser != null)
                 {
-                    return new ErrorResult("Bu email adresi zaten kayıtlı.", (int)HttpStatusCode.BadRequest);
+                    return new ErrorResult(Messages.EmailAlreadyRegistered, (int)HttpStatusCode.BadRequest);
                 }
 
                 await _unitOfWork.BeginTransactionAsync();
@@ -108,7 +108,8 @@ namespace OkrManagement.Business.Concrete
 
                 await _unitOfWork.CommitTransactionAsync();
                 await _auditLog.RecordAsync(AuditAction.UserCreated, nameof(User), user.Id,
-                    $"Kullanıcı oluşturuldu: {user.FirstName} {user.LastName} ({user.EmailAddress})");
+                    AuditMessages.SummaryUserCreated,
+                    [$"{user.FirstName} {user.LastName}", user.EmailAddress]);
 
                 return new SuccessResult(Messages.UserAdded);
             }
@@ -147,7 +148,8 @@ namespace OkrManagement.Business.Concrete
                         if (emailExists != null)
                         {
                             await _unitOfWork.RollbackTransactionAsync();
-                            return new ErrorResult("Bu email adresi başka bir kullanıcı tarafından kullanılıyor.", (int)HttpStatusCode.BadRequest);
+                            return new ErrorResult(
+                                Messages.EmailTakenByAnotherUser, (int)HttpStatusCode.BadRequest);
                         }
                         user.EmailAddress = userViewModel.EmailAddress;
                     }
@@ -205,17 +207,19 @@ namespace OkrManagement.Business.Concrete
                 // generic update.
                 if (wasActive != user.IsActive)
                 {
-                    var stateLabel = user.IsActive ? "aktifleştirildi" : "pasife alındı";
-
                     await _auditLog.RecordAsync(
                         user.IsActive ? AuditAction.UserReactivated : AuditAction.UserDeactivated,
                         nameof(User), id,
-                        $"Kullanıcı {stateLabel}: {user.EmailAddress}");
+                        user.IsActive
+                            ? AuditMessages.SummaryUserReactivated
+                            : AuditMessages.SummaryUserDeactivated,
+                        [user.EmailAddress]);
                 }
                 else
                 {
                     await _auditLog.RecordAsync(AuditAction.UserUpdated, nameof(User), id,
-                        $"Kullanıcı güncellendi: {user.FirstName} {user.LastName} ({user.EmailAddress})");
+                        AuditMessages.SummaryUserUpdated,
+                        [$"{user.FirstName} {user.LastName}", user.EmailAddress]);
                 }
 
                 return new SuccessResult(Messages.UserUpdated);
@@ -251,7 +255,7 @@ namespace OkrManagement.Business.Concrete
                 await _refreshTokenDal.RevokeAllForUserAsync(user.Id);
 
                 await _auditLog.RecordAsync(AuditAction.PasswordReset, nameof(User), user.Id,
-                    $"Şifre sıfırlandı: {user.EmailAddress}");
+                    AuditMessages.SummaryPasswordReset, [user.EmailAddress]);
 
                 return new SuccessDataResult<string>(temporaryPassword, Messages.PasswordReset);
             }
@@ -350,15 +354,16 @@ namespace OkrManagement.Business.Concrete
 
                 await _unitOfWork.CommitTransactionAsync();
                 await _auditLog.RecordAsync(AuditAction.UserDeleted, nameof(User), id,
-                    $"Kullanıcı silindi: {user.FirstName} {user.LastName} ({user.EmailAddress})");
+                    AuditMessages.SummaryUserDeleted,
+                    [$"{user.FirstName} {user.LastName}", user.EmailAddress]);
 
-                return new SuccessResult("Kullanıcı başarıyla silindi.");
+                return new SuccessResult(Messages.UserDeleted);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "UserManager.DeleteUserAsync failed.");
                 await _unitOfWork.RollbackTransactionAsync();
-                return new ErrorResult("Kullanıcı silinirken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.UserDeleteFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 
@@ -376,7 +381,7 @@ namespace OkrManagement.Business.Concrete
                 var existingRole = await _roleDal.GetAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
                 if (existingRole != null)
                 {
-                    return new ErrorResult("Kullanıcı zaten bu role sahip.", (int)HttpStatusCode.BadRequest);
+                    return new ErrorResult(Messages.RoleAlreadyAssigned, (int)HttpStatusCode.BadRequest);
                 }
 
                 var userRole = new UserRole
@@ -393,14 +398,14 @@ namespace OkrManagement.Business.Concrete
                 await _userDal.UpdateAsync(user);
 
                 await _auditLog.RecordAsync(AuditAction.RoleAssigned, nameof(UserRole), userId,
-                    $"{user.EmailAddress} kullanıcısına {roleId} numaralı rol atandı.");
+                    AuditMessages.SummaryRoleAssigned, [user.EmailAddress, roleId]);
 
-                return new SuccessResult("Rol başarıyla atandı.");
+                return new SuccessResult(Messages.RoleAssigned);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "UserManager.AssignRoleAsync failed.");
-                return new ErrorResult("Rol atanırken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.RoleAssignFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 
@@ -411,7 +416,7 @@ namespace OkrManagement.Business.Concrete
                 var userRole = await _roleDal.GetAsync(ur => ur.UserId == userId && ur.RoleId == roleId);
                 if (userRole == null)
                 {
-                    return new ErrorResult("Kullanıcının bu rolü yok.", (int)HttpStatusCode.NotFound);
+                    return new ErrorResult(Messages.RoleNotAssigned, (int)HttpStatusCode.NotFound);
                 }
 
                 await _roleDal.HardDeleteAsync(userRole);
@@ -425,14 +430,14 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _auditLog.RecordAsync(AuditAction.RoleRemoved, nameof(UserRole), userId,
-                    $"{userId} numaralı kullanıcıdan {roleId} numaralı rol kaldırıldı.");
+                    AuditMessages.SummaryRoleRemoved, [userId, roleId]);
 
-                return new SuccessResult("Rol başarıyla kaldırıldı.");
+                return new SuccessResult(Messages.RoleRemoved);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "UserManager.RemoveRoleAsync failed.");
-                return new ErrorResult("Rol kaldırılırken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.RoleRemoveFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 

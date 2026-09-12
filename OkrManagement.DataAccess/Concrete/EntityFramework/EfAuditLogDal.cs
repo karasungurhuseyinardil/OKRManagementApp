@@ -52,10 +52,14 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     ActorUserId = a.ActorUserId,
                     ActorEmail = a.ActorEmail,
                     Action = (int)a.Action,
+                    // Named by the reader's language in the business layer; the
+                    // enum name is the fallback when a name is missing.
                     ActionName = a.Action.ToString(),
                     EntityType = a.EntityType,
                     EntityId = a.EntityId,
                     Summary = a.Summary,
+                    SummaryKey = a.SummaryKey,
+                    SummaryArgs = a.SummaryArgs,
                     CreatedDate = a.CreatedDate
                 })
                 .ToListAsync();

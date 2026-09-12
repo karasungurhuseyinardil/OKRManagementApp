@@ -68,7 +68,7 @@ namespace OkrManagement.Business.Concrete
             catch (Exception ex)
             {
                 _logger.LogError(ex, "DepartmentManager.CreateDepartmentAsync failed.");
-                return new ErrorResult("Bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.DepartmentAddFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 
@@ -103,7 +103,7 @@ namespace OkrManagement.Business.Concrete
             catch (Exception ex)
             {
                 _logger.LogError(ex, "DepartmentManager.UpdateDepartmentAsync failed.");
-                return new ErrorResult("Güncelleme sırasında bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.DepartmentUpdateFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 
@@ -134,7 +134,7 @@ namespace OkrManagement.Business.Concrete
             catch (Exception ex)
             {
                 _logger.LogError(ex, "DepartmentManager.DeleteDepartmentAsync failed.");
-                return new ErrorResult("Departman silinirken bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.DepartmentDeleteFailed, (int)HttpStatusCode.InternalServerError);
             }
         }
 

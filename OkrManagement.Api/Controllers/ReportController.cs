@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Common.Security;
@@ -35,7 +35,7 @@ namespace OkrManagement.Api.Controllers
 
             if (result is IErrorResult error)
             {
-                return StatusCode(error.StatusCode, new { message = error.Message });
+                return StatusCode(error.StatusCode, new { message = Say(error) });
             }
 
             return File(result.Data.Content, "text/csv", result.Data.FileName);

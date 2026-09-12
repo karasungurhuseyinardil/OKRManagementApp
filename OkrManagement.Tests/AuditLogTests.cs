@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using OkrManagement.Common.Enum;
 
 namespace OkrManagement.Tests;
 
@@ -49,7 +50,10 @@ public class AuditLogTests : ApiTestBase
 
         var entry = page.GetProperty("items").EnumerateArray().First();
 
-        Assert.Equal("UserDeactivated", entry.GetProperty("actionName").GetString());
+        // The action is identified by its number; the name is worded for the
+        // reader, so it is the Turkish one by default.
+        Assert.Equal((int)AuditAction.UserDeactivated, entry.GetProperty("action").GetInt32());
+        Assert.Equal("Kullanıcı pasife alındı", entry.GetProperty("actionName").GetString());
         Assert.Equal("admin@example.com", entry.GetProperty("actorEmail").GetString());
         Assert.Equal("User", entry.GetProperty("entityType").GetString());
         Assert.Equal(OtherRegularUserId, entry.GetProperty("entityId").GetInt32());

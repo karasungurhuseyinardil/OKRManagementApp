@@ -4,6 +4,7 @@ using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
 using OkrManagement.Common.Enum;
 using OkrManagement.Core.Abstractions;
+using OkrManagement.Core.Localization;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -16,15 +17,34 @@ namespace OkrManagement.Business.Concrete
         private readonly INotificationDal _notificationDal;
         private readonly IKeyResultDal _keyResultDal;
         private readonly ICurrentUserService _currentUser;
+        private readonly IMessageLocalizer _localizer;
         private readonly ILogger<NotificationManager> _logger;
 
         public NotificationManager(INotificationDal notificationDal, IKeyResultDal keyResultDal,
-            ICurrentUserService currentUser, ILogger<NotificationManager> logger)
+            ICurrentUserService currentUser, IMessageLocalizer localizer,
+            ILogger<NotificationManager> logger)
         {
             _notificationDal = notificationDal;
             _keyResultDal = keyResultDal;
             _currentUser = currentUser;
+            _localizer = localizer;
             _logger = logger;
+        }
+
+        /// <summary>
+        /// Words a stored notification for whoever is reading it now. Rows filed
+        /// before the key was kept have only their sentence, and keep it.
+        /// </summary>
+        private void Word(NotificationViewModel notification)
+        {
+            if (string.IsNullOrWhiteSpace(notification.MessageKey))
+            {
+                return;
+            }
+
+            notification.Message = _localizer.Render(
+                notification.MessageKey,
+                MessageArgs.Decode(notification.MessageArgs));
         }
 
         public async Task<IDataResult<List<NotificationViewModel>>> GetMineAsync(bool unreadOnly = false, int take = 50)
@@ -41,6 +61,8 @@ namespace OkrManagement.Business.Concrete
                 var limit = Math.Clamp(take, 1, 100);
 
                 var notifications = await _notificationDal.GetForUserAsync(userId, unreadOnly, limit);
+
+                notifications.ForEach(Word);
 
                 return new SuccessDataResult<List<NotificationViewModel>>(notifications, Messages.NotificationsListed);
             }
@@ -123,11 +145,12 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        public Task NotifyAsync(int userId, NotificationType type, string message, string? link = null, int? referenceId = null) =>
-            NotifyManyAsync([userId], type, message, link, referenceId);
+        public Task NotifyAsync(int userId, NotificationType type, string messageKey,
+            object?[]? messageArgs = null, string? link = null, int? referenceId = null) =>
+            NotifyManyAsync([userId], type, messageKey, messageArgs, link, referenceId);
 
-        public async Task NotifyManyAsync(IEnumerable<int> userIds, NotificationType type, string message,
-            string? link = null, int? referenceId = null)
+        public async Task NotifyManyAsync(IEnumerable<int> userIds, NotificationType type, string messageKey,
+            object?[]? messageArgs = null, string? link = null, int? referenceId = null)
         {
             var recipients = userIds.Where(id => id > 0).Distinct().ToList();
             if (recipients.Count == 0)
@@ -137,11 +160,19 @@ namespace OkrManagement.Business.Concrete
 
             try
             {
+                // The row keeps the key and its values; the sentence stored
+                // alongside is the default-language copy, and the fallback for
+                // anything that reads the column directly.
+                var encodedArgs = MessageArgs.Encode(messageArgs);
+                var defaultWording = _localizer.Render(messageKey, messageArgs, AppLanguage.Default);
+
                 await _notificationDal.AddRangeAsync(recipients.Select(userId => new Notification
                 {
                     UserId = userId,
                     Type = type,
-                    Message = message,
+                    Message = defaultWording,
+                    MessageKey = messageKey,
+                    MessageArgs = encodedArgs,
                     Link = link,
                     ReferenceId = referenceId,
                     IsRead = false,
@@ -193,7 +224,12 @@ namespace OkrManagement.Business.Concrete
             {
                 UserId = keyResult.OwnerId,
                 Type = NotificationType.KeyResultDueSoon,
-                Message = $"\"{keyResult.Title}\" key result'ının hedef tarihi yaklaşıyor ({keyResult.TargetDate:dd.MM.yyyy}).",
+                Message = _localizer.Render(
+                    AuditMessages.NotificationKeyResultDueSoon,
+                    [keyResult.Title, keyResult.TargetDate],
+                    AppLanguage.Default),
+                MessageKey = AuditMessages.NotificationKeyResultDueSoon,
+                MessageArgs = MessageArgs.Encode([keyResult.Title, keyResult.TargetDate]),
                 Link = "/my-okrs",
                 ReferenceId = keyResult.Id,
                 IsRead = false,

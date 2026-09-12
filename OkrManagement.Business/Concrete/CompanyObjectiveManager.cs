@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -125,7 +125,8 @@ namespace OkrManagement.Business.Concrete
                 {
                     await _auditLog.RecordAsync(AuditAction.ObjectivesCarriedOver,
                         nameof(Entity.Concrete.CompanyObjective), model.ToPeriodId,
-                        $"{result.CopiedCount} şirket hedefi {targetPeriod.Name} dönemine taşındı.");
+                        AuditMessages.SummaryCompanyObjectivesCarriedOver,
+                        [result.CopiedCount, targetPeriod.Name]);
                 }
 
                 return new SuccessDataResult<CompanyObjectiveCarryOverResultViewModel>(
@@ -166,7 +167,7 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _auditLog.RecordAsync(AuditAction.CompanyObjectiveDeleted, nameof(CompanyObjective), id,
-                    $"Şirket hedefi silindi: {existingObjective.Title}");
+                    AuditMessages.SummaryCompanyObjectiveDeleted, [existingObjective.Title]);
 
                 return new SuccessResult(Messages.CompanyObjectiveSuccessDeleted);
             }

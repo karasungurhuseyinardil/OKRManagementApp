@@ -1,4 +1,4 @@
-﻿using OkrManagement.Common.Enum;
+using OkrManagement.Common.Enum;
 using OkrManagement.Core.Entities.Concrete;
 
 namespace OkrManagement.Entity.Concrete
@@ -25,8 +25,17 @@ namespace OkrManagement.Entity.Concrete
 
         public int? EntityId { get; set; }
 
-        /// <summary>Readable one-liner, written at the time of the action.</summary>
+        /// <summary>
+        /// Readable one-liner in the default language, written at the time of
+        /// the action. The fallback for rows recorded before the key was kept.
+        /// </summary>
         public string Summary { get; set; } = null!;
+
+        /// <summary>The summary's message key, worded when the log is read.</summary>
+        public string? SummaryKey { get; set; }
+
+        /// <summary>The names and counts inside the summary, as JSON.</summary>
+        public string? SummaryArgs { get; set; }
 
         public DateTime CreatedDate { get; set; }
 

@@ -86,9 +86,9 @@ namespace OkrManagement.Business.Concrete
 
                 await _roleDal.AddAsync(role);
                 await _auditLog.RecordAsync(AuditAction.RoleCreated, nameof(Role), role.Id,
-                    $"Rol oluşturuldu: {role.Name}");
+                    AuditMessages.SummaryRoleCreated, [role.Name]);
 
-                return new SuccessResult("Role created successfully.");
+                return new SuccessResult(Messages.RoleCreated);
             }
             catch (Exception ex)
             {
@@ -136,9 +136,9 @@ namespace OkrManagement.Business.Concrete
 
                 await _roleDal.UpdateAsync(role);
                 await _auditLog.RecordAsync(AuditAction.RoleUpdated, nameof(Role), id,
-                    $"Rol güncellendi: {role.Name}");
+                    AuditMessages.SummaryRoleUpdated, [role.Name]);
 
-                return new SuccessResult("Role updated successfully.");
+                return new SuccessResult(Messages.RoleUpdateSuccess);
             }
             catch (Exception ex)
             {
@@ -181,13 +181,13 @@ namespace OkrManagement.Business.Concrete
                 {
                     // If users are assigned, perform Soft Delete
                     await _roleDal.DeleteAsync(role);
-                    return new SuccessResult("Role atanmış kullanıcılar olduğu için rol pasife alındı (Soft Delete).");
+                    return new SuccessResult(Messages.RoleDeactivatedInsteadOfDeleted);
                 }
                 else
                 {
                     // If no users, perform Hard Delete
                     await _roleDal.HardDeleteAsync(role);
-                    return new SuccessResult("Role atanmış kullanıcı olmadığı için rol tamamen silindi (Hard Delete).");
+                    return new SuccessResult(Messages.RoleHardDeleted);
                 }
             }
             catch (Exception ex)

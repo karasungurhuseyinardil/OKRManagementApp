@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -142,7 +142,7 @@ namespace OkrManagement.Business.Concrete
                 await _progressRollup.RecalculateForObjectiveAsync(existingKeyResult.OkrObjectiveId);
 
                 await _auditLog.RecordAsync(AuditAction.KeyResultDeleted, nameof(KeyResult), id,
-                    $"Key result silindi: {existingKeyResult.Title}");
+                    AuditMessages.SummaryKeyResultDeleted, [existingKeyResult.Title]);
 
                 return new SuccessResult(Messages.KeyResultSuccessDeleted);
             }

@@ -12,10 +12,11 @@ namespace OkrManagement.Tests;
 /// </summary>
 public class MessageCatalogTests
 {
-    private static readonly Regex Placeholder = new(@"\{(\d+)\}", RegexOptions.Compiled);
+    // {0} and {1:dd.MM.yyyy} alike: the position matters, the format does not.
+    private static readonly Regex Placeholder = new(@"\{(\d+)(?::[^}]*)?\}", RegexOptions.Compiled);
 
     /// <summary>Both key classes: results and refused fields are read the same way.</summary>
-    private static readonly Type[] KeyHolders = [typeof(Messages), typeof(ValidationMessages)];
+    private static readonly Type[] KeyHolders = [typeof(Messages), typeof(ValidationMessages), typeof(AuditMessages)];
 
     private static IEnumerable<string> AllKeys() =>
         KeyHolders

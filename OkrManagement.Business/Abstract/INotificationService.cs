@@ -19,10 +19,12 @@ namespace OkrManagement.Business.Abstract
         /// Files a notification for one user. Called by other managers when
         /// something happens that a person should hear about.
         /// </summary>
-        Task NotifyAsync(int userId, NotificationType type, string message, string? link = null, int? referenceId = null);
+        Task NotifyAsync(int userId, NotificationType type, string messageKey,
+            object?[]? messageArgs = null, string? link = null, int? referenceId = null);
 
         /// <summary>Same, for several recipients of the same event.</summary>
-        Task NotifyManyAsync(IEnumerable<int> userIds, NotificationType type, string message, string? link = null, int? referenceId = null);
+        Task NotifyManyAsync(IEnumerable<int> userIds, NotificationType type, string messageKey,
+            object?[]? messageArgs = null, string? link = null, int? referenceId = null);
 
         /// <summary>
         /// Files a notification for every key result due within the given number of

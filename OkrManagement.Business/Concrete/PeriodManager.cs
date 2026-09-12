@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -163,7 +163,7 @@ namespace OkrManagement.Business.Concrete
                 await _periodDal.ClearCurrentExceptAsync(period.Id);
 
                 await _auditLog.RecordAsync(AuditAction.PeriodCurrentChanged, nameof(Period), id,
-                    $"Aktif dönem değiştirildi: {period.Name}");
+                    AuditMessages.SummaryPeriodCurrentChanged, [period.Name]);
 
                 return new SuccessResult(Messages.PeriodCurrentChanged);
             }
@@ -197,7 +197,7 @@ namespace OkrManagement.Business.Concrete
                     await _periodDal.UpdateAsync(period);
 
                     await _auditLog.RecordAsync(AuditAction.PeriodClosed, nameof(Period), id,
-                        $"Dönem kapatıldı: {period.Name}");
+                        AuditMessages.SummaryPeriodClosed, [period.Name]);
                 }
 
                 return new SuccessResult(Messages.PeriodClosed);
@@ -225,7 +225,7 @@ namespace OkrManagement.Business.Concrete
                     await _periodDal.UpdateAsync(period);
 
                     await _auditLog.RecordAsync(AuditAction.PeriodReopened, nameof(Period), id,
-                        $"Dönem yeniden açıldı: {period.Name}");
+                        AuditMessages.SummaryPeriodReopened, [period.Name]);
                 }
 
                 return new SuccessResult(Messages.PeriodReopened);
@@ -269,7 +269,7 @@ namespace OkrManagement.Business.Concrete
                 await _periodDal.DeleteAsync(period);
 
                 await _auditLog.RecordAsync(AuditAction.PeriodDeleted, nameof(Period), id,
-                    $"Dönem silindi: {period.Name}");
+                    AuditMessages.SummaryPeriodDeleted, [period.Name]);
 
                 return new SuccessResult(Messages.PeriodDeleted);
             }

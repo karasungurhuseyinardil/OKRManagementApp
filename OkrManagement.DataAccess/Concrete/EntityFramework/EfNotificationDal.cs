@@ -36,6 +36,8 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     Id = n.Id,
                     Type = (int)n.Type,
                     Message = n.Message,
+                    MessageKey = n.MessageKey,
+                    MessageArgs = n.MessageArgs,
                     Link = n.Link,
                     IsRead = n.IsRead,
                     CreatedDate = n.CreatedDate

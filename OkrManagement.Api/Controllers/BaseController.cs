@@ -19,7 +19,14 @@ namespace OkrManagement.Api.Controllers
         private IMessageLocalizer Localizer =>
             HttpContext.RequestServices.GetRequiredService<IMessageLocalizer>();
 
-        private string Say(IResult result) => Localizer.Render(result.Message, result.MessageArgs);
+        /// <summary>
+        /// The words for a result's message. Controllers that build their own
+        /// payload use this rather than reading Message, which is only a key.
+        /// </summary>
+        protected string Say(IResult result) => Localizer.Render(result.Message, result.MessageArgs);
+
+        /// <summary>The words for a bare key, for a response with no result behind it.</summary>
+        protected string Say(string key) => Localizer.Render(key);
 
         /// <summary>
         /// Maps a business result onto an HTTP response so controllers do not

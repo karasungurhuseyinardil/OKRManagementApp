@@ -179,6 +179,96 @@ namespace OkrManagement.Business.Constants
             [Messages.KeyResultTransactionsListed] = new("Key Result geçmişi başarılı bir şekilde listelendi.", "Key result history listed."),
             [Messages.KeyResultTransactionsFailedListed] = new("Key Result geçmişi listelenirken bir hatayla karşılaşıldı.", "Something went wrong while listing the key result history."),
 
+            // Said in one place each
+            [Messages.DepartmentAddFailed] = new("Bir hata oluştu.", "Something went wrong."),
+            [Messages.DepartmentUpdateFailed] = new("Güncelleme sırasında bir hata oluştu.", "Something went wrong while updating."),
+            [Messages.DepartmentDeleteFailed] = new("Departman silinirken bir hata oluştu.", "Something went wrong while deleting the department."),
+            [Messages.RoleDeactivatedInsteadOfDeleted] = new(
+                "Role atanmış kullanıcılar olduğu için rol pasife alındı.",
+                "The role has users, so it was deactivated instead of deleted."),
+            [Messages.RoleHardDeleted] = new(
+                "Role atanmış kullanıcı olmadığı için rol tamamen silindi.",
+                "The role had no users, so it was deleted outright."),
+            [Messages.RoleCreated] = new("Rol başarıyla oluşturuldu.", "Role created."),
+            [Messages.RoleAssigned] = new("Rol başarıyla atandı.", "Role assigned."),
+            [Messages.RoleAssignFailed] = new("Rol atanırken bir hata oluştu.", "Something went wrong while assigning the role."),
+            [Messages.RoleAlreadyAssigned] = new("Kullanıcı zaten bu role sahip.", "The user already has this role."),
+            [Messages.RoleRemoved] = new("Rol başarıyla kaldırıldı.", "Role removed."),
+            [Messages.RoleRemoveFailed] = new("Rol kaldırılırken bir hata oluştu.", "Something went wrong while removing the role."),
+            [Messages.RoleNotAssigned] = new("Kullanıcının bu rolü yok.", "The user does not have this role."),
+            [Messages.AccountInactive] = new("Kullanıcı hesabı aktif değil.", "This account is not active."),
+            [Messages.UnexpectedError] = new("Bir hata oluştu. Lütfen daha sonra tekrar deneyin.", "Something went wrong. Please try again later."),
+            [Messages.StatusesFailedListed] = new("Bir hata oluştu.", "Something went wrong."),
+            [Messages.SuggestionReceiversMissing] = new("Öneride alıcı bilgisi eksik.", "The suggestion has no receivers."),
+            [Messages.EmailAlreadyRegistered] = new("Bu e-posta adresi zaten kayıtlı.", "This e-mail address is already registered."),
+            [Messages.EmailTakenByAnotherUser] = new(
+                "Bu e-posta adresi başka bir kullanıcı tarafından kullanılıyor.",
+                "Another user already has this e-mail address."),
+            [Messages.UserDeleted] = new("Kullanıcı başarıyla silindi.", "User deleted."),
+            [Messages.UserDeleteFailed] = new("Kullanıcı silinirken bir hata oluştu.", "Something went wrong while deleting the user."),
+
+            // The action column of the audit log
+            [AuditMessages.ActionUserCreated] = new("Kullanıcı oluşturuldu", "User created"),
+            [AuditMessages.ActionUserUpdated] = new("Kullanıcı güncellendi", "User updated"),
+            [AuditMessages.ActionUserDeactivated] = new("Kullanıcı pasife alındı", "User deactivated"),
+            [AuditMessages.ActionUserReactivated] = new("Kullanıcı aktifleştirildi", "User reactivated"),
+            [AuditMessages.ActionUserDeleted] = new("Kullanıcı silindi", "User deleted"),
+            [AuditMessages.ActionRoleAssigned] = new("Rol atandı", "Role assigned"),
+            [AuditMessages.ActionRoleRemoved] = new("Rol kaldırıldı", "Role removed"),
+            [AuditMessages.ActionRoleCreated] = new("Rol oluşturuldu", "Role created"),
+            [AuditMessages.ActionRoleUpdated] = new("Rol güncellendi", "Role updated"),
+            [AuditMessages.ActionRoleDeleted] = new("Rol silindi", "Role deleted"),
+            [AuditMessages.ActionObjectiveDeleted] = new("Hedef silindi", "Objective deleted"),
+            [AuditMessages.ActionCompanyObjectiveDeleted] = new("Şirket hedefi silindi", "Company objective deleted"),
+            [AuditMessages.ActionKeyResultDeleted] = new("Key result silindi", "Key result deleted"),
+            [AuditMessages.ActionPeriodCurrentChanged] = new("Aktif dönem değişti", "Current period changed"),
+            [AuditMessages.ActionPeriodDeleted] = new("Dönem silindi", "Period deleted"),
+            [AuditMessages.ActionObjectivesCarriedOver] = new("Hedefler döneme taşındı", "Objectives carried over"),
+            [AuditMessages.ActionPeriodClosed] = new("Dönem kapatıldı", "Period closed"),
+            [AuditMessages.ActionPeriodReopened] = new("Dönem yeniden açıldı", "Period reopened"),
+            [AuditMessages.ActionPasswordChanged] = new("Şifre değiştirildi", "Password changed"),
+            [AuditMessages.ActionPasswordReset] = new("Şifre sıfırlandı", "Password reset"),
+
+            // What happened, in one line
+            [AuditMessages.SummaryUserCreated] = new("Kullanıcı oluşturuldu: {0} ({1})", "User created: {0} ({1})"),
+            [AuditMessages.SummaryUserUpdated] = new("Kullanıcı güncellendi: {0} ({1})", "User updated: {0} ({1})"),
+            [AuditMessages.SummaryUserDeactivated] = new("Kullanıcı pasife alındı: {0}", "User deactivated: {0}"),
+            [AuditMessages.SummaryUserReactivated] = new("Kullanıcı aktifleştirildi: {0}", "User reactivated: {0}"),
+            [AuditMessages.SummaryUserDeleted] = new("Kullanıcı silindi: {0} ({1})", "User deleted: {0} ({1})"),
+            [AuditMessages.SummaryRoleAssigned] = new("{0} kullanıcısına {1} numaralı rol atandı.", "Role {1} assigned to {0}."),
+            [AuditMessages.SummaryRoleRemoved] = new("{0} numaralı kullanıcıdan {1} numaralı rol kaldırıldı.", "Role {1} removed from user {0}."),
+            [AuditMessages.SummaryRoleCreated] = new("Rol oluşturuldu: {0}", "Role created: {0}"),
+            [AuditMessages.SummaryRoleUpdated] = new("Rol güncellendi: {0}", "Role updated: {0}"),
+            [AuditMessages.SummaryObjectiveDeleted] = new("Hedef silindi: {0}", "Objective deleted: {0}"),
+            [AuditMessages.SummaryCompanyObjectiveDeleted] = new("Şirket hedefi silindi: {0}", "Company objective deleted: {0}"),
+            [AuditMessages.SummaryKeyResultDeleted] = new("Key result silindi: {0}", "Key result deleted: {0}"),
+            [AuditMessages.SummaryPeriodCurrentChanged] = new("Aktif dönem değiştirildi: {0}", "Current period changed to {0}"),
+            [AuditMessages.SummaryPeriodClosed] = new("Dönem kapatıldı: {0}", "Period closed: {0}"),
+            [AuditMessages.SummaryPeriodReopened] = new("Dönem yeniden açıldı: {0}", "Period reopened: {0}"),
+            [AuditMessages.SummaryPeriodDeleted] = new("Dönem silindi: {0}", "Period deleted: {0}"),
+            [AuditMessages.SummaryObjectivesCarriedOver] = new(
+                "{0} hedef {1} dönemine taşındı.",
+                "{0} objective(s) carried over to {1}."),
+            [AuditMessages.SummaryCompanyObjectivesCarriedOver] = new(
+                "{0} şirket hedefi {1} dönemine taşındı.",
+                "{0} company objective(s) carried over to {1}."),
+            [AuditMessages.SummaryPasswordChanged] = new("Şifre değiştirildi: {0}", "Password changed: {0}"),
+            [AuditMessages.SummaryPasswordReset] = new("Şifre sıfırlandı: {0}", "Password reset: {0}"),
+
+            // What lands in the notification box
+            [AuditMessages.NotificationSuggestionReceived] = new(
+                "Size yeni bir OKR önerisi geldi: {0}",
+                "You have a new OKR suggestion: {0}"),
+            [AuditMessages.NotificationSuggestionApproved] = new(
+                "\"{0}\" önerinizi kabul ettiler.",
+                "Your suggestion \"{0}\" was accepted."),
+            [AuditMessages.NotificationSuggestionDeclined] = new(
+                "\"{0}\" önerinizi reddettiler.",
+                "Your suggestion \"{0}\" was declined."),
+            [AuditMessages.NotificationKeyResultDueSoon] = new(
+                "\"{0}\" key result'ının hedef tarihi yaklaşıyor ({1:dd.MM.yyyy}).",
+                "The target date of \"{0}\" is coming up ({1:dd MMM yyyy})."),
+
             // What a refused field says
             [ValidationMessages.CompanyObjectiveIdPositive] = new(
                 "Şirket hedefi ID'si 0'dan büyük olmalıdır.",

@@ -9,6 +9,8 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         public void Configure(EntityTypeBuilder<Notification> builder)
         {
             builder.Property(n => n.Message).IsRequired().HasMaxLength(500);
+            builder.Property(n => n.MessageKey).HasMaxLength(100);
+            builder.Property(n => n.MessageArgs).HasMaxLength(1000);
             builder.Property(n => n.Link).HasMaxLength(200);
 
             // Every read is "this user's notifications, newest first".

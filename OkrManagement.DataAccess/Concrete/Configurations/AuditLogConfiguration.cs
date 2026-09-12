@@ -10,6 +10,8 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         {
             builder.Property(a => a.EntityType).IsRequired().HasMaxLength(50);
             builder.Property(a => a.Summary).IsRequired().HasMaxLength(500);
+            builder.Property(a => a.SummaryKey).HasMaxLength(100);
+            builder.Property(a => a.SummaryArgs).HasMaxLength(1000);
             builder.Property(a => a.ActorEmail).HasMaxLength(256);
             builder.Property(a => a.NormalizedSearch).IsRequired().HasMaxLength(1000);
 

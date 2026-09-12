@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Transactions;
 using OkrManagement.Business.Abstract;
@@ -100,7 +100,8 @@ namespace OkrManagement.Business.Concrete
                 await _notificationService.NotifyManyAsync(
                     suggestionViewModel.ReceiverIds,
                     NotificationType.SuggestionReceived,
-                    $"Size yeni bir OKR önerisi geldi: {keyResult.Title}",
+                    AuditMessages.NotificationSuggestionReceived,
+                    [keyResult.Title],
                     link: "/pending-okrs",
                     referenceId: suggestionViewModel.KeyResultId);
 
@@ -129,7 +130,7 @@ namespace OkrManagement.Business.Concrete
                 if (suggestion.ReceiverId is not int receiverId)
                 {
                     await _unitOfWork.RollbackTransactionAsync();
-                    return new ErrorResult("Öneride alıcı bilgisi eksik.", (int)HttpStatusCode.BadRequest);
+                    return new ErrorResult(Messages.SuggestionReceiversMissing, (int)HttpStatusCode.BadRequest);
                 }
 
                 // Only the receiver decides on their own suggestion.
@@ -207,7 +208,8 @@ namespace OkrManagement.Business.Concrete
                     await _notificationService.NotifyAsync(
                         senderId,
                         NotificationType.SuggestionApproved,
-                        $"\"{keyResult.Title}\" önerinizi kabul ettiler.",
+                        AuditMessages.NotificationSuggestionApproved,
+                        [keyResult.Title],
                         link: "/team-okrs",
                         referenceId: suggestion.KeyResultId);
                 }
@@ -253,7 +255,8 @@ namespace OkrManagement.Business.Concrete
                     await _notificationService.NotifyAsync(
                         senderId,
                         NotificationType.SuggestionDeclined,
-                        $"\"{keyResult?.Title}\" önerinizi reddettiler.",
+                        AuditMessages.NotificationSuggestionDeclined,
+                        [keyResult?.Title],
                         link: "/team-okrs",
                         referenceId: suggestion.KeyResultId);
                 }

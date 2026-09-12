@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
@@ -34,7 +34,8 @@ namespace OkrManagement.Business.Concrete
             catch (Exception ex)
             {
                 _logger.LogError(ex, "StatusManager.GetAllStatusesAsync failed.");
-                return new ErrorDataResult<List<StatusViewModel>>("Bir hata oluştu.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorDataResult<List<StatusViewModel>>(
+                    Messages.StatusesFailedListed, (int)HttpStatusCode.InternalServerError);
             }
         }
     }

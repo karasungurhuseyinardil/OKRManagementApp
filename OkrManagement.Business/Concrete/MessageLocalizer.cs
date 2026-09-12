@@ -5,15 +5,16 @@ using OkrManagement.Core.Localization;
 namespace OkrManagement.Business.Concrete
 {
     /// <summary>
-    /// Renders message keys through <see cref="MessageCatalog"/>. Numbers and
-    /// dates inside a message follow the same language as the words around
-    /// them, so a Turkish sentence does not carry an English date.
+    /// Renders message keys through <see cref="MessageCatalog"/>.
     /// </summary>
+    /// <remarks>
+    /// Formatting is invariant: the application runs in globalization-invariant
+    /// mode, where no named culture exists. A wording that needs a date says how
+    /// to write it - "{1:dd.MM.yyyy}" in Turkish, "{1:dd MMM yyyy}" in English -
+    /// so the same message reads the same on every machine.
+    /// </remarks>
     public class MessageLocalizer : IMessageLocalizer
     {
-        private static readonly CultureInfo TurkishCulture = CultureInfo.GetCultureInfo("tr-TR");
-        private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
-
         private readonly ILanguageContext _languageContext;
 
         public MessageLocalizer(ILanguageContext languageContext)
@@ -43,11 +44,9 @@ namespace OkrManagement.Business.Concrete
                 return template;
             }
 
-            var culture = resolved == AppLanguage.English ? EnglishCulture : TurkishCulture;
-
             try
             {
-                return string.Format(culture, template, [.. args]);
+                return string.Format(CultureInfo.InvariantCulture, template, [.. args]);
             }
             catch (FormatException)
             {

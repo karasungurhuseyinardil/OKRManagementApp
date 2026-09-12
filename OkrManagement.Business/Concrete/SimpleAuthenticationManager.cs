@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Cryptography.KeyDerivation;
+using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Security.Claims;
@@ -75,7 +75,7 @@ namespace OkrManagement.Business.Concrete
 
                 if (!userEntity.IsActive)
                 {
-                    return new ErrorResult("Kullanıcı hesabı aktif değil.", (int)HttpStatusCode.Unauthorized);
+                    return new ErrorResult(Messages.AccountInactive, (int)HttpStatusCode.Unauthorized);
                 }
 
                 return await GenerateTokenForUser(userEntity);
@@ -83,7 +83,7 @@ namespace OkrManagement.Business.Concrete
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Login failed unexpectedly for {Email}.", user.Email);
-                return new ErrorResult("Bir hata oluştu. Lütfen daha sonra tekrar deneyin.", (int)HttpStatusCode.InternalServerError);
+                return new ErrorResult(Messages.UnexpectedError, (int)HttpStatusCode.InternalServerError);
             }
         }
 
@@ -274,7 +274,7 @@ namespace OkrManagement.Business.Concrete
                 await _refreshTokenDal.RevokeAllForUserAsync(user.Id);
 
                 await _auditLog.RecordAsync(AuditAction.PasswordChanged, nameof(User), user.Id,
-                    $"Şifre değiştirildi: {user.EmailAddress}");
+                    AuditMessages.SummaryPasswordChanged, [user.EmailAddress]);
 
                 return new SuccessResult(Messages.PasswordChanged);
             }

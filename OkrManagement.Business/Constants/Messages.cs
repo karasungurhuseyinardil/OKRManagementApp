@@ -143,6 +143,28 @@
         public const string RoleUpdateSuccess = "RoleUpdateSuccess";
         public const string UserRoleNotFound = "UserRoleNotFound";
         public const string RolesListed = "RolesListed";
+        // Said in one place each, and formerly written straight into the result.
+        public const string DepartmentAddFailed = "DepartmentAddFailed";
+        public const string DepartmentUpdateFailed = "DepartmentUpdateFailed";
+        public const string DepartmentDeleteFailed = "DepartmentDeleteFailed";
+        public const string RoleDeactivatedInsteadOfDeleted = "RoleDeactivatedInsteadOfDeleted";
+        public const string RoleHardDeleted = "RoleHardDeleted";
+        public const string RoleCreated = "RoleCreated";
+        public const string RoleAssigned = "RoleAssigned";
+        public const string RoleAssignFailed = "RoleAssignFailed";
+        public const string RoleAlreadyAssigned = "RoleAlreadyAssigned";
+        public const string RoleRemoved = "RoleRemoved";
+        public const string RoleRemoveFailed = "RoleRemoveFailed";
+        public const string RoleNotAssigned = "RoleNotAssigned";
+        public const string AccountInactive = "AccountInactive";
+        public const string UnexpectedError = "UnexpectedError";
+        public const string StatusesFailedListed = "StatusesFailedListed";
+        public const string SuggestionReceiversMissing = "SuggestionReceiversMissing";
+        public const string EmailAlreadyRegistered = "EmailAlreadyRegistered";
+        public const string EmailTakenByAnotherUser = "EmailTakenByAnotherUser";
+        public const string UserDeleted = "UserDeleted";
+        public const string UserDeleteFailed = "UserDeleteFailed";
+
 
         /// <summary>Takes the role's name.</summary>
         public const string SystemRoleNotDeletable = "SystemRoleNotDeletable";
