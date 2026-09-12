@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useI18n } from '../../context/useI18n';
 import { userService } from '../../services';
 import { MOCK_MODE, DEMO_USERS } from '../../config/api';
 import {
@@ -91,6 +92,7 @@ const OrganizationTree = () => {
     const [treeData, setTreeData] = useState(null);
     const [loading, setLoading] = useState(true);
     const { notifyError } = useFeedback();
+    const { t } = useI18n();
     const [expandedNodes, setExpandedNodes] = useState(new Set());
 
     const fetchOrganizationTree = useCallback(async () => {
@@ -99,7 +101,7 @@ const OrganizationTree = () => {
         try {
             const currentUserId = parseInt(getUserId());
             if (!currentUserId) {
-                notifyError('User ID not found.');
+                notifyError(t('orgTree.userIdMissing'));
                 return;
             }
 
@@ -109,15 +111,15 @@ const OrganizationTree = () => {
                 // Auto-expand current user
                 setExpandedNodes(new Set([currentUserId]));
             } else {
-                notifyError('Could not build organization tree.');
+                notifyError(t('orgTree.buildFailed'));
             }
         } catch (err) {
             console.error('Error fetching organization tree:', err);
-            notifyError('Error loading organization tree.');
+            notifyError(t('orgTree.loadFailed'));
         } finally {
             setLoading(false);
         }
-    }, [getUserId, notifyError]);
+    }, [getUserId, notifyError, t]);
 
     useEffect(() => {
         fetchOrganizationTree();
@@ -209,17 +211,19 @@ const OrganizationTree = () => {
                         <div className="node-info">
                             <div className="node-name">
                                 {node.firstName} {node.lastName}
-                                {isCurrentUser && <span className="you-badge">You</span>}
+                                {isCurrentUser && <span className="you-badge">{t('orgTree.you')}</span>}
                             </div>
                             <div className="node-meta">
                                 <span className="node-department">
                                     <Building2 size={12} />
-                                    {node.departmentName || 'No Department'}
+                                    {node.departmentName || t('orgTree.noDepartment')}
                                 </span>
                                 {hasChildren && (
                                     <span className="node-subordinate-count">
                                         <Users size={12} />
-                                        {node.subordinates.length} direct reports
+                                        {t('orgTree.directReportsCount', {
+                                            count: node.subordinates.length
+                                        })}
                                     </span>
                                 )}
                             </div>
@@ -278,7 +282,7 @@ const OrganizationTree = () => {
                 <div className="page-title-row">
                     <h1 className="page-title">
                         <Network size={32} className="title-icon" />
-                        Organization Tree
+                        {t('orgTree.title')}
                     </h1>
                     <div className="header-actions">
 
@@ -287,13 +291,11 @@ const OrganizationTree = () => {
                             onClick={fetchOrganizationTree}
                         >
                             <RefreshCw size={18} />
-                            Refresh
+                            {t('common.refresh')}
                         </button>
                     </div>
                 </div>
-                <p className="page-subtitle">
-                    View your organization structure and team. Only your direct reports are shown.
-                </p>
+                <p className="page-subtitle">{t('orgTree.subtitle')}</p>
             </div>
 
             {/* Stats */}
@@ -301,22 +303,22 @@ const OrganizationTree = () => {
                 <div className="stat-card card">
                     <User size={24} />
                     <div className="stat-info">
-                        <span className="stat-value">{getUserName() || 'User'}</span>
-                        <span className="stat-label">You</span>
+                        <span className="stat-value">{getUserName() || t('orgTree.userFallback')}</span>
+                        <span className="stat-label">{t('orgTree.you')}</span>
                     </div>
                 </div>
                 <div className="stat-card card">
                     <Users size={24} />
                     <div className="stat-info">
                         <span className="stat-value">{totalSubordinates}</span>
-                        <span className="stat-label">Total Subordinates</span>
+                        <span className="stat-label">{t('orgTree.totalSubordinates')}</span>
                     </div>
                 </div>
                 <div className="stat-card card">
                     <Network size={24} />
                     <div className="stat-info">
                         <span className="stat-value">{treeData?.subordinates?.length || 0}</span>
-                        <span className="stat-label">Direct Reports</span>
+                        <span className="stat-label">{t('orgTree.directReports')}</span>
                     </div>
                 </div>
             </div>
@@ -331,8 +333,8 @@ const OrganizationTree = () => {
             ) : (
                 <div className="empty-state card">
                     <Network size={64} />
-                    <h3>Organization Not Found</h3>
-                    <p>Could not load your organization tree or you have no direct reports.</p>
+                    <h3>{t('orgTree.emptyTitle')}</h3>
+                    <p>{t('orgTree.emptyBody')}</p>
                 </div>
             )}
         </div>

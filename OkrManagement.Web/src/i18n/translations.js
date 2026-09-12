@@ -223,6 +223,21 @@ export const translations = {
             saveFailed: 'Failed to save the objective. Please try again.',
             carryOverFailed: 'Failed to carry the objectives over. Please try again.'
         },
+        orgTree: {
+            title: 'Organization Tree',
+            subtitle: 'View your organization structure and team. Only your direct reports are shown.',
+            you: 'You',
+            noDepartment: 'No Department',
+            directReportsCount: '{count} direct reports',
+            userFallback: 'User',
+            totalSubordinates: 'Total Subordinates',
+            directReports: 'Direct Reports',
+            emptyTitle: 'Organization Not Found',
+            emptyBody: 'Could not load your organization tree or you have no direct reports.',
+            userIdMissing: 'User ID not found.',
+            buildFailed: 'Could not build organization tree.',
+            loadFailed: 'Error loading organization tree.'
+        },
         dashboard: {
             title: 'Dashboard',
             welcome: 'Welcome, {name}! Overview of your OKR status.',
@@ -532,6 +547,21 @@ export const translations = {
             deleteKeyResultFailed: 'Key result silinemedi. Lütfen tekrar deneyin.',
             saveFailed: 'Hedef kaydedilemedi. Lütfen tekrar deneyin.',
             carryOverFailed: 'Hedefler taşınamadı. Lütfen tekrar deneyin.'
+        },
+        orgTree: {
+            title: 'Organizasyon şeması',
+            subtitle: 'Organizasyon yapınızı ve ekibinizi görün. Yalnızca size doğrudan bağlı olanlar gösterilir.',
+            you: 'Siz',
+            noDepartment: 'Departman yok',
+            directReportsCount: '{count} doğrudan bağlı',
+            userFallback: 'Kullanıcı',
+            totalSubordinates: 'Toplam bağlı çalışan',
+            directReports: 'Doğrudan bağlı',
+            emptyTitle: 'Organizasyon bulunamadı',
+            emptyBody: 'Organizasyon şemanız yüklenemedi ya da size doğrudan bağlı kimse yok.',
+            userIdMissing: 'Kullanıcı kimliği bulunamadı.',
+            buildFailed: 'Organizasyon şeması oluşturulamadı.',
+            loadFailed: 'Organizasyon şeması yüklenirken hata oluştu.'
         },
         dashboard: {
             title: 'Panel',
