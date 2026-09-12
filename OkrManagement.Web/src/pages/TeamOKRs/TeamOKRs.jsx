@@ -76,11 +76,11 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error fetching subordinates:', err);
-            notifyError(t('teamOkrs.loadMembersFailed'));
+            notifyError('teamOkrs.loadMembersFailed');
         } finally {
             setLoading(false);
         }
-    }, [getUserId, notifyError, t]);
+    }, [getUserId, notifyError]);
 
     // Quiet after a change made on this page: no loader, which would replace the
     // list, unmount every card and close any that were open.
@@ -95,7 +95,7 @@ const TeamOKRs = () => {
         } catch (err) {
             console.error('Error fetching user OKRs:', err);
             if (quiet) {
-                notifyError(t('teamOkrs.reloadFailed'));
+                notifyError('teamOkrs.reloadFailed');
             } else {
                 setUserOkrs([]);
             }
@@ -104,7 +104,7 @@ const TeamOKRs = () => {
                 setOkrsLoading(false);
             }
         }
-    }, [selectedPeriodId, notifyError, t]);
+    }, [selectedPeriodId, notifyError]);
 
     useEffect(() => {
         fetchSubordinates();
@@ -141,7 +141,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating progress:', err);
-            notifyError(t('teamOkrs.progressFailed'));
+            notifyError('teamOkrs.progressFailed');
         }
     };
 
@@ -167,7 +167,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating key result progress:', err);
-            notifyError(t('teamOkrs.keyResultProgressFailed'));
+            notifyError('teamOkrs.keyResultProgressFailed');
         }
     };
 
@@ -194,7 +194,7 @@ const TeamOKRs = () => {
 
             // An empty picker would say the manager has nothing to assign.
             setMyKeyResults([]);
-            notifyError(t('teamOkrs.myKeyResultsFailed'));
+            notifyError('teamOkrs.myKeyResultsFailed');
         }
     };
 
@@ -212,7 +212,7 @@ const TeamOKRs = () => {
             setIsAssignModalOpen(false);
         } catch (err) {
             console.error('Error assigning key result:', err);
-            notifyError(err.response?.data?.message || t('teamOkrs.assignFailed'));
+            notifyError(err.response?.data?.message || 'teamOkrs.assignFailed');
         } finally {
             setAssigning(false);
         }
@@ -226,7 +226,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error updating key result weight:', err);
-            notifyError(t('teamOkrs.keyResultWeightFailed'));
+            notifyError('teamOkrs.keyResultWeightFailed');
         }
     };
 
@@ -245,7 +245,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error deleting objective:', err);
-            notifyError(t('teamOkrs.deleteFailed'));
+            notifyError('teamOkrs.deleteFailed');
         }
     };
 
@@ -266,7 +266,7 @@ const TeamOKRs = () => {
             }
         } catch (err) {
             console.error('Error deleting key result:', err);
-            notifyError(err.response?.data?.message || t('teamOkrs.deleteKeyResultFailed'));
+            notifyError(err.response?.data?.message || 'teamOkrs.deleteKeyResultFailed');
         }
     };
 

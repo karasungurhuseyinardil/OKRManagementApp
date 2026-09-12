@@ -64,11 +64,11 @@ const CompanyOKRs = () => {
             setObjectives(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error('Error fetching company objectives:', err);
-            notifyError(t('companyOkrs.loadFailed'));
+            notifyError('companyOkrs.loadFailed');
         } finally {
             setLoading(false);
         }
-    }, [selectedPeriodId, notifyError, t]);
+    }, [selectedPeriodId, notifyError]);
 
     // fetchObjectives changes with the selected period, so switching it in the
     // header re-reads the page.
@@ -83,7 +83,7 @@ const CompanyOKRs = () => {
             setIsModalOpen(true);
         } catch (err) {
             console.error('Error fetching objective details:', err);
-            notifyError(t('companyOkrs.detailFailed'));
+            notifyError('companyOkrs.detailFailed');
         }
     };
 
@@ -100,7 +100,7 @@ const CompanyOKRs = () => {
             await fetchObjectives();
         } catch (err) {
             console.error('Error creating objective:', err);
-            notifyError(t('companyOkrs.createFailed'));
+            notifyError('companyOkrs.createFailed');
         } finally {
             setSubmitting(false);
         }
@@ -120,7 +120,7 @@ const CompanyOKRs = () => {
             await fetchObjectives();
         } catch (err) {
             console.error('Error deleting objective:', err);
-            notifyError(t('companyOkrs.deleteFailed'));
+            notifyError('companyOkrs.deleteFailed');
         }
     };
 
@@ -159,7 +159,7 @@ const CompanyOKRs = () => {
             }
         } catch (err) {
             console.error('Error carrying company objectives over:', err);
-            notifyError(err.response?.data?.message || t('companyOkrs.carryOverFailed'));
+            notifyError(err.response?.data?.message || 'companyOkrs.carryOverFailed');
         } finally {
             setCarryingOver(false);
         }
@@ -177,7 +177,7 @@ const CompanyOKRs = () => {
             setEditingProgressId(null);
         } catch (err) {
             console.error('Error updating progress:', err);
-            notifyError(t('companyOkrs.progressFailed'));
+            notifyError('companyOkrs.progressFailed');
         }
     };
 
@@ -354,8 +354,12 @@ const CompanyOKRs = () => {
                                 <div className="objective-info">
                                     <h3 className="objective-title">{objective.title}</h3>
                                     <div className="objective-meta">
-                                        <span className="meta-item">Weight: {objective.weight}</span>
-                                        <span className="meta-item">Total: {objective.totalWeight || 0}</span>
+                                        <span className="meta-item">
+                                            {t('companyOkrs.weightLabel', { weight: objective.weight })}
+                                        </span>
+                                        <span className="meta-item">
+                                            {t('companyOkrs.totalWeightLabel', { total: objective.totalWeight || 0 })}
+                                        </span>
                                     </div>
                                 </div>
                                 {/* Admin aksiyonları */}

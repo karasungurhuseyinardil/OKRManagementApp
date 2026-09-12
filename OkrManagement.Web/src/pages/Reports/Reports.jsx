@@ -68,7 +68,7 @@ const Reports = () => {
             );
         } catch (err) {
             console.error('Error exporting the report:', err);
-            notifyError(t('reports.exportFailed'));
+            notifyError('reports.exportFailed');
         } finally {
             setExporting(false);
         }

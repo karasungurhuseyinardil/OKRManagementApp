@@ -43,11 +43,11 @@ const PendingOKRs = () => {
             setSuggestions(data);
         } catch (err) {
             console.error('Error fetching pending suggestions:', err);
-            notifyError(t('pending.loadFailed'));
+            notifyError('pending.loadFailed');
         } finally {
             setLoading(false);
         }
-    }, [getUserId, notifyError, t]);
+    }, [getUserId, notifyError]);
 
     useEffect(() => {
         fetchSuggestions();
@@ -61,7 +61,7 @@ const PendingOKRs = () => {
         } catch (err) {
             console.error('Error approving suggestion:', err);
             // An OKR accepted in another tab answers 409 with its own reason.
-            notifyError(err.response?.data?.message || t('pending.acceptFailed'));
+            notifyError(err.response?.data?.message || 'pending.acceptFailed');
         } finally {
             setActingOnId(null);
         }
@@ -82,7 +82,7 @@ const PendingOKRs = () => {
             await fetchSuggestions();
         } catch (err) {
             console.error('Error declining suggestion:', err);
-            notifyError(err.response?.data?.message || t('pending.rejectFailed'));
+            notifyError(err.response?.data?.message || 'pending.rejectFailed');
         } finally {
             setActingOnId(null);
         }

@@ -8,6 +8,11 @@
  *
  * The kept messages live in this browser, one list per user: they describe
  * what happened on this screen, not something the server needs to know.
+ *
+ * A message is kept as its key and values, never as the finished sentence, so
+ * the box reads in whatever language is chosen now rather than the one that was
+ * chosen when it happened. A message the API worded - those arrive as sentences
+ * - is kept as it came: t() hands back anything it does not recognise.
  */
 
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
@@ -76,17 +81,18 @@ export const FeedbackProvider = ({ children }) => {
         }
     }, []);
 
-    const notify = useCallback((type, message) => {
+    const notify = useCallback((type, message, params) => {
         // A page clearing its message used to pass null; that is not news.
         if (!message) return;
 
         const id = nextId();
+        const entry = { id, type, message, params };
 
-        setToasts((current) => [...current, { id, type, message }].slice(-MAX_ON_SCREEN));
+        setToasts((current) => [...current, entry].slice(-MAX_ON_SCREEN));
         timers.current.set(id, setTimeout(() => dismiss(id), TOAST_MILLISECONDS[type] ?? 5000));
 
         setKept((current) => [
-            { id, type, message, createdDate: new Date().toISOString(), isRead: false, local: true },
+            { ...entry, createdDate: new Date().toISOString(), isRead: false, local: true },
             ...current
         ].slice(0, MAX_KEPT));
     }, [dismiss]);
@@ -110,9 +116,9 @@ export const FeedbackProvider = ({ children }) => {
 
     // Stable, so pages can list them as effect dependencies without re-running
     // every time a message is added.
-    const notifySuccess = useCallback((message) => notify('success', message), [notify]);
-    const notifyError = useCallback((message) => notify('error', message), [notify]);
-    const notifyInfo = useCallback((message) => notify('info', message), [notify]);
+    const notifySuccess = useCallback((message, params) => notify('success', message, params), [notify]);
+    const notifyError = useCallback((message, params) => notify('error', message, params), [notify]);
+    const notifyInfo = useCallback((message, params) => notify('info', message, params), [notify]);
 
     const value = useMemo(() => ({
         notifySuccess,
@@ -135,7 +141,9 @@ export const FeedbackProvider = ({ children }) => {
                     return (
                         <div key={toast.id} className={`feedback-toast feedback-toast-${toast.type}`}>
                             <Icon size={18} className="feedback-toast-icon" />
-                            <span className="feedback-toast-message">{toast.message}</span>
+                            <span className="feedback-toast-message">
+                                {t(toast.message, toast.params)}
+                            </span>
                             <button
                                 className="btn btn-ghost btn-icon btn-xs feedback-toast-close"
                                 onClick={() => dismiss(toast.id)}

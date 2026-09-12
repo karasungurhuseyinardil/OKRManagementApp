@@ -80,7 +80,7 @@ const Dashboard = () => {
             setError(t('dashboard.loadFailed'));
 
             if (!failingRef.current) {
-                notifyError(t('dashboard.loadFailed'));
+                notifyError('dashboard.loadFailed');
             }
             failingRef.current = true;
         } finally {

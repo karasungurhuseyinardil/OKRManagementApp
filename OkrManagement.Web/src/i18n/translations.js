@@ -37,11 +37,19 @@ export const translations = {
             targetDate: 'Target Date',
             create: 'Create',
             creating: 'Creating...',
-            none: 'None'
+            none: 'None',
+            someone: 'Someone'
         },
         language: {
             label: 'Language',
             change: 'Change language'
+        },
+        // The roles the application ships with. A role someone created keeps
+        // the name they gave it.
+        roleNames: {
+            Admin: 'Administrator',
+            Manager: 'Manager',
+            User: 'User'
         },
         nav: {
             dashboard: 'Dashboard',
@@ -114,7 +122,8 @@ export const translations = {
             mismatch: 'New passwords do not match.',
             passwordChanged: 'Your password is changed.',
             passwordChangeFailed: 'Your password could not be changed.',
-            signingOut: '{message} Signing you out...'
+            signingOut: '{message} Signing you out...',
+            signedOutAfterChange: 'Your password is changed. Signing you out...'
         },
         reports: {
             title: 'Reports',
@@ -368,6 +377,7 @@ export const translations = {
             roleNameLabel: 'Role Name',
             roleNamePlaceholder: 'Enter role name',
             adminRoleNote: "Note: Cannot create role named 'Admin'",
+            adminRoleNotAssignable: 'The Admin role cannot be assigned; there is one administrator.',
             permissionsLabel: 'Permissions',
             createRole: 'Create Role',
             addDepartmentTitle: 'Add New Department',
@@ -378,6 +388,7 @@ export const translations = {
             confirmDeleteTitle: 'Confirm Delete',
             confirmDeleteUser: 'Are you sure you want to delete user {name}?',
             confirmDeleteRole: 'Are you sure you want to delete role {name}?',
+            confirmDeleteDepartment: 'Are you sure you want to delete department {name}?',
             cannotBeUndone: 'This action cannot be undone.',
             usersLoadFailed: 'Error loading users.',
             auditLoadFailed: 'Error loading the audit log.',
@@ -405,9 +416,8 @@ export const translations = {
             userUpdateFailed: 'Error updating user.',
             ownStatusLocked: 'You cannot change your own status.',
             adminStatusLocked: 'Admin user status cannot be changed.',
-            userStatusSet: 'User status set to {status}.',
-            statusActive: 'active',
-            statusInactive: 'inactive',
+            userSetActive: 'User status set to active.',
+            userSetInactive: 'User status set to inactive.',
             userStatusFailed: 'Error updating user status.',
             confirmResetTitle: 'Reset the password for {name}?',
             confirmResetMessage: 'Their current password stops working immediately and every session they have is signed out.',
@@ -533,6 +543,8 @@ export const translations = {
             statAvgProgress: 'Avg Progress',
             statOverall: 'Overall Progress',
             fromDepartmentOkrs: 'from department OKRs',
+            weightLabel: 'Weight: {weight}',
+            totalWeightLabel: 'Total: {total}',
             editProgress: 'Edit progress',
             emptyTitle: 'No Company OKRs Found',
             emptyBody: 'Get started by creating your first company objective',
@@ -571,11 +583,17 @@ export const translations = {
             targetDate: 'Hedef Tarih',
             create: 'Oluştur',
             creating: 'Oluşturuluyor...',
-            none: 'Yok'
+            none: 'Yok',
+            someone: 'Biri'
         },
         language: {
             label: 'Dil',
             change: 'Dili değiştir'
+        },
+        roleNames: {
+            Admin: 'Sistem yöneticisi',
+            Manager: 'Yönetici',
+            User: 'Kullanıcı'
         },
         nav: {
             dashboard: 'Panel',
@@ -648,7 +666,8 @@ export const translations = {
             mismatch: 'Yeni şifreler birbiriyle eşleşmiyor.',
             passwordChanged: 'Şifreniz güncellendi.',
             passwordChangeFailed: 'Şifreniz güncellenemedi.',
-            signingOut: '{message} Oturumunuz kapatılıyor...'
+            signingOut: '{message} Oturumunuz kapatılıyor...',
+            signedOutAfterChange: 'Şifreniz güncellendi. Oturumunuz kapatılıyor...'
         },
         reports: {
             title: 'Raporlar',
@@ -902,6 +921,7 @@ export const translations = {
             roleNameLabel: 'Rol adı',
             roleNamePlaceholder: 'Rol adını girin',
             adminRoleNote: 'Not: “Admin” adlı bir rol oluşturulamaz',
+            adminRoleNotAssignable: 'Admin rolü atanamaz; sistemde tek bir yönetici olur.',
             permissionsLabel: 'İzinler',
             createRole: 'Rolü oluştur',
             addDepartmentTitle: 'Yeni departman ekle',
@@ -912,6 +932,7 @@ export const translations = {
             confirmDeleteTitle: 'Silmeyi onayla',
             confirmDeleteUser: '{name} kullanıcısını silmek istediğinizden emin misiniz?',
             confirmDeleteRole: '{name} rolünü silmek istediğinizden emin misiniz?',
+            confirmDeleteDepartment: '{name} departmanını silmek istediğinizden emin misiniz?',
             cannotBeUndone: 'Bu işlem geri alınamaz.',
             usersLoadFailed: 'Kullanıcılar yüklenirken hata oluştu.',
             auditLoadFailed: 'Denetim kaydı yüklenirken hata oluştu.',
@@ -939,9 +960,8 @@ export const translations = {
             userUpdateFailed: 'Kullanıcı güncellenirken hata oluştu.',
             ownStatusLocked: 'Kendi durumunuzu değiştiremezsiniz.',
             adminStatusLocked: 'Admin kullanıcısının durumu değiştirilemez.',
-            userStatusSet: 'Kullanıcı durumu {status} olarak ayarlandı.',
-            statusActive: 'etkin',
-            statusInactive: 'devre dışı',
+            userSetActive: 'Kullanıcı durumu etkin olarak ayarlandı.',
+            userSetInactive: 'Kullanıcı durumu devre dışı olarak ayarlandı.',
             userStatusFailed: 'Kullanıcı durumu güncellenirken hata oluştu.',
             confirmResetTitle: '{name} kullanıcısının şifresi sıfırlansın mı?',
             confirmResetMessage: 'Mevcut şifresi hemen geçersiz olur ve tüm oturumları kapatılır.',
@@ -1067,6 +1087,8 @@ export const translations = {
             statAvgProgress: 'Ort. ilerleme',
             statOverall: 'Genel ilerleme',
             fromDepartmentOkrs: 'departman OKR’larından',
+            weightLabel: 'Ağırlık: {weight}',
+            totalWeightLabel: 'Toplam: {total}',
             editProgress: 'İlerlemeyi düzenle',
             emptyTitle: 'Şirket OKR’ı bulunamadı',
             emptyBody: 'İlk şirket hedefinizi oluşturarak başlayın',

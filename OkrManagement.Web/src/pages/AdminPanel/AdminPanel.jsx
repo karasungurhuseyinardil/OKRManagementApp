@@ -8,6 +8,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../context/useI18n';
+import { roleName } from '../../i18n/roleName';
 import {
     userService,
     roleService,
@@ -267,11 +268,11 @@ const AdminPanel = () => {
             }
         } catch (err) {
             console.error('Error fetching users:', err);
-            notifyError(t('admin.usersLoadFailed'));
+            notifyError('admin.usersLoadFailed');
         } finally {
             setLoading(false);
         }
-    }, [userSearch, userPage, notifyError, t]);
+    }, [userSearch, userPage, notifyError]);
 
     const fetchAuditLogs = useCallback(async () => {
         try {
@@ -284,18 +285,18 @@ const AdminPanel = () => {
             setAuditPaging({ totalCount: result.totalCount, totalPages: result.totalPages });
         } catch (err) {
             console.error('Error fetching audit logs:', err);
-            notifyError(t('admin.auditLoadFailed'));
+            notifyError('admin.auditLoadFailed');
         }
-    }, [auditAction, auditSearch, auditPage, notifyError, t]);
+    }, [auditAction, auditSearch, auditPage, notifyError]);
 
     const fetchPeriods = useCallback(async () => {
         try {
             setPeriods(await periodService.getAll());
         } catch (err) {
             console.error('Error fetching periods:', err);
-            notifyError(t('admin.periodsLoadFailed'));
+            notifyError('admin.periodsLoadFailed');
         }
-    }, [notifyError, t]);
+    }, [notifyError]);
 
     const reloadPeriods = async () => {
         await fetchPeriods();
@@ -310,11 +311,11 @@ const AdminPanel = () => {
             await periodService.create(newPeriod);
             setNewPeriod({ name: '', startDate: '', endDate: '', isCurrent: false });
             setIsAddPeriodModalOpen(false);
-            notifySuccess(t('admin.periodCreated'));
+            notifySuccess('admin.periodCreated');
             await reloadPeriods();
         } catch (err) {
             console.error('Error creating period:', err);
-            notifyError(err.response?.data?.message || t('admin.periodCreateFailed'));
+            notifyError(err.response?.data?.message || 'admin.periodCreateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -337,11 +338,11 @@ const AdminPanel = () => {
             await periodService.update(editingPeriod.id, editingPeriod);
             setIsEditPeriodModalOpen(false);
             setEditingPeriod(null);
-            notifySuccess(t('admin.periodUpdated'));
+            notifySuccess('admin.periodUpdated');
             await reloadPeriods();
         } catch (err) {
             console.error('Error updating period:', err);
-            notifyError(err.response?.data?.message || t('admin.periodUpdateFailed'));
+            notifyError(err.response?.data?.message || 'admin.periodUpdateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -365,27 +366,27 @@ const AdminPanel = () => {
         try {
             if (period.isClosed) {
                 await periodService.reopen(period.id);
-                notifySuccess(t('admin.periodReopened'));
+                notifySuccess('admin.periodReopened');
             } else {
                 await periodService.close(period.id);
-                notifySuccess(t('admin.periodClosed'));
+                notifySuccess('admin.periodClosed');
             }
 
             await reloadPeriods();
         } catch (err) {
             console.error('Error changing the period state:', err);
-            notifyError(err.response?.data?.message || t('admin.periodStateFailed'));
+            notifyError(err.response?.data?.message || 'admin.periodStateFailed');
         }
     };
 
     const handleSetCurrentPeriod = async (id) => {
         try {
             await periodService.setCurrent(id);
-            notifySuccess(t('admin.currentPeriodChanged'));
+            notifySuccess('admin.currentPeriodChanged');
             await reloadPeriods();
         } catch (err) {
             console.error('Error setting current period:', err);
-            notifyError(err.response?.data?.message || t('admin.currentPeriodFailed'));
+            notifyError(err.response?.data?.message || 'admin.currentPeriodFailed');
         }
     };
 
@@ -399,11 +400,11 @@ const AdminPanel = () => {
 
         try {
             await periodService.delete(period.id);
-            notifySuccess(t('admin.periodDeleted'));
+            notifySuccess('admin.periodDeleted');
             await reloadPeriods();
         } catch (err) {
             console.error('Error deleting period:', err);
-            notifyError(err.response?.data?.message || t('admin.periodDeleteFailed'));
+            notifyError(err.response?.data?.message || 'admin.periodDeleteFailed');
         }
     };
 
@@ -421,9 +422,9 @@ const AdminPanel = () => {
             // An empty list and a message, not invented roles: editing or
             // deleting one of those would act on an id nobody chose.
             setRoles([]);
-            notifyError(t('admin.rolesLoadFailed'));
+            notifyError('admin.rolesLoadFailed');
         }
-    }, [notifyError, t]);
+    }, [notifyError]);
 
     const fetchDepartments = useCallback(async () => {
         try {
@@ -433,9 +434,9 @@ const AdminPanel = () => {
         } catch (err) {
             console.error('Error fetching departments:', err);
             setDepartments([]);
-            notifyError(t('admin.departmentsLoadFailed'));
+            notifyError('admin.departmentsLoadFailed');
         }
-    }, [notifyError, t]);
+    }, [notifyError]);
 
     // Reference data, fetched once. Each of these callbacks is stable, so this
     // runs on mount and not again.
@@ -497,11 +498,11 @@ const AdminPanel = () => {
                     role: [selectedRole?.name || 'User']
                 };
                 setUsers([...users, newMockUser]);
-                notifySuccess(t('admin.userCreated'));
+                notifySuccess('admin.userCreated');
             } else {
                 await userService.create(newUser);
                 await fetchUsers();
-                notifySuccess(t('admin.userCreated'));
+                notifySuccess('admin.userCreated');
             }
 
             setNewUser({
@@ -515,7 +516,7 @@ const AdminPanel = () => {
             setIsAddUserModalOpen(false);
         } catch (err) {
             console.error('Error creating user:', err);
-            notifyError(t('admin.userCreateFailed'));
+            notifyError('admin.userCreateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -552,7 +553,7 @@ const AdminPanel = () => {
                         }
                         : u
                 ));
-                notifySuccess(t('admin.userUpdated'));
+                notifySuccess('admin.userUpdated');
             } else {
                 await userService.update(editingUser.id, {
                     firstName: editingUser.firstName,
@@ -563,14 +564,14 @@ const AdminPanel = () => {
                     roleId: editingUser.roleId
                 });
                 await fetchUsers();
-                notifySuccess(t('admin.userUpdated'));
+                notifySuccess('admin.userUpdated');
             }
 
             setIsEditUserModalOpen(false);
             setEditingUser(null);
         } catch (err) {
             console.error('Error updating user:', err);
-            notifyError(t('admin.userUpdateFailed'));
+            notifyError('admin.userUpdateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -579,13 +580,13 @@ const AdminPanel = () => {
     const handleToggleUserStatus = async (user) => {
         // Don't allow toggling self
         if (user.id === parseInt(getUserId())) {
-            notifyError(t('admin.ownStatusLocked'));
+            notifyError('admin.ownStatusLocked');
             return;
         }
 
         // Don't allow toggling other admins
         if (isAdminUser(user)) {
-            notifyError(t('admin.adminStatusLocked'));
+            notifyError('admin.adminStatusLocked');
             return;
         }
 
@@ -607,12 +608,10 @@ const AdminPanel = () => {
                 });
                 await fetchUsers();
             }
-            notifySuccess(t('admin.userStatusSet', {
-                status: newStatus ? t('admin.statusActive') : t('admin.statusInactive')
-            }));
+            notifySuccess(newStatus ? 'admin.userSetActive' : 'admin.userSetInactive');
         } catch (err) {
             console.error('Error toggling user status:', err);
-            notifyError(t('admin.userStatusFailed'));
+            notifyError('admin.userStatusFailed');
         } finally {
             setTogglingUserId(null);
         }
@@ -636,7 +635,7 @@ const AdminPanel = () => {
             setResetResult({ name, email: user.emailAddress, temporaryPassword });
         } catch (err) {
             console.error('Error resetting password:', err);
-            notifyError(err.response?.data?.message || t('admin.resetFailed'));
+            notifyError(err.response?.data?.message || 'admin.resetFailed');
         } finally {
             setResettingUserId(null);
         }
@@ -648,7 +647,7 @@ const AdminPanel = () => {
         const userRoles = Array.isArray(userToDelete?.role) ? userToDelete.role : [userToDelete?.role];
 
         if (userRoles.includes('Admin')) {
-            notifyError(t('admin.adminDeleteLocked'));
+            notifyError('admin.adminDeleteLocked');
             return;
         }
 
@@ -668,38 +667,38 @@ const AdminPanel = () => {
             try {
                 if (MOCK_MODE) {
                     setUsers(users.filter(u => u.id !== id));
-                    notifySuccess(t('admin.userDeleted'));
+                    notifySuccess('admin.userDeleted');
                 } else {
                     await userService.delete(id);
                     await fetchUsers();
-                    notifySuccess(t('admin.userDeleted'));
+                    notifySuccess('admin.userDeleted');
                 }
             } catch (err) {
                 console.error('Error deleting user:', err);
-                notifyError(t('admin.userDeleteFailed'));
+                notifyError('admin.userDeleteFailed');
             }
         } else if (type === 'role') {
             try {
                 if (MOCK_MODE) {
                     setRoles(roles.filter(r => r.id !== id));
-                    notifySuccess(t('admin.roleDeleted'));
+                    notifySuccess('admin.roleDeleted');
                 } else {
                     await roleService.delete(id);
                     await fetchRoles();
-                    notifySuccess(t('admin.roleDeleted'));
+                    notifySuccess('admin.roleDeleted');
                 }
             } catch (err) {
                 console.error('Error deleting role:', err);
-                notifyError(err.response?.data?.message || t('admin.roleDeleteFailed'));
+                notifyError(err.response?.data?.message || 'admin.roleDeleteFailed');
             }
         } else if (type === 'department') {
             try {
                 await departmentService.delete(id);
                 await fetchDepartments();
-                notifySuccess(t('admin.departmentDeleted'));
+                notifySuccess('admin.departmentDeleted');
             } catch (err) {
                 console.error('Error deleting department:', err);
-                notifyError(err.response?.data?.message || t('admin.departmentDeleteFailed'));
+                notifyError(err.response?.data?.message || 'admin.departmentDeleteFailed');
             }
         }
     };
@@ -709,7 +708,7 @@ const AdminPanel = () => {
 
         // Don't allow creating Admin role
         if (newRole.name.trim().toLowerCase() === 'admin') {
-            notifyError(t('admin.adminRoleCreateLocked'));
+            notifyError('admin.adminRoleCreateLocked');
             return;
         }
 
@@ -722,18 +721,18 @@ const AdminPanel = () => {
                     name: newRole.name
                 };
                 setRoles([...roles, newMockRole]);
-                notifySuccess(t('admin.roleCreated'));
+                notifySuccess('admin.roleCreated');
             } else {
                 await roleService.create(newRole);
                 await fetchRoles();
-                notifySuccess(t('admin.roleCreated'));
+                notifySuccess('admin.roleCreated');
             }
 
             setNewRole({ name: '', permissions: [] });
             setIsAddRoleModalOpen(false);
         } catch (err) {
             console.error('Error creating role:', err);
-            notifyError(t('admin.roleCreateFailed'));
+            notifyError('admin.roleCreateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -754,7 +753,7 @@ const AdminPanel = () => {
 
         // Don't allow renaming to Admin
         if (editingRole.name.trim().toLowerCase() === 'admin' && roles.find(r => r.id === editingRole.id)?.name !== 'Admin') {
-            notifyError(t('admin.adminRoleRenameLocked'));
+            notifyError('admin.adminRoleRenameLocked');
             return;
         }
 
@@ -763,18 +762,18 @@ const AdminPanel = () => {
         try {
             if (MOCK_MODE) {
                 setRoles(roles.map(r => r.id === editingRole.id ? editingRole : r));
-                notifySuccess(t('admin.roleUpdated'));
+                notifySuccess('admin.roleUpdated');
             } else {
                 await roleService.update(editingRole.id, { name: editingRole.name, permissions: editingRole.permissions });
                 await fetchRoles();
-                notifySuccess(t('admin.roleUpdated'));
+                notifySuccess('admin.roleUpdated');
             }
 
             setIsEditRoleModalOpen(false);
             setEditingRole(null);
         } catch (err) {
             console.error('Error updating role:', err);
-            notifyError(t('admin.roleUpdateFailed'));
+            notifyError('admin.roleUpdateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -787,7 +786,9 @@ const AdminPanel = () => {
             show: true,
             type: 'role',
             id: roleId,
-            name: roleToDelete?.name || 'Role'
+            // The dialog names the role the way the screen does; the id is
+            // what the deletion acts on.
+            name: roleToDelete ? roleName(t, roleToDelete.name) : ''
         });
     };
 
@@ -798,12 +799,12 @@ const AdminPanel = () => {
         try {
             await departmentService.create({ name: newDepartment.name });
             await fetchDepartments();
-            notifySuccess(t('admin.departmentAdded'));
+            notifySuccess('admin.departmentAdded');
             setIsAddDeptModalOpen(false);
             setNewDepartment({ name: '' });
         } catch (err) {
             console.error('Error adding department:', err);
-            notifyError(err.response?.data?.message || t('admin.departmentAddFailed'));
+            notifyError(err.response?.data?.message || 'admin.departmentAddFailed');
         } finally {
             setSubmitting(false);
         }
@@ -820,12 +821,12 @@ const AdminPanel = () => {
         try {
             await departmentService.update(editingDepartment.id, { name: editingDepartment.name });
             await fetchDepartments();
-            notifySuccess(t('admin.departmentUpdated'));
+            notifySuccess('admin.departmentUpdated');
             setIsEditDeptModalOpen(false);
             setEditingDepartment(null);
         } catch (err) {
             console.error('Error updating department:', err);
-            notifyError(err.response?.data?.message || t('admin.departmentUpdateFailed'));
+            notifyError(err.response?.data?.message || 'admin.departmentUpdateFailed');
         } finally {
             setSubmitting(false);
         }
@@ -837,7 +838,7 @@ const AdminPanel = () => {
             show: true,
             type: 'department',
             id: deptId,
-            name: deptToDelete?.name || 'Department'
+            name: deptToDelete?.name ?? ''
         });
     };
 
@@ -988,11 +989,11 @@ const AdminPanel = () => {
                                         <td>
                                             <div className="role-badges">
                                                 {(Array.isArray(user.role) ? user.role : (user.role ? user.role.split(',') : [])).map((r, i) => {
-                                                    const roleName = r?.trim();
-                                                    if (!roleName) return null;
+                                                    const assigned = r?.trim();
+                                                    if (!assigned) return null;
                                                     return (
-                                                        <span key={i} className={`role-badge role-${roleName.toLowerCase()}`}>
-                                                            {roleName}
+                                                        <span key={i} className={`role-badge role-${assigned.toLowerCase()}`}>
+                                                            {roleName(t, assigned)}
                                                         </span>
                                                     );
                                                 })}
@@ -1110,7 +1111,7 @@ const AdminPanel = () => {
                                 <div className="role-card-header">
                                     <Shield size={24} className={`role-icon role-${role.name.toLowerCase()}`} />
                                     <div className="role-info">
-                                        <h4>{role.name}</h4>
+                                        <h4>{roleName(t, role.name)}</h4>
                                         <span className="role-id">{t('admin.roleId', { id: role.id })}</span>
                                     </div>
                                 </div>
@@ -1140,7 +1141,7 @@ const AdminPanel = () => {
                                     <button
                                         className="btn btn-sm btn-ghost btn-danger"
                                         title={isSystemRole(role)
-                                            ? t('admin.systemRoleLocked', { role: role.name })
+                                            ? t('admin.systemRoleLocked', { role: roleName(t, role.name) })
                                             : t('common.delete')}
                                         onClick={() => handleDeleteRole(role.id)}
                                         hidden={!canDeleteRoles}
@@ -1669,10 +1670,12 @@ const AdminPanel = () => {
                                         onChange={(e) => setNewUser({ ...newUser, roleId: parseInt(e.target.value) })}
                                     >
                                         {getAssignableRoles().map((role) => (
-                                            <option key={role.id} value={role.id}>{role.name}</option>
+                                            <option key={role.id} value={role.id}>
+                                                {roleName(t, role.name)}
+                                            </option>
                                         ))}
                                     </select>
-                                    <span className="form-hint">Note: Admin role cannot be assigned (only 1 admin allowed)</span>
+                                    <span className="form-hint">{t('admin.adminRoleNotAssignable')}</span>
                                 </div>
                             </div>
                             <div className="modal-footer">
@@ -1771,7 +1774,9 @@ const AdminPanel = () => {
                                         onChange={(e) => setEditingUser({ ...editingUser, roleId: parseInt(e.target.value) })}
                                     >
                                         {getAssignableRoles().map((role) => (
-                                            <option key={role.id} value={role.id}>{role.name}</option>
+                                            <option key={role.id} value={role.id}>
+                                                {roleName(t, role.name)}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -2129,9 +2134,13 @@ const AdminPanel = () => {
                             <div style={{ textAlign: 'center', padding: '1rem 0' }}>
                                 <AlertCircle size={48} style={{ color: 'var(--danger)', marginBottom: '1rem' }} />
                                 <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>
-                                    {deleteConfirm.type === 'user'
-                                        ? t('admin.confirmDeleteUser', { name: deleteConfirm.name })
-                                        : t('admin.confirmDeleteRole', { name: deleteConfirm.name })}
+                                    {/* Three kinds of row reach this dialog, and a
+                                        department is not a role. */}
+                                    {t(`admin.confirmDelete${
+                                        deleteConfirm.type === 'user' ? 'User'
+                                            : deleteConfirm.type === 'department' ? 'Department'
+                                                : 'Role'
+                                    }`, { name: deleteConfirm.name })}
                                 </p>
                                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                                     {t('admin.cannotBeUndone')}

@@ -124,8 +124,9 @@ const Sidebar = () => {
                         <User size={20} />
                     </div>
                     <div className="user-details">
-                        <span className="user-name">{getUserName() || 'User'}</span>
-                        <span className="user-email">{getUserEmail() || 'user@example.com'}</span>
+                        <span className="user-name">{getUserName() || t('common.someone')}</span>
+                        {/* No invented address: an account without one shows none. */}
+                        {getUserEmail() && <span className="user-email">{getUserEmail()}</span>}
                     </div>
                 </div>
                 <button className="logout-btn" onClick={handleLogout}>

@@ -31,7 +31,7 @@ const Profile = () => {
         e.preventDefault();
 
         if (form.newPassword !== form.confirmPassword) {
-            notifyError(t('profile.mismatch'));
+            notifyError('profile.mismatch');
             return;
         }
 
@@ -40,14 +40,18 @@ const Profile = () => {
         setSubmitting(false);
 
         if (!result.success) {
-            notifyError(result.message || t('profile.passwordChangeFailed'));
+            notifyError(result.message || 'profile.passwordChangeFailed');
             return;
         }
 
         setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        notifySuccess(t('profile.signingOut', {
-            message: result.message || t('profile.passwordChanged')
-        }));
+        // The API's own sentence when it said something, our own wording when
+        // it did not - either way the box keeps what it can word later.
+        if (result.message) {
+            notifySuccess('profile.signingOut', { message: result.message });
+        } else {
+            notifySuccess('profile.signedOutAfterChange');
+        }
 
         // The token this request was made with is no longer valid.
         setTimeout(() => {
@@ -79,7 +83,7 @@ const Profile = () => {
             <div className="profile-identity card">
                 <div className="profile-field">
                     <span className="profile-label">{t('profile.name')}</span>
-                    <span className="profile-value">{getUserName() || 'User'}</span>
+                    <span className="profile-value">{getUserName() || t('common.someone')}</span>
                 </div>
                 <div className="profile-field">
                     <span className="profile-label">{t('profile.email')}</span>

@@ -384,8 +384,13 @@ Arayüzde tarayıcının `alert` / `confirm` pencereleri kullanılmaz. Her uyar�
 `FeedbackProvider` üzerinden geçer:
 
 - `notifySuccess` / `notifyError` / `notifyInfo` sağ altta bir bildirim
-  (toast) gösterir ve aynı metni bildirim kutusuna düşürür. Süre türe göre
-  değişir: bilgi 5 sn, başarı 4 sn, hata 8 sn.
+  (toast) gösterir **ve aynı mesajı bildirim kutusuna düşürür** - ikisi tek
+  yoldan (`notify`) geçer, biri olup öteki olmayamaz. Süre türe göre değişir:
+  bilgi 5 sn, başarı 4 sn, hata 8 sn.
+- Çağıranlar cümle değil **anahtar** verir: `notifyError('myOkrs.loadFailed')`.
+  Kutu anahtarı saklar, cümle okuma anında kurulur; böylece dil değişince eski
+  kayıtlar da yeni dilde okunur. API'nin kendi cümlesi (örn. doğrulama hatası)
+  olduğu gibi geçer - `t()` tanımadığı metni aynen döndürür.
 - `confirm({ title, message, confirmLabel, danger })` bir söz (promise)
   döndürür; onay penceresi uygulamanın kendi penceresidir.
 
@@ -393,6 +398,12 @@ Zil, sunucu bildirimleriyle bu yerel mesajları tek listede tarihe göre
 harmanlar; okunmamış sayısı ikisinin toplamıdır. Yerel mesajlar kullanıcı
 başına `localStorage` içinde (`okr-local-notifications:{userId}`) en fazla 50
 kayıt olarak tutulur, sunucuya gitmez.
+
+İki yer kutuya düşmez, ikisi de bilerek: **giriş sayfasındaki hata** (henüz
+oturum yok, kutu kullanıcı başına tutuluyor) ve **panelin 30 saniyelik
+yenilemesinin tekrarlayan hatası** (ilk hata kutuya düşer, tekrarları yalnızca
+sayfa içindeki şeridi güncel tutar - yoksa saatte 120 aynı kayıt kutuyu
+doldururdu).
 
 CSS sınıfları `feedback-` önekiyle yazılıdır: `index.css` içindeki eski
 `.toast` kuralı aynı adı kullanıyor ve bildirimleri ekranın dışına
@@ -451,8 +462,20 @@ yüzden satır bitmiş cümleyi değil anahtarı ve değerlerini tutar:
 - `NormalizedSearch` iki dilin karşılığını birlikte tutar, böylece "pasife" de
   "deactivated" de aynı satıra ulaşır.
 
-Veri olan şeyler çevrilmez: rol adları, dönem adları, kullanıcı adları,
-departman adları ve hedef başlıkları sunucudan ne geldiyse odur.
+Uygulamanın kendi kelimeleri tamamen seçime uyar - sayfalar, pencereler,
+onaylar, toast'lar, bildirim kutusu, denetim kaydı ve indirilen CSV. Uygulamayla
+gelen üç rolün adı da (`Admin`, `Manager`, `User`) ekranda çevrilir; saklanan ad
+değişmez, çünkü izin matrisi ve API onu kullanır (`src/i18n/roleName.js`).
+
+Veri olan şeyler çevrilmez, çünkü onlar kullanıcının kendi kelimeleri: kişi
+adları, departman adları, dönem adları, hedef ve key result başlıkları, kendi
+oluşturduğunuz roller. Demo veritabanındaki departmanlar İngilizce
+(`IT Department`), tohum hedefler Türkçe yazılıdır; gerçek kurulumda bunların
+yerini kurumun kendi kayıtları alır.
+
+İki bekçi test bunu koruyor: `MessageCatalogTests` bir anahtarın iki dilden
+birinde eksik olmasını, iki dilde aynı kalmasını ya da İngilizce metinde Türkçe
+harf geçmesini derlemede yakalar.
 
 ---
 

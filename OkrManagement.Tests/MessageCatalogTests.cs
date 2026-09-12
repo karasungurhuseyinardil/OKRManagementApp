@@ -89,4 +89,38 @@ public class MessageCatalogTests
     {
         Assert.Equal(expected, AppLanguage.Normalize(requested));
     }
+
+    [Fact]
+    public void An_english_wording_carries_no_turkish_letters()
+    {
+        // The cheapest signal that a wording was left in the wrong column.
+        var turkish = new[] { 'ç', 'ğ', 'ı', 'ö', 'ş', 'ü', 'Ç', 'Ğ', 'İ', 'Ö', 'Ş', 'Ü' };
+
+        foreach (var (key, entry) in MessageCatalog.Entries)
+        {
+            var offending = entry.English.Where(turkish.Contains).Distinct().ToArray();
+
+            Assert.True(offending.Length == 0,
+                $"{key} reads as Turkish in English: {entry.English}");
+        }
+    }
+
+    [Fact]
+    public void The_two_wordings_of_a_key_actually_differ()
+    {
+        // Identical wordings are usually ones nobody translated. The exceptions
+        // are the words that are the same in both languages.
+        string[] sameInBoth = [Messages.CsvPeriod];
+
+        foreach (var (key, entry) in MessageCatalog.Entries)
+        {
+            if (sameInBoth.Contains(key))
+            {
+                continue;
+            }
+
+            Assert.NotEqual(entry.Turkish, entry.English);
+        }
+    }
+
 }

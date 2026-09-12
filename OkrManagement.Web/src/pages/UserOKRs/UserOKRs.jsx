@@ -99,11 +99,11 @@ const UserOKRs = () => {
             }
         } catch (err) {
             console.error('Error fetching objectives:', err);
-            notifyError(t('myOkrs.loadFailed'));
+            notifyError('myOkrs.loadFailed');
         } finally {
             setLoading(false);
         }
-    }, [getUserId, selectedPeriodId, notifyError, t]);
+    }, [getUserId, selectedPeriodId, notifyError]);
 
     // After a change made on this page: re-read without the full-page loader.
     // The loader replaces the list, which unmounts every card and closes any
@@ -117,9 +117,9 @@ const UserOKRs = () => {
             }
         } catch (err) {
             console.error('Error refreshing objectives:', err);
-            notifyError(t('myOkrs.reloadFailed'));
+            notifyError('myOkrs.reloadFailed');
         }
-    }, [getUserId, selectedPeriodId, notifyError, t]);
+    }, [getUserId, selectedPeriodId, notifyError]);
 
     // fetchObjectives changes with the selected period, so switching it in the
     // header re-reads the page.
@@ -147,7 +147,7 @@ const UserOKRs = () => {
                 console.error('Error fetching company objectives:', err);
 
                 if (!cancelled) {
-                    notifyError(t('myOkrs.companyObjectivesFailed'));
+                    notifyError('myOkrs.companyObjectivesFailed');
                 }
             });
 
@@ -184,7 +184,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error creating objective:', err);
-            notifyError(err.response?.data?.message || t('myOkrs.createFailed'));
+            notifyError(err.response?.data?.message || 'myOkrs.createFailed');
         } finally {
             setSubmitting(false);
         }
@@ -206,7 +206,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error creating key result:', err);
-            notifyError(t('myOkrs.createKeyResultFailed'));
+            notifyError('myOkrs.createKeyResultFailed');
         } finally {
             setSubmitting(false);
         }
@@ -225,7 +225,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error deleting objective:', err);
-            notifyError(t('myOkrs.deleteFailed'));
+            notifyError('myOkrs.deleteFailed');
         }
     };
 
@@ -235,7 +235,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error updating progress:', err);
-            notifyError(t('myOkrs.progressFailed'));
+            notifyError('myOkrs.progressFailed');
         }
     };
 
@@ -259,7 +259,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error updating key result progress:', err);
-            notifyError(t('myOkrs.keyResultProgressFailed'));
+            notifyError('myOkrs.keyResultProgressFailed');
         }
     };
 
@@ -269,7 +269,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error updating key result weight:', err);
-            notifyError(t('myOkrs.keyResultWeightFailed'));
+            notifyError('myOkrs.keyResultWeightFailed');
         }
     };
 
@@ -279,7 +279,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error updating weight:', err);
-            notifyError(t('myOkrs.weightFailed'));
+            notifyError('myOkrs.weightFailed');
         }
     };
 
@@ -312,7 +312,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error linking objective to a company objective:', err);
-            notifyError(err.response?.data?.message || t('myOkrs.linkFailed'));
+            notifyError(err.response?.data?.message || 'myOkrs.linkFailed');
             setLinkingObjective(null);
         } finally {
             setSubmitting(false);
@@ -335,7 +335,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error deleting key result:', err);
-            notifyError(err.response?.data?.message || t('myOkrs.deleteKeyResultFailed'));
+            notifyError(err.response?.data?.message || 'myOkrs.deleteKeyResultFailed');
         }
     };
 
@@ -379,7 +379,7 @@ const UserOKRs = () => {
             await refreshObjectives();
         } catch (err) {
             console.error('Error saving objective:', err);
-            notifyError(err.response?.data?.message || t('myOkrs.saveFailed'));
+            notifyError(err.response?.data?.message || 'myOkrs.saveFailed');
             setEditingObjective(null);
         } finally {
             setSubmitting(false);
@@ -438,7 +438,7 @@ const UserOKRs = () => {
             }
         } catch (err) {
             console.error('Error carrying objectives over:', err);
-            notifyError(err.response?.data?.message || t('myOkrs.carryOverFailed'));
+            notifyError(err.response?.data?.message || 'myOkrs.carryOverFailed');
         } finally {
             setCarryingOver(false);
         }

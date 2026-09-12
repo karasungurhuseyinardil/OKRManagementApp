@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../context/useI18n';
+import { roleName } from '../../i18n/roleName';
 import { userService } from '../../services';
 import { MOCK_MODE, DEMO_USERS } from '../../config/api';
 import {
@@ -101,7 +102,7 @@ const OrganizationTree = () => {
         try {
             const currentUserId = parseInt(getUserId());
             if (!currentUserId) {
-                notifyError(t('orgTree.userIdMissing'));
+                notifyError('orgTree.userIdMissing');
                 return;
             }
 
@@ -111,15 +112,15 @@ const OrganizationTree = () => {
                 // Auto-expand current user
                 setExpandedNodes(new Set([currentUserId]));
             } else {
-                notifyError(t('orgTree.buildFailed'));
+                notifyError('orgTree.buildFailed');
             }
         } catch (err) {
             console.error('Error fetching organization tree:', err);
-            notifyError(t('orgTree.loadFailed'));
+            notifyError('orgTree.loadFailed');
         } finally {
             setLoading(false);
         }
-    }, [getUserId, notifyError, t]);
+    }, [getUserId, notifyError]);
 
     useEffect(() => {
         fetchOrganizationTree();
@@ -235,7 +236,7 @@ const OrganizationTree = () => {
                                     key={idx}
                                     className={`role-badge ${getRoleBadgeClass([role])}`}
                                 >
-                                    {role}
+                                    {roleName(t, role)}
                                 </span>
                             ))}
                         </div>

@@ -78,7 +78,7 @@ const NotificationBell = () => {
             // An empty panel would read as "nothing happened", which is a
             // different thing from "we could not read it".
             setServerNotifications([]);
-            notifyError(t('topBar.loadFailed'));
+            notifyError('topBar.loadFailed');
         } finally {
             setLoading(false);
         }
@@ -99,7 +99,7 @@ const NotificationBell = () => {
                 await refreshCount();
             } catch (err) {
                 console.error('Error marking notification as read:', err);
-                notifyError(t('topBar.markReadFailed'));
+                notifyError('topBar.markReadFailed');
             }
         }
 
@@ -119,7 +119,7 @@ const NotificationBell = () => {
             await refreshCount();
         } catch (err) {
             console.error('Error marking all notifications as read:', err);
-            notifyError(t('topBar.markAllReadFailed'));
+            notifyError('topBar.markAllReadFailed');
         }
     };
 
@@ -169,7 +169,14 @@ const NotificationBell = () => {
                                         className={`notification-item ${notification.isRead ? '' : 'unread'} ${notification.local ? `local-${notification.type}` : ''}`}
                                         onClick={() => handleOpenNotification(notification)}
                                     >
-                                        <span className="notification-message">{notification.message}</span>
+                                        <span className="notification-message">
+                                            {/* A message of our own is kept as a key; one the
+                                                API worded is already a sentence, and t() hands
+                                                back what it does not recognise. */}
+                                            {notification.local
+                                                ? t(notification.message, notification.params)
+                                                : notification.message}
+                                        </span>
                                         <span className="notification-date">{formatDate(notification.createdDate)}</span>
                                     </button>
                                 </li>

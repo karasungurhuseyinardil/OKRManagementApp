@@ -10,14 +10,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { periodService } from '../services';
 import { PeriodContext } from './periodContext';
 import { useFeedback } from './useFeedback';
-import { useI18n } from './useI18n';
 
 export const PeriodProvider = ({ children }) => {
     const [periods, setPeriods] = useState([]);
     const [selectedPeriodId, setSelectedPeriodId] = useState(null);
     const [loading, setLoading] = useState(true);
     const { notifyError } = useFeedback();
-    const { t } = useI18n();
 
     const loadPeriods = useCallback(async () => {
         setLoading(true);
@@ -39,11 +37,11 @@ export const PeriodProvider = ({ children }) => {
             // Every page reads the selected period, so an empty picker with no
             // word about it looks like an application with no periods at all.
             setPeriods([]);
-            notifyError(t('topBar.periodsFailed'));
+            notifyError('topBar.periodsFailed');
         } finally {
             setLoading(false);
         }
-    }, [notifyError, t]);
+    }, [notifyError]);
 
     useEffect(() => {
         loadPeriods();

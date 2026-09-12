@@ -153,7 +153,7 @@ const OKRCard = ({
             // Not an empty history: saying "no check-ins" here would be a
             // different fact from "we could not read them".
             setHistoryFailedKrId(krId);
-            notifyError(t('okrCard.historyFailed'));
+            notifyError('okrCard.historyFailed');
         } finally {
             setHistoryLoadingKrId(null);
         }
