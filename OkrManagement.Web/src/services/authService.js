@@ -12,6 +12,7 @@
 
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
+import { readStoredLanguage } from '../i18n/language';
 import {
   API_BASE_URL,
   TOKEN_KEY,
@@ -20,6 +21,19 @@ import {
   MOCK_MODE,
   DEMO_USERS
 } from '../config/api';
+
+/**
+ * Its own axios instance, deliberately without the shared interceptors: these
+ * calls are the ones that mint and spend tokens, so they must not trigger a
+ * refresh. It still says which language it wants the answers in, because the
+ * API words its messages from that header.
+ */
+const authHttp = axios.create({ baseURL: API_BASE_URL });
+
+authHttp.interceptors.request.use((config) => {
+  config.headers['Accept-Language'] = readStoredLanguage();
+  return config;
+});
 
 class AuthService {
   /**
@@ -40,10 +54,7 @@ class AuthService {
     // REAL API MODE
     // ==========================================
     try {
-      const response = await axios.post(`${API_BASE_URL}/Auth/login`, {
-        email,
-        password
-      });
+      const response = await authHttp.post('/Auth/login', { email, password });
       
       const { token, refreshToken, message } = response.data;
 
@@ -58,24 +69,17 @@ class AuthService {
         
         return {
           success: true,
-          message: message || 'Login successful',
+          message: message ?? null,
           data: decodedToken
         };
       }
-      
-      return {
-        success: false,
-        message: 'Login failed - no token received'
-      };
+
+      // No sentence of our own: the caller says it in the chosen language.
+      return { success: false, message: null };
     } catch (error) {
-      const errorMessage = error.response?.data?.message || 
-                          error.response?.data || 
-                          error.message || 
-                          'Login failed';
-      
       return {
         success: false,
-        message: errorMessage
+        message: error.response?.data?.message ?? null
       };
     }
   }
@@ -134,19 +138,19 @@ class AuthService {
    */
   async changePassword(currentPassword, newPassword) {
     if (MOCK_MODE) {
-      return { success: true, message: 'Şifreniz güncellendi. (MOCK MODE)' };
+      return { success: true, message: null };
     }
 
     try {
-      const response = await axios.post(
-        `${API_BASE_URL}/Auth/change-password`,
+      const response = await authHttp.post(
+        '/Auth/change-password',
         { currentPassword, newPassword },
         { headers: { Authorization: `Bearer ${this.getToken()}` } }
       );
 
       return {
         success: true,
-        message: response.data?.message || 'Şifreniz güncellendi.'
+        message: response.data?.message ?? null
       };
     } catch (error) {
       const data = error.response?.data;
@@ -157,7 +161,7 @@ class AuthService {
 
       return {
         success: false,
-        message: validationMessage || data?.message || 'Şifre güncellenemedi.'
+        message: validationMessage || data?.message || null
       };
     }
   }
@@ -180,7 +184,7 @@ class AuthService {
 
     if (refreshToken && !MOCK_MODE) {
       try {
-        await axios.post(`${API_BASE_URL}/Auth/logout`, { refreshToken });
+        await authHttp.post('/Auth/logout', { refreshToken });
       } catch (error) {
         // A session that cannot be ended remotely is still ended locally.
         console.error('Error ending the session remotely:', error);
@@ -214,7 +218,7 @@ class AuthService {
     }
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/Auth/refresh`, { refreshToken });
+      const response = await authHttp.post('/Auth/refresh', { refreshToken });
       const { token, refreshToken: rotated } = response.data;
 
       if (!token) {

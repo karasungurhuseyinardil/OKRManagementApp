@@ -9,6 +9,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useI18n } from '../../context/useI18n';
 import { Target, Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
+import LanguagePicker from '../../components/Layout/LanguagePicker';
 import './Login.css';
 
 const Login = () => {
@@ -37,7 +38,8 @@ const Login = () => {
                 // Redirect to the page they were trying to visit
                 navigate(from, { replace: true });
             } else {
-                setError(result.message);
+                // The API words its own refusals; this is for when it said nothing.
+                setError(result.message || t('login.failed'));
             }
         } catch {
             setError(t('login.unexpectedError'));
@@ -55,6 +57,11 @@ const Login = () => {
                 <div className="bg-glow glow-1"></div>
                 <div className="bg-glow glow-2"></div>
                 <div className="bg-glow glow-3"></div>
+            </div>
+
+            {/* The first screen someone sees, so the language is chosen here too. */}
+            <div className="login-language">
+                <LanguagePicker />
             </div>
 
             <div className="login-container">

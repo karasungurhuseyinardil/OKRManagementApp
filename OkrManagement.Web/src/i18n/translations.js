@@ -77,7 +77,8 @@ export const translations = {
             signIn: 'Sign In',
             signingIn: 'Signing in...',
             footer: 'Secure authentication powered by JWT',
-            unexpectedError: 'An unexpected error occurred. Please try again.'
+            unexpectedError: 'An unexpected error occurred. Please try again.',
+            failed: 'Could not sign you in. Check your e-mail and password.'
         },
         pending: {
             title: 'Pending OKRs',
@@ -107,6 +108,8 @@ export const translations = {
             hint: 'At least 8 characters.',
             signsOutEverywhere: 'Changing your password signs out every device you are signed in on.',
             mismatch: 'New passwords do not match.',
+            passwordChanged: 'Your password is changed.',
+            passwordChangeFailed: 'Your password could not be changed.',
             signingOut: '{message} Signing you out...'
         },
         reports: {
@@ -599,7 +602,8 @@ export const translations = {
             signIn: 'Giriş yap',
             signingIn: 'Giriş yapılıyor...',
             footer: 'Kimlik doğrulama JWT ile yapılır',
-            unexpectedError: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'
+            unexpectedError: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
+            failed: 'Giriş yapılamadı. E-posta adresinizi ve şifrenizi kontrol edin.'
         },
         pending: {
             title: 'Bekleyen OKR’lar',
@@ -629,6 +633,8 @@ export const translations = {
             hint: 'En az 8 karakter.',
             signsOutEverywhere: 'Şifrenizi değiştirmek, giriş yaptığınız tüm cihazlarda oturumu kapatır.',
             mismatch: 'Yeni şifreler birbiriyle eşleşmiyor.',
+            passwordChanged: 'Şifreniz güncellendi.',
+            passwordChangeFailed: 'Şifreniz güncellenemedi.',
             signingOut: '{message} Oturumunuz kapatılıyor...'
         },
         reports: {

@@ -415,10 +415,44 @@ değiştirir; seçim `localStorage` içinde `okr-language` anahtarında saklanı
 - `language` de aynı kancadan gelir; tarih ve saat biçimleri onunla seçilir
   (`tr-TR` / `en-US`).
 - Bağımlılık yoktur, kendi `I18nProvider`'ı kullanır.
+- Dil değiştirici hem üst çubukta hem giriş sayfasındadır: giriş ekranı
+  uygulamanın ilk yüzüdür, dil seçimi orada da yapılabilmeli.
 
-API'den gelen doğrulama ve hata metinleri çevrilmez; sunucu ne yazdıysa o
-gösterilir. Rol adları, denetim kaydı işlem adları ve dönem adları da veridir,
-çevrilmez.
+### API de aynı dili konuşur
+
+Her istek, arayüzün gösterdiği dili `Accept-Language` başlığıyla söyler
+(`axiosInstance` her istekte, `authService` de kendi örneğiyle - o çağrılar
+token üretip harcadığı için ortak yorumlayıcıları kullanmaz). Sunucu tarafında:
+
+- `Messages`, `ValidationMessages` ve `AuditMessages` yalnızca **anahtar**
+  tutar; ne dediklerini `MessageCatalog` iki dilde yazar. `{0}`, `{1}` yer
+  tutucuları sonucun `MessageArgs` değerlerinden sırayla dolar.
+- `LanguageMiddleware` başlığı okuyup istek kapsamındaki `ILanguageContext`e
+  yazar; `BaseController` ve doğrulama yanıtı `IMessageLocalizer` ile
+  kelimelere döker. Yani anahtar tek bir yerde, isteğin kenarında çözülür.
+- Biçimlendirme invariant'tır: uygulama globalization-invariant modda çalışır,
+  adlandırılmış kültür yoktur. Tarih gereken metin biçimini kendisi yazar
+  (Türkçe `{1:dd.MM.yyyy}`, İngilizce `{1:dd MMM yyyy}`).
+- `MessageCatalogTests` bekçidir: iki dilden biri eksik bir anahtar, adıyla
+  uyuşmayan bir sabit ya da dillerde farklı yer tutucular testi düşürür -
+  kullanıcı ham anahtar görmeden.
+
+### Kalıcı satırlar: bildirimler ve denetim kaydı
+
+Gece açılan bir bildirimi sabah, arayüzü öbür dilde olan biri okuyabilir. Bu
+yüzden satır bitmiş cümleyi değil anahtarı ve değerlerini tutar:
+
+- `Notification.MessageKey` / `MessageArgs` (JSON) ve `AuditLog.SummaryKey` /
+  `SummaryArgs`. Eski `Message` ve `Summary` sütunları Türkçe karşılığı
+  saklamayı sürdürür; bu değişiklikten önce yazılmış satırlar için yedek odur.
+- Cümle okuma anında kurulur (`NotificationManager`, `AuditLogManager`).
+- Denetim kaydı işlem adı da okuyanın diline göre yazılır; istemcinin
+  süzdüğü kimlik ise sayısal `action` alanıdır.
+- `NormalizedSearch` iki dilin karşılığını birlikte tutar, böylece "pasife" de
+  "deactivated" de aynı satıra ulaşır.
+
+Veri olan şeyler çevrilmez: rol adları, dönem adları, kullanıcı adları,
+departman adları ve hedef başlıkları sunucudan ne geldiyse odur.
 
 ---
 

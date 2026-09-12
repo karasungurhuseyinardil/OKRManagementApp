@@ -40,12 +40,14 @@ const Profile = () => {
         setSubmitting(false);
 
         if (!result.success) {
-            notifyError(result.message);
+            notifyError(result.message || t('profile.passwordChangeFailed'));
             return;
         }
 
         setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        notifySuccess(t('profile.signingOut', { message: result.message }));
+        notifySuccess(t('profile.signingOut', {
+            message: result.message || t('profile.passwordChanged')
+        }));
 
         // The token this request was made with is no longer valid.
         setTimeout(() => {
