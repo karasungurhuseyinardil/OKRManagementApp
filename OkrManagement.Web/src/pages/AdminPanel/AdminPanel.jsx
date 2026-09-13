@@ -7,6 +7,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 import { roleName } from '../../i18n/roleName';
 import {
@@ -152,6 +153,7 @@ const AdminPanel = () => {
     const [auditPaging, setAuditPaging] = useState({ totalCount: 0, totalPages: 0 });
     const [loading, setLoading] = useState(true);
     const { notifySuccess, notifyError, confirm } = useFeedback();
+    const guard = useFormGuard();
     const { t } = useI18n();
     // Opens on the first tab the caller can see; someone with only the audit
     // log would otherwise land on an empty Periods tab.
@@ -1418,7 +1420,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddPeriod}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddPeriod)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('admin.colName')}</label>
@@ -1492,7 +1494,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleUpdatePeriod}>
+                        <form noValidate onSubmit={(e) => guard(e, handleUpdatePeriod)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('admin.colName')}</label>
@@ -1599,7 +1601,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddUser}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddUser)}>
                             <div className="modal-body">
                                 <div className="form-row">
                                     <div className="form-group">
@@ -1712,7 +1714,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSaveUser}>
+                        <form noValidate onSubmit={(e) => guard(e, handleSaveUser)}>
                             <div className="modal-body">
                                 <div className="form-row">
                                     <div className="form-group">
@@ -1833,7 +1835,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddRole}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddRole)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('admin.roleNameLabel')}</label>
@@ -1932,7 +1934,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSaveRole}>
+                        <form noValidate onSubmit={(e) => guard(e, handleSaveRole)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('admin.roleNameLabel')}</label>
@@ -2033,7 +2035,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddDepartment}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddDepartment)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('admin.departmentNameLabel')}</label>
@@ -2081,7 +2083,7 @@ const AdminPanel = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSaveDepartment}>
+                        <form noValidate onSubmit={(e) => guard(e, handleSaveDepartment)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('admin.departmentNameLabel')}</label>
@@ -2132,7 +2134,7 @@ const AdminPanel = () => {
                         </div>
                         <div className="modal-body">
                             <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                                <AlertCircle size={48} style={{ color: 'var(--danger)', marginBottom: '1rem' }} />
+                                <AlertCircle size={48} style={{ color: 'var(--danger-500)', marginBottom: '1rem' }} />
                                 <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>
                                     {/* Three kinds of row reach this dialog, and a
                                         department is not a role. */}
@@ -2158,7 +2160,7 @@ const AdminPanel = () => {
                             <button
                                 type="button"
                                 className="btn btn-primary"
-                                style={{ background: 'var(--danger)' }}
+                                style={{ background: 'var(--danger-500)' }}
                                 onClick={confirmDelete}
                             >
                                 <Trash2 size={16} />

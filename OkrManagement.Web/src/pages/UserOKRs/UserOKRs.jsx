@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 import { usePeriod } from '../../context/usePeriod';
 import { okrObjectiveService, keyResultService, keyResultTransactionService, companyObjectiveService } from '../../services';
@@ -74,6 +75,7 @@ const UserOKRs = () => {
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const { notifyError, confirm } = useFeedback();
+    const guard = useFormGuard();
     const { t } = useI18n();
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isAddKRModalOpen, setIsAddKRModalOpen] = useState(false);
@@ -635,7 +637,7 @@ const UserOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleCarryOver}>
+                        <form noValidate onSubmit={(e) => guard(e, handleCarryOver)}>
                             <div className="modal-body">
                                 <p className="form-hint">
                                     {t('myOkrs.carryOverHint', {
@@ -716,7 +718,7 @@ const UserOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleSaveObjective}>
+                        <form noValidate onSubmit={(e) => guard(e, handleSaveObjective)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('common.title')}</label>
@@ -793,7 +795,7 @@ const UserOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleLinkCompanyObjective}>
+                        <form noValidate onSubmit={(e) => guard(e, handleLinkCompanyObjective)}>
                             <div className="modal-body">
                                 <p className="form-hint">
                                     {t('myOkrs.linkHint', {
@@ -852,7 +854,7 @@ const UserOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddObjective}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddObjective)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('common.title')}</label>
@@ -931,7 +933,7 @@ const UserOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddKeyResult}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddKeyResult)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('common.title')}</label>

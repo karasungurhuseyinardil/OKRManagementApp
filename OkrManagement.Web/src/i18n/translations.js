@@ -46,6 +46,20 @@ export const translations = {
         },
         // The roles the application ships with. A role someone created keeps
         // the name they gave it.
+        // What a form says about a field it refuses. No field name: the field
+        // is highlighted and focused, and a name captured now would not follow
+        // a later change of language in the notification box.
+        validation: {
+            required: 'Fill in the highlighted field.',
+            email: 'Enter a valid e-mail address.',
+            number: 'Enter a number.',
+            min: 'Enter {min} or more.',
+            max: 'Enter {max} or less.',
+            tooShort: 'Enter at least {min} characters.',
+            tooLong: 'Enter at most {max} characters.',
+            step: 'Enter a whole number.',
+            invalid: 'Check the highlighted field.'
+        },
         roleNames: {
             Admin: 'Administrator',
             Manager: 'Manager',
@@ -589,6 +603,17 @@ export const translations = {
         language: {
             label: 'Dil',
             change: 'Dili değiştir'
+        },
+        validation: {
+            required: 'Vurgulanan alanı doldurun.',
+            email: 'Geçerli bir e-posta adresi girin.',
+            number: 'Bir sayı girin.',
+            min: '{min} veya daha büyük bir değer girin.',
+            max: '{max} veya daha küçük bir değer girin.',
+            tooShort: 'En az {min} karakter girin.',
+            tooLong: 'En fazla {max} karakter girin.',
+            step: 'Tam sayı girin.',
+            invalid: 'Vurgulanan alanı kontrol edin.'
         },
         roleNames: {
             Admin: 'Sistem yöneticisi',

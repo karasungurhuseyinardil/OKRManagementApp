@@ -393,6 +393,15 @@ Arayüzde tarayıcının `alert` / `confirm` pencereleri kullanılmaz. Her uyar�
   olduğu gibi geçer - `t()` tanımadığı metni aynen döndürür.
 - `confirm({ title, message, confirmLabel, danger })` bir söz (promise)
   döndürür; onay penceresi uygulamanın kendi penceresidir.
+- **Form doğrulaması da uygulama içidir.** Formlar `noValidate` taşır; kısıtlar
+  (`required`, `type="email"`, `min/max`, `minLength/maxLength`) yerinde kalır
+  ve geçerliliğe yine tarayıcı karar verir, ama tarayıcının baloncuğu çıkmaz -
+  o baloncuk kutuya düşmüyor ve uygulamanın değil tarayıcının dilinde
+  konuşuyordu. `useFormGuard` ilk geçersiz alanı vurgular, odaklar ve
+  `validation.*` mesajını verir: `<form noValidate onSubmit={(e) => guard(e, handleSave)}>`.
+  Mesaj alan adı içermez; o an yakalanan bir etiket, dil değişince kutuda eski
+  dilde kalırdı. Giriş sayfası (sağlayıcı dışında) aynı denetimi
+  `findInvalidField` ile yapar ve hatayı kendi satırında gösterir.
 
 Zil, sunucu bildirimleriyle bu yerel mesajları tek listede tarihe göre
 harmanlar; okunmamış sayısı ikisinin toplamıdır. Yerel mesajlar kullanıcı

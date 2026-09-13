@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 import { usePeriod } from '../../context/usePeriod';
 import {
@@ -52,6 +53,7 @@ const TeamOKRs = () => {
     const [loading, setLoading] = useState(true);
     const [okrsLoading, setOkrsLoading] = useState(false);
     const { notifyError, confirm } = useFeedback();
+    const guard = useFormGuard();
     const { t } = useI18n();
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [myKeyResults, setMyKeyResults] = useState([]);
@@ -473,7 +475,7 @@ const TeamOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAssign}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAssign)}>
                             <div className="modal-body">
                                 <p className="modal-hint">
                                     {selectedUser

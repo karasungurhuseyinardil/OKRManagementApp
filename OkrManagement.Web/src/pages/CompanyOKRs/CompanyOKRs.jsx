@@ -9,6 +9,7 @@ import { useAuth } from '../../context/useAuth';
 import { usePeriod } from '../../context/usePeriod';
 import { companyObjectiveService } from '../../services';
 import { useFeedback } from '../../context/useFeedback';
+import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 import OKRCard from '../../components/OKR/OKRCard';
 import ProgressBar from '../../components/OKR/ProgressBar';
@@ -43,6 +44,7 @@ const CompanyOKRs = () => {
     const [objectives, setObjectives] = useState([]);
     const [loading, setLoading] = useState(true);
     const { notifyError, confirm } = useFeedback();
+    const guard = useFormGuard();
     const { t } = useI18n();
     const [selectedObjective, setSelectedObjective] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -285,7 +287,7 @@ const CompanyOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleCarryOver}>
+                        <form noValidate onSubmit={(e) => guard(e, handleCarryOver)}>
                             <div className="modal-body">
                                 <p className="form-hint">
                                     {t('companyOkrs.carryOverHint', { period: selectedPeriod?.name ?? '' })}
@@ -509,7 +511,7 @@ const CompanyOKRs = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddObjective}>
+                        <form noValidate onSubmit={(e) => guard(e, handleAddObjective)}>
                             <div className="modal-body">
                                 <div className="form-group">
                                     <label className="form-label">{t('common.title')}</label>

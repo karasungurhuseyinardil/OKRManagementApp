@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
+import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 import { authService } from '../../services';
 import {
@@ -25,6 +26,7 @@ const Profile = () => {
     const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
     const [submitting, setSubmitting] = useState(false);
     const { notifyError, notifySuccess } = useFeedback();
+    const guard = useFormGuard();
     const { t } = useI18n();
 
     const handleSubmit = async (e) => {
@@ -99,7 +101,7 @@ const Profile = () => {
                     </h2>
                 </div>
 
-                <form onSubmit={handleSubmit}>
+                <form noValidate onSubmit={(e) => guard(e, handleSubmit)}>
                     <div className="card-body">
                         <div className="form-group">
                             <label className="form-label">{t('profile.currentPassword')}</label>

@@ -10,12 +10,15 @@ import { useAuth } from '../../context/useAuth';
 import { useI18n } from '../../context/useI18n';
 import { Target, Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
 import LanguagePicker from '../../components/Layout/LanguagePicker';
+import { findInvalidField } from '../../components/Feedback/formValidity';
 import './Login.css';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
+    // A message key and its values, or a sentence the API worded - worded at
+    // render, so switching the language re-words a refusal already on screen.
+    const [error, setError] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
 
     const { login } = useAuth();
@@ -28,7 +31,14 @@ const Login = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError('');
+
+        const problem = findInvalidField(e.currentTarget);
+        if (problem) {
+            setError({ message: problem.key, params: problem.params });
+            return;
+        }
+
+        setError(null);
         setIsLoading(true);
 
         try {
@@ -39,10 +49,10 @@ const Login = () => {
                 navigate(from, { replace: true });
             } else {
                 // The API words its own refusals; this is for when it said nothing.
-                setError(result.message || t('login.failed'));
+                setError({ message: result.message || 'login.failed' });
             }
         } catch {
-            setError(t('login.unexpectedError'));
+            setError({ message: 'login.unexpectedError' });
         } finally {
             setIsLoading(false);
         }
@@ -101,11 +111,11 @@ const Login = () => {
                             <p className="login-subtitle">{t('login.subtitle')}</p>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="login-form">
+                        <form noValidate onSubmit={handleSubmit} className="login-form">
                             {error && (
                                 <div className="login-error animate-fadeIn">
                                     <AlertCircle size={18} />
-                                    <span>{error}</span>
+                                    <span>{t(error.message, error.params)}</span>
                                 </div>
                             )}
 

@@ -168,7 +168,7 @@
 }
 
 .card-actions .btn-ghost:hover {
-    color: var(--danger);
+    color: var(--danger-500);
     background: rgba(244, 63, 94, 0.1);
 }
 

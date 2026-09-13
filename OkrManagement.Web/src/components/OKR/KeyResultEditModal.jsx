@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { keyResultService } from '../../services';
 import { useFeedback } from '../../context/useFeedback';
+import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 
 const toDateInput = (value) => (value ? value.slice(0, 10) : '');
@@ -19,6 +20,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
     const { notifyError } = useFeedback();
+    const guard = useFormGuard();
     const { t } = useI18n();
 
     const handleSubmit = async (e) => {
@@ -70,7 +72,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
                         <X size={20} />
                     </button>
                 </div>
-                <form onSubmit={handleSubmit}>
+                <form noValidate onSubmit={(e) => guard(e, handleSubmit)}>
                     <div className="modal-body">
                         <div className="form-group">
                             <label className="form-label">{t('common.title')}</label>
