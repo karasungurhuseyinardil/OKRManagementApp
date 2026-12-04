@@ -15,6 +15,7 @@ geçmişi, öneri akışı ve rol/izin tabanlı yetkilendirme içerir.
 
 - .NET 9 SDK
 - Node.js 18+
+- Flutter 3.44+ (yalnızca mobil uygulama için)
 
 ### 1. Backend
 
@@ -63,6 +64,41 @@ npm run dev
 ```
 
 Uygulama http://localhost:5173 adresinde açılır.
+
+### 3. Mobil (Flutter)
+
+```bash
+cd okr_mobile
+flutter pub get          # TR/EN çevirileri de buradan üretilir
+flutter run              # emülatör ya da bağlı cihaz
+```
+
+API adresi varsayılan olarak geliştirme portudur: Android emülatöründe
+`http://10.0.2.2:5180/api/` (emülatör ana makineye bu adresten ulaşır), diğer
+platformlarda `http://localhost:5180/api/`. Başka bir sunucu için:
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://okr.example.com/api/
+```
+
+Gerçek bir telefon `localhost`'a ulaşamaz: API'yi ağda dinletip
+(`ASPNETCORE_URLS=http://0.0.0.0:5180`) makinenin yerel IP'sini verin. Düz
+`http` yalnızca debug derlemesinde açıktır; release derlemesi HTTPS ister.
+
+Mobil uygulama web ile aynı API'yi ve aynı kuralları kullanır:
+
+- **Oturum:** access + refresh token cihazın güvenli deposunda (iOS Keychain,
+  Android Keystore) durur. 401 gelince refresh token bir kez harcanır; aynı anda
+  düşen istekler aynı yenilemeyi bekler ve sonra tekrar gönderilir. Refresh
+  reddedilirse oturum biter ve giriş ekranı bunu söyler.
+- **Yönetici belirlediği şifre:** `mustChangePassword` olan hesap yalnızca şifre
+  değiştirme ekranını görür; değişince tüm token'lar iptal olur, yeniden giriş
+  istenir.
+- **Gösterge paneli:** [Dashboard API](#dashboard-api) uçlarından KPI'lar, burn-up
+  trendi, sağlık dağılımı, en çok geride kalanlar ve vadesi yaklaşanlar. Sunulan
+  kapsamlar (Ben/Ekibim/Departman/Şirket) web ile aynı yetki kuralından gelir.
+- **Dil:** cihaz dilinden başlar, menüden değiştirilir; istekler
+  `Accept-Language` ile gider, API mesajları da o dilde döner.
 
 ### Demo kullanıcılar
 
@@ -731,6 +767,10 @@ seed gerçek haliyle çalışır. Yani gerçek HTTP, gerçek JWT, gerçek verita
 ```bash
 dotnet test OkrManagement.sln
 ```
+
+Mobil tarafta `flutter test` (okr_mobile içinde): token okuma, refresh
+interceptor'ı (eşzamanlı 401'de tek yenileme, döngüye girmeme), model
+ayrıştırma, yönlendirme ve kapsam kuralları, gösterge paneli ekranı.
 
 Kapsam bilinçli olarak yetki kurallarına odaklı: kaydın sahibi olmayan bir
 kullanıcının okuma/yazma denemeleri, istek gövdesinden gelen kullanıcı id'lerinin
