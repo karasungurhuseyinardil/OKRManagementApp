@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -15,6 +16,7 @@
     <ProjectReference Include="..\OkrManagement.Core\OkrManagement.Core.csproj" />
     <ProjectReference Include="..\OkrManagement.DataAccess\OkrManagement.DataAccess.csproj" />
     <ProjectReference Include="..\OkrManagement.ViewModel\OkrManagement.ViewModel.csproj" />
+    <ProjectReference Include="..\OkrManagement.DataAccess.Postgres\OkrManagement.DataAccess.Postgres.csproj" />
   </ItemGroup>
 
 </Project>

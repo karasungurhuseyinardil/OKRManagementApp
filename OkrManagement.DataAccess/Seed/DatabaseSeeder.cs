@@ -11,8 +11,22 @@ namespace OkrManagement.DataAccess.Seed
 {
     public static class DatabaseSeeder
     {
-        public static async Task SeedAsync(OkrManagementContext context)
+        /// <param name="context">The database to fill.</param>
+        /// <param name="password">
+        /// The password every seeded account gets. Null keeps the documented demo
+        /// passwords (admin-seed-password, ...), which only a local or test database may have.
+        /// </param>
+        /// <param name="requirePassword">
+        /// Refuse to create accounts without <paramref name="password"/>: a public
+        /// deployment must never open with passwords printed in the README.
+        /// </param>
+        public static async Task SeedAsync(OkrManagementContext context, string? password = null, bool requirePassword = false)
         {
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                password = null;
+            }
+
             // Seed Roles
             if (!await context.Roles.AnyAsync())
             {
@@ -76,6 +90,15 @@ namespace OkrManagement.DataAccess.Seed
             // Seed Users
             if (!await context.Users.AnyAsync())
             {
+                if (password is null && requirePassword)
+                {
+                    throw new InvalidOperationException(
+                        "Seed:Password is not set. Outside Development the seeded accounts take their " +
+                        "password from it (environment variable Seed__Password); no accounts were created.");
+                }
+
+                string PasswordOr(string demoPassword) => HashPassword(password ?? demoPassword);
+
                 var users = new List<User>
                 {
                     new User
@@ -83,7 +106,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "Admin",
                         LastName = "User",
                         EmailAddress = "admin@example.com",
-                        PasswordHash = HashPassword("admin-seed-password"),
+                        PasswordHash = PasswordOr("admin-seed-password"),
                         DepartmentID = 1,
                         ManagerID = null,
                         IsActive = true,
@@ -95,7 +118,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "John",
                         LastName = "Manager",
                         EmailAddress = "manager@example.com",
-                        PasswordHash = HashPassword("manager-seed-password"),
+                        PasswordHash = PasswordOr("manager-seed-password"),
                         DepartmentID = 2,
                         ManagerID = 1,
                         IsActive = true,
@@ -107,7 +130,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "Jane",
                         LastName = "Developer",
                         EmailAddress = "user@example.com",
-                        PasswordHash = HashPassword("user-seed-password"),
+                        PasswordHash = PasswordOr("user-seed-password"),
                         DepartmentID = 2,
                         ManagerID = 2,
                         IsActive = true,
@@ -119,7 +142,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "Test",
                         LastName = "User",
                         EmailAddress = "test@example.com",
-                        PasswordHash = HashPassword("test-seed-password"),
+                        PasswordHash = PasswordOr("test-seed-password"),
                         DepartmentID = 3,
                         ManagerID = 2,
                         IsActive = true,

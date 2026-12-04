@@ -60,6 +60,10 @@ builder.Services.AddHostedService<DueKeyResultNotifier>();
 
 builder.Services.AddControllers();
 
+// For the host's health probe: up, and able to reach the database.
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<OkrManagementContext>();
+
 // FluentValidation writes message keys; this is where they become sentences, in
 // the language the request asked for. Shape stays { message, errors } so the
 // client can show either the summary or the first field error.
@@ -122,7 +126,10 @@ using (var scope = app.Services.CreateScope())
     try
     {
         await context.Database.MigrateAsync();
-        await DatabaseSeeder.SeedAsync(context);
+        await DatabaseSeeder.SeedAsync(
+            context,
+            password: app.Configuration["Seed:Password"],
+            requirePassword: !app.Environment.IsDevelopment());
     }
     catch (Exception ex)
     {
@@ -169,6 +176,7 @@ app.UseAuthorization();
 app.UseMiddleware<MustChangePasswordMiddleware>();
 
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 

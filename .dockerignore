@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/node_modules
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/appsettings.Development.json
+.git
+.github
+.playwright-mcp
+okr_mobile
+OkrManagement.Web
+OkrManagement.Tests

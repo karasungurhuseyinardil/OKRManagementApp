@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    PostgreSQL migrations, kept apart from the SQLite ones in OkrManagement.DataAccess:
+    the two providers write different SQL, so each needs its own history.
+    The API picks one with Database:Provider (see ServiceRegistration).
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OkrManagement.DataAccess\OkrManagement.DataAccess.csproj" />
+  </ItemGroup>
+
+</Project>

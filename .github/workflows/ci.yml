@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (SQLite + PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: okr
+          POSTGRES_PASSWORD: okr
+          POSTGRES_DB: okr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U okr"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          # The 10 SDK builds; the tests run on the 9 runtime the projects target.
+          dotnet-version: |
+            9.0.x
+            10.0.x
+      - run: dotnet restore OkrManagement.sln
+      - run: dotnet build OkrManagement.sln --no-restore -c Release
+      - name: Tests on SQLite
+        run: dotnet test OkrManagement.sln --no-build -c Release
+      - name: Tests on PostgreSQL
+        run: dotnet test OkrManagement.sln --no-build -c Release
+        env:
+          OKR_TEST_POSTGRES: Host=localhost;Port=5432;Username=okr;Password=okr;Database=okr
+      - name: Migrations match the model
+        env:
+          JWTAuth__SecretKey: ci-design-time-only-0123456789abcdef
+        run: |
+          dotnet tool install --global dotnet-ef
+          dotnet ef migrations has-pending-model-changes --project OkrManagement.DataAccess --startup-project OkrManagement.Api
+          dotnet ef migrations has-pending-model-changes --project OkrManagement.DataAccess.Postgres --startup-project OkrManagement.DataAccess.Postgres
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: OkrManagement.Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: OkrManagement.Web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  mobile:
+    name: Mobile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: okr_mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.0
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  docker:
+    name: API image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f OkrManagement.Api/Dockerfile -t okr-api .

@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OkrManagement.Common", "Okr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OkrManagement.Tests", "OkrManagement.Tests\OkrManagement.Tests.csproj", "{BCA6B347-020D-4F9E-8372-75283ACA5FAF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OkrManagement.DataAccess.Postgres", "OkrManagement.DataAccess.Postgres\OkrManagement.DataAccess.Postgres.csproj", "{025EA955-C232-45AA-9927-923B6939C3EC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -125,6 +127,18 @@ Global
 		{BCA6B347-020D-4F9E-8372-75283ACA5FAF}.Release|x64.Build.0 = Release|Any CPU
 		{BCA6B347-020D-4F9E-8372-75283ACA5FAF}.Release|x86.ActiveCfg = Release|Any CPU
 		{BCA6B347-020D-4F9E-8372-75283ACA5FAF}.Release|x86.Build.0 = Release|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Debug|x64.Build.0 = Debug|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Debug|x86.Build.0 = Debug|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Release|x64.ActiveCfg = Release|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Release|x64.Build.0 = Release|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Release|x86.ActiveCfg = Release|Any CPU
+		{025EA955-C232-45AA-9927-923B6939C3EC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

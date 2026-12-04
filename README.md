@@ -4,7 +4,7 @@ Kurumsal OKR (Objectives and Key Results) yönetim sistemi. Şirket hedeflerinde
 departman ve bireysel hedeflere inen bir hiyerarşi, key result takibi, ilerleme
 geçmişi, öneri akışı ve rol/izin tabanlı yetkilendirme içerir.
 
-**Backend:** ASP.NET Core 9 · Entity Framework Core 9 · SQLite · JWT
+**Backend:** ASP.NET Core 9 · Entity Framework Core 9 · SQLite (yerel) / PostgreSQL (canlı) · JWT
 **Frontend:** React 19 · Vite 7 · React Router 7 · Axios
 
 ---
@@ -755,21 +755,50 @@ yalnızca dönemi boş satırlara dokunur.
 
 ## Veritabanı
 
-SQLite kullanılır; dosya (`OkrManagement.db`) git tarafından yok sayılır ve
-her temiz kurulumda migration + seed ile yeniden üretilir.
+İki sağlayıcı desteklenir, `Database:Provider` ayarı seçer:
+
+| | Ne zaman | Migration'lar |
+|---|---|---|
+| `Sqlite` (varsayılan) | yerel geliştirme, testler | `OkrManagement.DataAccess/Migrations` |
+| `Postgres` | canlı (Supabase), `docker compose` | `OkrManagement.DataAccess.Postgres/Migrations` |
+
+SQLite dosyası (`OkrManagement.db`) git tarafından yok sayılır ve her temiz
+kurulumda migration + seed ile yeniden üretilir. Migration'lar uygulama
+açılışında `MigrateAsync()` ile otomatik uygulanır.
+
+İki sağlayıcı farklı SQL yazdığı için migration geçmişleri ayrıdır. **Model
+değişince migration'ı ikisine de ekleyin.** Model ile migration'lar uyuşmazsa
+CI kırılır.
 
 ```bash
-# yeni migration
+# SQLite
 dotnet ef migrations add <Ad> \
   --project OkrManagement.DataAccess \
   --startup-project OkrManagement.Api
 
-# sıfırdan başlamak
+# PostgreSQL (veritabanına bağlanmaz; design-time factory kendi şablonunu kullanır)
+dotnet ef migrations add <Ad> \
+  --project OkrManagement.DataAccess.Postgres \
+  --startup-project OkrManagement.DataAccess.Postgres
+
+# sıfırdan başlamak (SQLite)
 rm OkrManagement.Api/OkrManagement.db
 dotnet run --project OkrManagement.Api
 ```
 
-Migration'lar uygulama açılışında `MigrateAsync()` ile otomatik uygulanır.
+PostgreSQL'de tüm `DateTime` alanları `timestamp without time zone` olarak
+tutulur (Npgsql'in legacy timestamp modu). Kod `DateTime.Now` ve
+`DateTime.UtcNow`'u birlikte kullandığı için bu, SQLite'taki davranışın aynısı.
+
+### PostgreSQL ile yerelde
+
+```bash
+docker compose up --build
+```
+
+API, PostgreSQL üzerinde `http://localhost:5180` adresinde açılır; web
+istemcisinin `npm run dev`'i ona olduğu gibi bağlanır. Seed hesapları
+`SEED_PASSWORD` ortam değişkenindeki şifreyi alır (verilmezse `changeme123`).
 
 ---
 
@@ -781,7 +810,18 @@ seed gerçek haliyle çalışır. Yani gerçek HTTP, gerçek JWT, gerçek verita
 
 ```bash
 dotnet test OkrManagement.sln
+
+# aynı testler PostgreSQL üzerinde: her test sınıfı kendi veritabanını açar ve siler
+OKR_TEST_POSTGRES="Host=localhost;Username=okr;Password=okr;Database=okr" dotnet test OkrManagement.sln
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) her push ve PR'da şunları çalıştırır:
+
+- API testleri, hem SQLite'ta hem PostgreSQL'de
+- iki migration geçmişinin modelle uyumu
+- web `lint` + `build`
+- mobil `analyze` + `test`
+- API Docker imajının derlenmesi
 
 Mobil tarafta `flutter test` (okr_mobile içinde): token okuma, refresh
 interceptor'ı (eşzamanlı 401'de tek yenileme, döngüye girmeme), model
@@ -791,6 +831,71 @@ Kapsam bilinçli olarak yetki kurallarına odaklı: kaydın sahibi olmayan bir
 kullanıcının okuma/yazma denemeleri, istek gövdesinden gelen kullanıcı id'lerinin
 token'la ezilmesi, öneri akışının uçtan uca işleyişi ve şifre değişiminde token
 iptali.
+
+---
+
+## Yayına alma (Render + Supabase)
+
+Veritabanı Supabase'te (PostgreSQL), API ile web istemcisi Render'da durur.
+Her şey kökteki `render.yaml` Blueprint'inde tanımlı:
+
+| Servis | Ne | Nereden |
+|---|---|---|
+| `okr-api` | Docker web servisi, `/health` ile izlenir | `OkrManagement.Api/Dockerfile` |
+| `okr-web` | statik site, tüm yollar `index.html`'e | `OkrManagement.Web` (`npm run build`) |
+
+### 1. Supabase
+
+1. Yeni proje açın; veritabanı şifresini not edin.
+2. **Connect** penceresinden **Session pooler** bağlantısını alın. Doğrudan
+   bağlantı (`db.<ref>.supabase.co`) yalnızca IPv6 verir, Render'dan ona
+   ulaşılmaz. Npgsql biçiminde:
+
+   ```
+   Host=aws-0-<bölge>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<proje-ref>;Password=<şifre>;SSL Mode=Require
+   ```
+
+Tabloları elle açmanıza gerek yok: API ilk açılışta migration'ları uygular ve
+seed'i yazar.
+
+### 2. Render
+
+1. **New > Blueprint**, bu repoyu seçin. Render `render.yaml`'ı okur ve
+   `sync: false` olan değerleri sorar:
+
+   | Anahtar | Değer |
+   |---|---|
+   | `ConnectionStrings__OkrManagementContext` | Supabase bağlantısı (yukarıda) |
+   | `JWTAuth__ValidIssuerURL` | API'nin adresi, ör. `https://okr-api.onrender.com` |
+   | `JWTAuth__ValidAudienceURL` | web'in adresi, ör. `https://okr-web.onrender.com` |
+   | `Cors__AllowedOrigins__0` | web'in adresi (sonda `/` olmadan) |
+   | `Seed__Password` | seed hesaplarının (admin@example.com, ...) ilk şifresi |
+   | `VITE_API_BASE_URL` | API adresi + `/api`, ör. `https://okr-api.onrender.com/api` |
+
+   `JWTAuth__SecretKey` Render tarafından rastgele üretilir.
+2. Adresler servis adından gelir (`https://<ad>.onrender.com`). Ad doluysa Render
+   sonuna ek koyar. O durumda gerçek adresleri servis sayfasından alıp yukarıdaki
+   değerleri düzeltin. `VITE_API_BASE_URL` build sırasında gömüldüğü için web'i
+   yeniden derleyin.
+3. Giriş: `admin@example.com` ve `Seed__Password`. Diğer seed hesapları da aynı
+   şifreyi alır; ilk girişten sonra değiştirin.
+
+`Seed__Password` verilmezse API açılır, ama hesap oluşturmaz ve logda nedenini
+yazar. Development dışında README'deki demo şifreleri hiçbir zaman kullanılmaz.
+
+### Mobil uygulamayı canlı API'ye bağlamak
+
+```bash
+flutter run --release --dart-define=API_BASE_URL=https://okr-api.onrender.com/api/
+```
+
+### Ücretsiz planın sınırları
+
+- Render'ın ücretsiz web servisi 15 dakika istek gelmezse uyur. İlk istek onu
+  yaklaşık bir dakikada uyandırır. Uyurken vadesi yaklaşan key result
+  bildirimleri (`DueKeyResultNotifier`) de çalışmaz.
+- Supabase'in ücretsiz projesi uzun süre kullanılmazsa duraklatılır; panelden
+  yeniden başlatılır.
 
 ---
 

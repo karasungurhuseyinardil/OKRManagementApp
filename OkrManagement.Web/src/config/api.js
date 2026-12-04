@@ -10,16 +10,10 @@
 // ============================================================
 export const MOCK_MODE = false;  // Set to false when API is running
 
-// Base URL for the ASP.NET Core API
-// Update this URL based on your API's running environment
-export const API_BASE_URL = 'http://localhost:5180/api';
-
-// Alternative URLs for different environments
-export const ENVIRONMENTS = {
-  development: 'http://localhost:5180/api',
-  staging: 'https://staging-api.example.com/api',
-  production: 'https://api.example.com/api'
-};
+// Base URL for the ASP.NET Core API. A deployed build is pointed at its API at
+// build time: VITE_API_BASE_URL=https://okr-api.onrender.com/api npm run build
+// Without it, the local development API.
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5180/api').replace(/\/+$/, '');
 
 // Token storage keys
 export const TOKEN_KEY = 'okr_access_token';
@@ -28,15 +22,6 @@ export const USER_KEY = 'okr_user_data';
 
 // Token expiration handling
 export const TOKEN_EXPIRY_BUFFER = 5 * 60 * 1000; // 5 minutes in milliseconds
-
-/**
- * Get the current environment's API URL
- * You can extend this to use environment variables
- */
-export const getApiUrl = () => {
-  const env = import.meta.env.MODE || 'development';
-  return ENVIRONMENTS[env] || API_BASE_URL;
-};
 
 // ============================================================
 // 🧪 DEMO USERS - For testing without LDAP

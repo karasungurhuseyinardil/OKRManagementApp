@@ -1,0 +1,60 @@
+# Render Blueprint: the API (Docker) and the web client (static site).
+# The database is Supabase PostgreSQL, so it is not declared here.
+# Render asks for every `sync: false` value when the Blueprint is first applied.
+# See "Yayına alma" in README.md.
+
+services:
+  - type: web
+    name: okr-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./OkrManagement.Api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    buildFilter:
+      ignoredPaths:
+        - OkrManagement.Web/**
+        - okr_mobile/**
+        - OkrManagement.Tests/**
+        - "**/*.md"
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: Database__Provider
+        value: Postgres
+      # Supabase > Connect > Session pooler, in key=value form, for example:
+      # Host=aws-0-eu-central-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<password>;SSL Mode=Require
+      - key: ConnectionStrings__OkrManagementContext
+        sync: false
+      - key: JWTAuth__SecretKey
+        generateValue: true
+      # This service's own URL, e.g. https://okr-api.onrender.com
+      - key: JWTAuth__ValidIssuerURL
+        sync: false
+      # The web client's URL, e.g. https://okr-web.onrender.com
+      - key: JWTAuth__ValidAudienceURL
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      # The password the first start gives every seeded account (admin@example.com, ...).
+      - key: Seed__Password
+        sync: false
+
+  - type: web
+    name: okr-web
+    runtime: static
+    rootDir: OkrManagement.Web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    buildFilter:
+      paths:
+        - OkrManagement.Web/**
+    routes:
+      # The app routes in the browser; every path serves index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # The API's URL with /api, e.g. https://okr-api.onrender.com/api
+      - key: VITE_API_BASE_URL
+        sync: false

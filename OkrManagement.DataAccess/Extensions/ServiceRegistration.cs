@@ -9,10 +9,30 @@ namespace OkrManagement.DataAccess.Extensions
 {
     public static class ServiceRegistration
     {
+        /// <summary>The assembly that holds the PostgreSQL migrations.</summary>
+        public const string PostgresMigrationsAssembly = "OkrManagement.DataAccess.Postgres";
+
         public static void AddDataAccessServices(this IServiceCollection services, IConfiguration configuration)
         {
+            var connectionString = configuration.GetConnectionString("OkrManagementContext");
+            var provider = DatabaseProviders.Parse(configuration["Database:Provider"]);
+
+            if (provider == DatabaseProvider.Postgres)
+            {
+                DatabaseProviders.UsePostgresTimestamps();
+            }
+
             services.AddDbContext<OkrManagementContext>(options =>
-                options.UseSqlite(configuration.GetConnectionString("OkrManagementContext")));
+            {
+                if (provider == DatabaseProvider.Postgres)
+                {
+                    options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(PostgresMigrationsAssembly));
+                }
+                else
+                {
+                    options.UseSqlite(connectionString);
+                }
+            });
 
             services.AddScoped<IDepartmentDal, EfDepartmentDal>();
             services.AddScoped<IRoleDal, EfRoleDal>();
