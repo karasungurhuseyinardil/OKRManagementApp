@@ -97,6 +97,21 @@ Mobil uygulama web ile aynı API'yi ve aynı kuralları kullanır:
 - **Gösterge paneli:** [Dashboard API](#dashboard-api) uçlarından KPI'lar, burn-up
   trendi, sağlık dağılımı, en çok geride kalanlar ve vadesi yaklaşanlar. Sunulan
   kapsamlar (Ben/Ekibim/Departman/Şirket) web ile aynı yetki kuralından gelir.
+- **OKR'larım:** döneme göre hedefler ve key result'lar. Bir key result'a
+  dokununca ilerleme girilir (kaydırıcı, ±5/±10, not) ve geçmişi görülür. Kayıt
+  web ile aynı iki adımdır: `PUT KeyResult/{id}`, ardından
+  `KeyResultTransaction/create` ile geçmiş satırı; geçmiş yazılamazsa ilerleme
+  yine kalır ve uygulama bunu söyler. Kapalı dönemde ve ilerlemesi atananlardan
+  hesaplanan key result'ta giriş yoktur.
+- **Öneriler:** bekleyen öneriler kabul edilir ya da (onayla) reddedilir;
+  kabul edilen öneri hedeflere ve panele hemen yansır.
+- **Bildirimler:** liste, tek tek ve topluca okundu işaretleme. Alt menüdeki
+  rozet okunmamış sayısını dakikada bir sorar (push bildirim henüz yok).
+  Bildirimin web bağlantısı uygulamadaki karşılığına açılır (ör.
+  `/pending-okrs` → Öneriler).
+- **Ekip:** `OrganizationTree.View` yetkisi olana görünür. Bağlı kişiler
+  listelenir; birine dokununca hedefleri açılır, `TeamOKRs.Edit` varsa ilerleme
+  de girilebilir.
 - **Dil:** cihaz dilinden başlar, menüden değiştirilir; istekler
   `Accept-Language` ile gider, API mesajları da o dilde döner.
 

@@ -1,7 +1,6 @@
 {
   "@@locale": "tr",
   "appTitle": "OKR Yönetimi",
-
   "loginTitle": "Giriş yap",
   "loginSubtitle": "Hedefleriniz, nerede olursanız olun",
   "email": "E-posta",
@@ -9,12 +8,10 @@
   "signIn": "Giriş yap",
   "fieldRequired": "Zorunlu alan",
   "emailInvalid": "Geçerli bir e-posta adresi girin",
-
   "errorNetwork": "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
   "errorUnexpected": "Bir şeyler ters gitti. Lütfen yeniden deneyin.",
   "sessionExpired": "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.",
   "retry": "Yeniden dene",
-
   "changePasswordTitle": "Yeni bir şifre belirleyin",
   "changePasswordIntro": "Şifrenizi bir yönetici belirledi. Devam etmek için yenisini seçin.",
   "currentPassword": "Mevcut şifre",
@@ -23,19 +20,15 @@
   "passwordsDontMatch": "Şifreler aynı değil",
   "passwordChanged": "Şifre değişti. Yeni şifrenizle giriş yapın.",
   "save": "Kaydet",
-
   "signOut": "Çıkış yap",
   "language": "Dil",
-
   "dashboardTitle": "Gösterge paneli",
   "periodElapsed": "{name}: dönemin {percent} kadarı geçti",
   "forbidden": "Bu görünümü açma yetkiniz yok.",
-
   "scopeMe": "Ben",
   "scopeTeam": "Ekibim",
   "scopeDepartment": "Departman",
   "scopeCompany": "Şirket",
-
   "kpiProgress": "Ortalama ilerleme",
   "kpiProgressSub": "Şu ana kadar beklenen: {expected}",
   "kpiObjectives": "Hedefler",
@@ -44,7 +37,6 @@
   "kpiBehindSub": "Riskli ya da geride",
   "kpiDueSoon": "Yaklaşan",
   "kpiDueSoonSub": "Bir hafta içinde bitmesi gereken açık key result’lar",
-
   "trendTitle": "Zaman içinde ilerleme",
   "trendActual": "Gerçekleşen",
   "trendExpected": "Beklenen",
@@ -52,7 +44,6 @@
   "trendEmpty": "Bu dönemde henüz ilerleme kaydı yok.",
   "showTable": "Tablo olarak göster",
   "hideTable": "Tabloyu gizle",
-
   "healthTitle": "Sağlık durumu",
   "healthOnTrack": "Yolunda",
   "healthAtRisk": "Riskli",
@@ -61,7 +52,6 @@
   "healthCancelled": "Vazgeçildi",
   "healthEmpty": "Bu görünümde henüz hedef yok.",
   "healthHint": "Her key result’ın hedef tarihine kadar geçen süreye göre ölçülür.",
-
   "behindTitle": "En çok geride kalanlar",
   "dueSoonTitle": "Vadesi yaklaşanlar",
   "noneBehind": "Takvimin gerisinde kalan bir şey yok.",
@@ -70,5 +60,36 @@
   "dueToday": "Bugün son gün",
   "overdue": "{count} gün gecikti",
   "progressOf": "{progress} / beklenen {expected}",
-  "owner": "Sahibi: {name}"
+  "owner": "Sahibi: {name}",
+  "navDashboard": "Panel",
+  "navOkrs": "OKR’larım",
+  "navSuggestions": "Öneriler",
+  "navNotifications": "Bildirimler",
+  "navTeam": "Ekip",
+  "period": "Dönem",
+  "periodCurrent": "{name} (güncel)",
+  "periodClosedNote": "{name} kapatıldı: hedefler salt okunur.",
+  "noObjectives": "Bu dönemde hedef yok.",
+  "alignedTo": "Bağlı olduğu: {title}",
+  "weightLabel": "Ağırlık {weight}",
+  "dueOn": "Bitiş: {date}",
+  "noKeyResults": "Henüz key result yok.",
+  "derivedHint": "İlerleme, bunu üstlenenlerin hedeflerinden gelir.",
+  "updateProgress": "İlerlemeyi güncelle",
+  "noteLabel": "Ne değişti? (isteğe bağlı)",
+  "progressUpdatedDefault": "İlerleme {from} değerinden {to} değerine güncellendi.",
+  "progressSaved": "İlerleme kaydedildi.",
+  "progressSavedNoHistory": "İlerleme kaydedildi ama geçmiş kaydı yazılamadı.",
+  "historyTitle": "Geçmiş",
+  "historyEmpty": "Henüz kayıt yok.",
+  "suggestionsEmpty": "Bekleyen öneri yok.",
+  "suggestionFrom": "{sender} bunu üstlenmenizi öneriyor",
+  "approve": "Kabul et",
+  "decline": "Reddet",
+  "declineConfirm": "Bu öneriyi reddetmek istiyor musunuz?",
+  "cancel": "Vazgeç",
+  "notificationsEmpty": "Bildirim yok.",
+  "markAllRead": "Tümünü okundu say",
+  "teamEmpty": "Size bağlı kimse yok.",
+  "unreadBadge": "{count} okunmamış"
 }

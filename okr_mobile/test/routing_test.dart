@@ -4,6 +4,7 @@ import 'package:okr_mobile/core/auth/auth_controller.dart';
 import 'package:okr_mobile/core/auth/session.dart';
 import 'package:okr_mobile/features/dashboard/dashboard_models.dart';
 import 'package:okr_mobile/features/dashboard/dashboard_providers.dart';
+import 'package:okr_mobile/features/inbox/inbox_screens.dart';
 
 Session session({
   Set<String> permissions = const {},
@@ -46,6 +47,19 @@ void main() {
       expect(redirectFor(auth, Routes.changePassword), Routes.dashboard);
       expect(redirectFor(auth, Routes.dashboard), isNull);
     });
+
+    test('the team pages need the organisation tree', () {
+      expect(redirectFor(SignedIn(session()), '/team/4'), Routes.dashboard);
+      expect(redirectFor(SignedIn(session(permissions: {'OrganizationTree.View'})), '/team/4'), isNull);
+    });
+  });
+
+  test('notification links open the matching tab', () {
+    expect(routeForLink('/pending-okrs'), '/suggestions');
+    expect(routeForLink('/team-okrs'), '/team');
+    expect(routeForLink('/my-okrs'), '/okrs');
+    expect(routeForLink('/somewhere-else'), isNull);
+    expect(routeForLink(null), isNull);
   });
 
   group('scopes offered', () {

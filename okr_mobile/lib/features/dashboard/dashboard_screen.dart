@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/api_exception.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/format.dart';
 import '../../core/language.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../shell/account_menu.dart';
 import '../../l10n/app_localizations.dart';
 import 'dashboard_models.dart';
 import 'dashboard_providers.dart';
@@ -35,7 +36,7 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.dashboardTitle),
-        actions: const [_AccountMenu()],
+        actions: const [AccountMenu()],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardProvider(scope).future).then((_) {}, onError: (_) {}),
@@ -53,7 +54,7 @@ class DashboardScreen extends ConsumerWidget {
                 ...switch (data) {
                   AsyncData(:final value) => _content(context, value, language),
                   AsyncError(:final error) => [
-                      _ErrorView(error: ApiException.from(error), onRetry: () => ref.invalidate(dashboardProvider(scope))),
+                      ErrorView(error: error, onRetry: () => ref.invalidate(dashboardProvider(scope))),
                     ],
                   _ => [
                       const Padding(
@@ -134,76 +135,6 @@ class _ScopeSwitch extends ConsumerWidget {
             ),
             onSelected: (_) => ref.read(scopeProvider.notifier).select(scope),
           ),
-      ],
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.error, required this.onRetry});
-
-  final ApiException error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final text = error.isNetwork
-        ? l10n.errorNetwork
-        : error.isForbidden
-            ? l10n.forbidden
-            : error.message ?? l10n.errorUnexpected;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 64),
-      child: Column(
-        children: [
-          Icon(error.isNetwork ? Icons.cloud_off : Icons.error_outline, size: 40, color: AppColors.textTertiary),
-          const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
-          if (!error.isForbidden) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: Text(l10n.retry)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Language and sign-out, the only account actions this release has.
-class _AccountMenu extends ConsumerWidget {
-  const _AccountMenu();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final auth = ref.watch(authProvider);
-    final language = ref.watch(languageProvider);
-
-    return PopupMenuButton<String>(
-      icon: const Icon(Icons.account_circle_outlined),
-      onSelected: (value) {
-        if (value == 'logout') {
-          ref.read(authProvider.notifier).logout();
-        } else {
-          ref.read(languageProvider.notifier).set(value);
-        }
-      },
-      itemBuilder: (context) => [
-        if (auth is SignedIn)
-          PopupMenuItem<String>(
-            enabled: false,
-            child: Text(auth.session.displayName, style: const TextStyle(color: AppColors.textSecondary)),
-          ),
-        const PopupMenuDivider(),
-        for (final option in const [('tr', 'Türkçe'), ('en', 'English')])
-          CheckedPopupMenuItem<String>(value: option.$1, checked: language == option.$1, child: Text(option.$2)),
-        const PopupMenuDivider(),
-        PopupMenuItem<String>(
-          value: 'logout',
-          child: Row(children: [const Icon(Icons.logout, size: 18), const SizedBox(width: 12), Text(l10n.signOut)]),
-        ),
       ],
     );
   }

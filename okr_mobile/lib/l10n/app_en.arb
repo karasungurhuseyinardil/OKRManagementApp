@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
   "appTitle": "OKR Management",
-
   "loginTitle": "Sign in",
   "loginSubtitle": "Your objectives, wherever you are",
   "email": "Email",
@@ -9,12 +8,10 @@
   "signIn": "Sign in",
   "fieldRequired": "Required",
   "emailInvalid": "Enter a valid email address",
-
   "errorNetwork": "Cannot reach the server. Check your connection and try again.",
   "errorUnexpected": "Something went wrong. Please try again.",
   "sessionExpired": "Your session has ended. Please sign in again.",
   "retry": "Try again",
-
   "changePasswordTitle": "Choose a new password",
   "changePasswordIntro": "An administrator set your password. Choose a new one to continue.",
   "currentPassword": "Current password",
@@ -23,31 +20,41 @@
   "passwordsDontMatch": "The passwords do not match",
   "passwordChanged": "Password changed. Sign in with the new one.",
   "save": "Save",
-
   "signOut": "Sign out",
   "language": "Language",
-
   "dashboardTitle": "Dashboard",
   "periodElapsed": "{name}: {percent} of the period has passed",
-  "@periodElapsed": { "placeholders": { "name": {}, "percent": {} } },
+  "@periodElapsed": {
+    "placeholders": {
+      "name": {},
+      "percent": {}
+    }
+  },
   "forbidden": "You are not allowed to open this view.",
-
   "scopeMe": "Me",
   "scopeTeam": "My team",
   "scopeDepartment": "Department",
   "scopeCompany": "Company",
-
   "kpiProgress": "Average progress",
   "kpiProgressSub": "Expected by now: {expected}",
-  "@kpiProgressSub": { "placeholders": { "expected": {} } },
+  "@kpiProgressSub": {
+    "placeholders": {
+      "expected": {}
+    }
+  },
   "kpiObjectives": "Objectives",
   "kpiObjectivesSub": "{count} key results",
-  "@kpiObjectivesSub": { "placeholders": { "count": { "type": "int" } } },
+  "@kpiObjectivesSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "kpiBehind": "Behind",
   "kpiBehindSub": "At risk or off track",
   "kpiDueSoon": "Due soon",
   "kpiDueSoonSub": "Open key results due within a week",
-
   "trendTitle": "Progress over time",
   "trendActual": "Actual",
   "trendExpected": "Expected",
@@ -55,7 +62,6 @@
   "trendEmpty": "No progress has been recorded in this period yet.",
   "showTable": "Show as table",
   "hideTable": "Hide table",
-
   "healthTitle": "Health",
   "healthOnTrack": "On track",
   "healthAtRisk": "At risk",
@@ -64,18 +70,112 @@
   "healthCancelled": "Cancelled",
   "healthEmpty": "No objectives in this view yet.",
   "healthHint": "Measured against the time that has passed until each key result's target date.",
-
   "behindTitle": "Furthest behind",
   "dueSoonTitle": "Due soon",
   "noneBehind": "Nothing is behind schedule.",
   "noneDue": "Nothing falls due this week.",
   "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
-  "@daysLeft": { "placeholders": { "count": { "type": "int" } } },
+  "@daysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dueToday": "Due today",
   "overdue": "{count, plural, =1{1 day overdue} other{{count} days overdue}}",
-  "@overdue": { "placeholders": { "count": { "type": "int" } } },
+  "@overdue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "progressOf": "{progress} of {expected} expected",
-  "@progressOf": { "placeholders": { "progress": {}, "expected": {} } },
+  "@progressOf": {
+    "placeholders": {
+      "progress": {},
+      "expected": {}
+    }
+  },
   "owner": "Owner: {name}",
-  "@owner": { "placeholders": { "name": {} } }
+  "@owner": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "navDashboard": "Dashboard",
+  "navOkrs": "My OKRs",
+  "navSuggestions": "Suggestions",
+  "navNotifications": "Notifications",
+  "navTeam": "Team",
+  "period": "Period",
+  "periodCurrent": "{name} (current)",
+  "@periodCurrent": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "periodClosedNote": "{name} is closed: objectives are read-only.",
+  "@periodClosedNote": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "noObjectives": "No objectives in this period.",
+  "alignedTo": "Supports: {title}",
+  "@alignedTo": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "weightLabel": "Weight {weight}",
+  "@weightLabel": {
+    "placeholders": {
+      "weight": {}
+    }
+  },
+  "dueOn": "Due {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "noKeyResults": "No key results yet.",
+  "derivedHint": "Progress comes from the people who took this on.",
+  "updateProgress": "Update progress",
+  "noteLabel": "What changed? (optional)",
+  "progressUpdatedDefault": "Progress updated from {from} to {to}.",
+  "@progressUpdatedDefault": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "progressSaved": "Progress saved.",
+  "progressSavedNoHistory": "Progress saved, but the history entry could not be recorded.",
+  "historyTitle": "History",
+  "historyEmpty": "No check-ins yet.",
+  "suggestionsEmpty": "No pending suggestions.",
+  "suggestionFrom": "{sender} suggests you take this on",
+  "@suggestionFrom": {
+    "placeholders": {
+      "sender": {}
+    }
+  },
+  "approve": "Accept",
+  "decline": "Decline",
+  "declineConfirm": "Decline this suggestion?",
+  "cancel": "Cancel",
+  "notificationsEmpty": "No notifications.",
+  "markAllRead": "Mark all as read",
+  "teamEmpty": "No one reports to you.",
+  "unreadBadge": "{count} unread",
+  "@unreadBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
