@@ -51,7 +51,8 @@ jobs:
         env:
           JWTAuth__SecretKey: ci-design-time-only-0123456789abcdef
         run: |
-          dotnet tool install --global dotnet-ef
+          # The tool matches the EF Core the projects use; a newer one loads a runtime they do not target.
+          dotnet tool install --global dotnet-ef --version 9.0.23
           dotnet ef migrations has-pending-model-changes --project OkrManagement.DataAccess --startup-project OkrManagement.Api
           dotnet ef migrations has-pending-model-changes --project OkrManagement.DataAccess.Postgres --startup-project OkrManagement.DataAccess.Postgres
 
