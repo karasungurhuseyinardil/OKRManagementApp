@@ -103,6 +103,9 @@ namespace OkrManagement.ViewModel.Dashboard
         public int? Id { get; set; }
         public string Name { get; set; } = string.Empty;
 
+        /// <summary>For a person, the department they sit in; lets a client drill down from a department row.</summary>
+        public int? DepartmentId { get; set; }
+
         /// <summary>For a person, the department they sit in.</summary>
         public string? DepartmentName { get; set; }
 

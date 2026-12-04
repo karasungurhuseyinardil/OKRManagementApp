@@ -94,3 +94,25 @@
     color: var(--text-primary);
     margin: 0;
 }
+
+/* Charts from the dashboard API, between the headline figures and the table. */
+.report-section {
+    padding: var(--space-5) var(--space-6);
+    margin-bottom: var(--space-6);
+}
+
+.report-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.report-section-header h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1rem;
+    color: var(--text-primary);
+}

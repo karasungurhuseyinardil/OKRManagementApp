@@ -1,0 +1,538 @@
+/* Dashboard charts and lists. Colours for marks come from chartTheme.js; text
+   stays in the app's text inks, never the series colour. */
+
+.insights-empty {
+    color: var(--text-tertiary);
+    font-size: 0.875rem;
+    padding: var(--space-4) 0;
+}
+
+.insights-hint {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    margin-top: var(--space-3);
+}
+
+/* ---- Health badge -------------------------------------------------------- */
+
+.health-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--health-color) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--health-color) 45%, transparent);
+    white-space: nowrap;
+}
+
+.health-badge svg {
+    color: var(--health-color);
+    flex-shrink: 0;
+}
+
+.health-badge.compact {
+    padding: 1px 8px;
+}
+
+/* ---- Health bar ---------------------------------------------------------- */
+
+.health-bar-track {
+    display: flex;
+    gap: 2px;
+    height: 14px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.health-bar-segment {
+    min-width: 4px;
+}
+
+.health-legend {
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+}
+
+.health-legend li {
+    display: grid;
+    grid-template-columns: 10px 16px 1fr auto 44px;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.health-legend li.is-zero {
+    opacity: 0.5;
+}
+
+.health-legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.health-legend-value {
+    color: var(--text-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.health-legend-share {
+    color: var(--text-tertiary);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- Charts -------------------------------------------------------------- */
+
+.trend-chart-plot {
+    height: 260px;
+}
+
+.chart-legend {
+    list-style: none;
+    display: flex;
+    gap: var(--space-5);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.chart-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.chart-swatch.line {
+    display: inline-block;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+}
+
+.chart-swatch.line.dashed {
+    height: 0;
+    background: transparent !important;
+    border-top: 2px dashed;
+}
+
+.chart-tooltip {
+    background: #1d1d36;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    box-shadow: var(--shadow-lg);
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    min-width: 160px;
+}
+
+.chart-tooltip-title {
+    color: var(--text-primary);
+    font-weight: 600;
+    margin-bottom: var(--space-2);
+}
+
+.chart-tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: 4px;
+}
+
+.chart-tooltip-row strong {
+    margin-left: auto;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip-hint {
+    margin-top: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.chart-table {
+    margin-top: var(--space-3);
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.chart-table summary {
+    cursor: pointer;
+    color: var(--text-tertiary);
+}
+
+.chart-table table {
+    width: 100%;
+    margin-top: var(--space-2);
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+    text-align: left;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+/* ---- Scope switch -------------------------------------------------------- */
+
+.scope-switch {
+    display: inline-flex;
+    padding: 4px;
+    gap: 4px;
+    border-radius: var(--radius-md);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+}
+
+.scope-switch-option {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.scope-switch-option:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+}
+
+.scope-switch-option.is-active {
+    background: var(--primary-600);
+    color: #fff;
+}
+
+/* ---- Attention list ------------------------------------------------------ */
+
+.attention-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+}
+
+.attention-item {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+}
+
+.attention-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.attention-title {
+    color: var(--text-primary);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attention-meta {
+    color: var(--text-tertiary);
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attention-figures {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.attention-due.is-overdue {
+    color: var(--danger-400);
+    font-weight: 600;
+}
+
+/* ---- Alignment tree ------------------------------------------------------ */
+
+.alignment-tree,
+.alignment-children {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.alignment-children {
+    margin-left: 22px;
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--glass-border);
+}
+
+.alignment-node.level-0 + .alignment-node.level-0 {
+    border-top: 1px solid var(--glass-border);
+}
+
+.alignment-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto 140px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+}
+
+.alignment-toggle {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-tertiary);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.alignment-toggle:disabled {
+    visibility: hidden;
+}
+
+.alignment-toggle svg {
+    transition: transform var(--transition-fast);
+}
+
+.alignment-toggle.is-open svg {
+    transform: rotate(90deg);
+}
+
+.alignment-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.alignment-title {
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.level-0 > .alignment-row .alignment-title {
+    font-weight: 600;
+}
+
+.alignment-owners {
+    color: var(--text-tertiary);
+    font-size: 0.75rem;
+}
+
+.alignment-share {
+    color: var(--text-tertiary);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.alignment-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.alignment-progress-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.alignment-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: #338ced;
+}
+
+.alignment-progress-value {
+    width: 36px;
+    text-align: right;
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.alignment-hidden {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    padding: var(--space-2) 0 var(--space-2) 34px;
+}
+
+/* ---- Department bars & heatmap ------------------------------------------ */
+
+.department-bars {
+    width: 100%;
+}
+
+.department-bars .recharts-bar-rectangle {
+    cursor: pointer;
+}
+
+.heatmap-scale {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+}
+
+.heatmap-scale li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.heatmap-scale-label {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.heatmap-scale-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+}
+
+.heatmap-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.heatmap-row {
+    display: grid;
+    grid-template-columns: 200px 48px 1fr;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.heatmap-person {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.heatmap-name {
+    color: var(--text-primary);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.heatmap-department {
+    color: var(--text-tertiary);
+    font-size: 0.75rem;
+}
+
+.heatmap-average {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.heatmap-cells {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.heatmap-cell {
+    min-width: 40px;
+    height: 28px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+    outline-offset: 2px;
+}
+
+.heatmap-cell:hover,
+.heatmap-cell:focus-visible {
+    outline: 2px solid var(--text-primary);
+}
+
+.heatmap-none {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 768px) {
+    .alignment-row {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+    }
+
+    .alignment-share,
+    .alignment-progress {
+        display: none;
+    }
+
+    .heatmap-row {
+        grid-template-columns: 1fr auto;
+    }
+
+    .heatmap-cells {
+        grid-column: 1 / -1;
+    }
+
+    .attention-item {
+        flex-direction: column;
+    }
+
+    .attention-figures {
+        align-items: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+}

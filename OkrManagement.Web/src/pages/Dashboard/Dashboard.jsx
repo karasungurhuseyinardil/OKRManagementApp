@@ -1,160 +1,136 @@
 /**
  * Dashboard Page
- * 
- * Main dashboard showing OKR overview and statistics with live API data
+ *
+ * How the selected period is going for one scope - me, my team, my department
+ * or the company. Every figure comes from /api/Dashboard, which the mobile app
+ * reads too, so both show the same numbers.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuth } from '../../context/useAuth';
 import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../context/useI18n';
 import { usePeriod } from '../../context/usePeriod';
-import { companyObjectiveService, okrObjectiveService, userService } from '../../services';
+import { dashboardService, userService } from '../../services';
 import StatsCard from '../../components/OKR/StatsCard';
-import ProgressBar from '../../components/OKR/ProgressBar';
+import ScopeSwitch from '../../components/Insights/ScopeSwitch';
+import TrendChart from '../../components/Insights/TrendChart';
+import HealthBar from '../../components/Insights/HealthBar';
+import AttentionList from '../../components/Insights/AttentionList';
+import AlignmentTree from '../../components/Insights/AlignmentTree';
 import {
     Target,
     TrendingUp,
     Users,
-    Award,
-    Building2,
     AlertCircle,
     RefreshCw,
     UserCheck,
     Shield,
-    Clock
+    Clock,
+    TriangleAlert,
+    CalendarClock,
+    Activity,
+    Network,
+    PieChart
 } from 'lucide-react';
 import './Dashboard.css';
 
+// The dashboard re-reads itself on this beat, so a key result updated elsewhere
+// shows up without a reload.
+const REFRESH_INTERVAL = 30000;
+const SCOPE_STORAGE_KEY = 'okr-dashboard-scope';
+
 const Dashboard = () => {
-    const { getUserName, getUserId, hasPermission } = useAuth();
+    const { getUserName, hasPermission, isDepartmentManager } = useAuth();
     const { selectedPeriodId } = usePeriod();
-    const [companyOkrs, setCompanyOkrs] = useState([]);
-    const [userOkrs, setUserOkrs] = useState([]);
-    const [userStats, setUserStats] = useState({ totalUsers: 0, activeUsers: 0, adminCount: 0, managerCount: 0 });
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [lastUpdated, setLastUpdated] = useState(null);
     const { notifyError } = useFeedback();
     const { t, language } = useI18n();
 
-    // The dashboard re-reads itself every 30 seconds. Only the first failure in
-    // a row becomes a message; otherwise an outage would fill the notification
-    // box. The banner with its Try Again stays for as long as it lasts.
+    // Only the scopes the API would let this person read are offered.
+    const scopes = useMemo(() => {
+        const canReport = hasPermission('Reports.View');
+        const leadsPeople = hasPermission('TeamOKRs.View') || hasPermission('OrganizationTree.View');
+
+        return [
+            'me',
+            ...(leadsPeople || canReport ? ['team'] : []),
+            ...(canReport || isDepartmentManager() ? ['department'] : []),
+            ...(canReport ? ['company'] : [])
+        ];
+    }, [hasPermission, isDepartmentManager]);
+
+    const [scope, setScope] = useState(() => localStorage.getItem(SCOPE_STORAGE_KEY) ?? 'me');
+    const activeScope = scopes.includes(scope) ? scope : 'me';
+
+    const [summary, setSummary] = useState(null);
+    const [trend, setTrend] = useState([]);
+    const [attention, setAttention] = useState({ behind: [], dueSoon: [] });
+    const [alignment, setAlignment] = useState([]);
+    const [userStats, setUserStats] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [lastUpdated, setLastUpdated] = useState(null);
+
+    // Only the first failure in a row becomes a message; otherwise an outage
+    // would fill the notification box every 30 seconds.
     const failingRef = useRef(false);
 
-    // Auto-refresh interval (30 seconds)
-    const REFRESH_INTERVAL = 30000;
+    // Head counts belong with the user directory, so they follow its permission.
+    const canSeeUserStats = hasPermission('Users.View');
 
     const fetchDashboardData = useCallback(async () => {
         setLoading(true);
         setError(null);
 
+        const query = { periodId: selectedPeriodId, scope: activeScope };
+
         try {
-            // Fetch all data in parallel
-            const [companyData, stats] = await Promise.all([
-                companyObjectiveService.getAll(selectedPeriodId),
-                userService.getStats()
+            const [summaryData, trendData, attentionData, alignmentData, stats] = await Promise.all([
+                dashboardService.getSummary(query),
+                dashboardService.getTrend(query),
+                dashboardService.getAttention(query),
+                dashboardService.getAlignment(selectedPeriodId),
+                canSeeUserStats ? userService.getStats() : Promise.resolve(null)
             ]);
 
-            setCompanyOkrs(Array.isArray(companyData) ? companyData : []);
-
+            setSummary(summaryData);
+            setTrend(trendData?.points ?? []);
+            setAttention({ behind: attentionData?.behind ?? [], dueSoon: attentionData?.dueSoon ?? [] });
+            setAlignment(alignmentData?.companyObjectives ?? []);
             setUserStats(stats);
-
-            // Fetch user objectives if logged in
-            const userId = getUserId();
-            if (userId) {
-                try {
-                    const userData = await okrObjectiveService.getByUserId(userId, selectedPeriodId);
-                    setUserOkrs(Array.isArray(userData) ? userData : []);
-                } catch {
-                    // The user simply has no objectives yet.
-                    setUserOkrs([]);
-                }
-            }
-
             setLastUpdated(new Date());
             failingRef.current = false;
         } catch (err) {
             console.error('Error fetching dashboard data:', err);
-            setError(t('dashboard.loadFailed'));
+            const message = err.response?.status === 403 ? 'insights.forbidden' : 'dashboard.loadFailed';
+            setError(t(message));
 
             if (!failingRef.current) {
-                notifyError('dashboard.loadFailed');
+                notifyError(message);
             }
             failingRef.current = true;
         } finally {
             setLoading(false);
         }
-    }, [getUserId, selectedPeriodId, notifyError, t]);
+    }, [selectedPeriodId, activeScope, canSeeUserStats, notifyError, t]);
 
     useEffect(() => {
         fetchDashboardData();
-
-        // Set up auto-refresh
         const intervalId = setInterval(fetchDashboardData, REFRESH_INTERVAL);
-
-        // Cleanup on unmount
         return () => clearInterval(intervalId);
     }, [fetchDashboardData]);
 
-    // Calculate statistics from live data
-    const calculateStats = () => {
-        const totalCompanyOkrs = companyOkrs.length;
-        const totalUserOkrs = userOkrs.length;
-        // Counted by the API; the client never sees the full user list.
-        const { totalUsers, adminCount, managerCount, activeUsers } = userStats;
-
-        // Calculate average progress
-        const companyProgress = companyOkrs.reduce((acc, okr) => acc + (okr.progress || 0), 0);
-        const avgCompanyProgress = totalCompanyOkrs > 0 ? companyProgress / totalCompanyOkrs : 0;
-
-        // A cancelled objective (3) keeps its figure but counts towards nothing.
-        const countedUserOkrs = userOkrs.filter(okr => okr.statusId !== 3);
-        const userProgress = countedUserOkrs.reduce((acc, okr) => acc + (okr.progress || 0), 0);
-        const avgUserProgress = countedUserOkrs.length > 0 ? userProgress / countedUserOkrs.length : 0;
-
-        // Count OKRs at risk (progress < 40%)
-        const atRisk = [...companyOkrs, ...countedUserOkrs].filter(okr => (okr.progress || 0) < 40).length;
-
-        // Count completed (progress >= 100%)
-        const completed = [...companyOkrs, ...countedUserOkrs].filter(okr => (okr.progress || 0) >= 100).length;
-
-        // Count in progress (40% <= progress < 100%)
-        const inProgress = [...companyOkrs, ...countedUserOkrs].filter(okr => {
-            const progress = okr.progress || 0;
-            return progress >= 40 && progress < 100;
-        }).length;
-
-        return {
-            totalCompanyOkrs,
-            totalUserOkrs,
-            totalUsers,
-            adminCount,
-            managerCount,
-            activeUsers,
-            avgCompanyProgress: Math.round(avgCompanyProgress),
-            avgUserProgress: Math.round(avgUserProgress),
-            atRisk,
-            completed,
-            inProgress
-        };
+    const changeScope = (next) => {
+        localStorage.setItem(SCOPE_STORAGE_KEY, next);
+        setScope(next);
     };
 
-    const stats = calculateStats();
-    // Head counts belong with the user directory, so they follow its permission
-    // rather than the Admin role name.
-    const canSeeUserStats = hasPermission('Users.View');
-
-    // Format last updated time
-    const formatLastUpdated = () => {
-        if (!lastUpdated) return '';
-        return lastUpdated.toLocaleTimeString(language === 'tr' ? 'tr-TR' : 'en-US', {
+    const formatLastUpdated = () =>
+        lastUpdated?.toLocaleTimeString(language === 'tr' ? 'tr-TR' : 'en-US', {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit'
-        });
-    };
+        }) ?? '';
 
     if (loading && !lastUpdated) {
         return (
@@ -164,9 +140,11 @@ const Dashboard = () => {
         );
     }
 
+    const health = summary?.health ?? {};
+    const behindCount = (health.atRisk ?? 0) + (health.offTrack ?? 0);
+
     return (
         <div className="dashboard-page animate-fadeIn">
-            {/* Page Header */}
             <div className="page-header">
                 <div className="page-title-row">
                     <h1 className="page-title">
@@ -180,252 +158,135 @@ const Dashboard = () => {
                                 {t('dashboard.lastUpdated', { time: formatLastUpdated() })}
                             </span>
                         )}
-                        <button
-                            className="btn btn-secondary"
-                            onClick={fetchDashboardData}
-                            disabled={loading}
-                        >
+                        <button className="btn btn-secondary" onClick={fetchDashboardData} disabled={loading}>
                             <RefreshCw size={18} className={loading ? 'spin' : ''} />
                             {t('common.refresh')}
                         </button>
                     </div>
                 </div>
                 <p className="page-subtitle">
-                    {t('dashboard.welcome', {
-                        name: getUserName() || t('dashboard.userFallback')
-                    })}
+                    {t('dashboard.welcome', { name: getUserName() || t('dashboard.userFallback') })}
                 </p>
             </div>
 
-            {/* Error Message */}
-            {
-                error && (
-                    <div className="dashboard-error">
-                        <AlertCircle size={20} />
-                        <span>{error}</span>
-                        <button className="btn btn-sm btn-ghost" onClick={fetchDashboardData}>
-                            {t('common.tryAgain')}
-                        </button>
-                    </div>
-                )
-            }
-
-            {/* Stats Grid */}
-            <div className="stats-grid">
-                <StatsCard
-                    title={t('dashboard.companyOkrs')}
-                    value={stats.totalCompanyOkrs}
-                    icon={Building2}
-                    color="primary"
-                    subtitle={t('dashboard.companyOkrsSubtitle')}
-                />
-                <StatsCard
-                    title={t('dashboard.myOkrs')}
-                    value={stats.totalUserOkrs}
-                    icon={Target}
-                    color="info"
-                    subtitle={t('dashboard.myOkrsSubtitle')}
-                />
-                <StatsCard
-                    title={t('dashboard.averageProgress')}
-                    value={`${stats.avgCompanyProgress}%`}
-                    icon={TrendingUp}
-                    color="warning"
-                    subtitle={t('dashboard.averageProgressSubtitle')}
-                />
-                <StatsCard
-                    title={t('dashboard.completed')}
-                    value={stats.completed}
-                    icon={Award}
-                    color="success"
-                    subtitle={t('dashboard.completedSubtitle')}
-                />
+            <div className="dashboard-filters">
+                <ScopeSwitch scopes={scopes} value={activeScope} onChange={changeScope} />
+                {summary && (
+                    <span className="dashboard-period-note">
+                        {t('insights.periodElapsed', { name: summary.periodName, percent: summary.elapsedPercent })}
+                    </span>
+                )}
             </div>
 
-            {/* Secondary Stats Grid - for whoever may see the user directory */}
-            {
-                canSeeUserStats && (
-                    <div className="stats-grid secondary">
-                        <StatsCard
-                            title={t('dashboard.totalUsers')}
-                            value={stats.totalUsers}
-                            icon={Users}
-                            color="primary"
-                            subtitle={t('dashboard.totalUsersSubtitle')}
-                        />
-                        <StatsCard
-                            title={t('dashboard.activeUsers')}
-                            value={stats.activeUsers}
-                            icon={UserCheck}
-                            color="success"
-                            subtitle={t('dashboard.activeUsersSubtitle')}
-                        />
-                        <StatsCard
-                            title={t('dashboard.managers')}
-                            value={stats.managerCount}
-                            icon={Shield}
-                            color="warning"
-                            subtitle={t('dashboard.managersSubtitle')}
-                        />
-                        <StatsCard
-                            title={t('dashboard.atRisk')}
-                            value={stats.atRisk}
-                            icon={AlertCircle}
-                            color="danger"
-                            subtitle={t('dashboard.atRiskSubtitle')}
-                        />
-                    </div>
-                )
-            }
+            {error && (
+                <div className="dashboard-error">
+                    <AlertCircle size={20} />
+                    <span>{error}</span>
+                    <button className="btn btn-sm btn-ghost" onClick={fetchDashboardData}>
+                        {t('common.tryAgain')}
+                    </button>
+                </div>
+            )}
 
-            {/* Main Content Grid */}
+            {summary && (
+                <div className="stats-grid">
+                    <StatsCard
+                        title={t('insights.kpi.progress')}
+                        value={`${summary.averageProgress}%`}
+                        icon={TrendingUp}
+                        color="primary"
+                        subtitle={t('insights.kpi.progressSub', { expected: summary.expectedProgress })}
+                    />
+                    <StatsCard
+                        title={t('insights.kpi.objectives')}
+                        value={summary.objectiveCount}
+                        icon={Target}
+                        color="info"
+                        subtitle={t('insights.kpi.objectivesSub', { count: summary.keyResultCount })}
+                    />
+                    <StatsCard
+                        title={t('insights.kpi.behind')}
+                        value={behindCount}
+                        icon={TriangleAlert}
+                        color="danger"
+                        subtitle={t('insights.kpi.behindSub')}
+                    />
+                    <StatsCard
+                        title={t('insights.kpi.dueSoon')}
+                        value={summary.dueSoonCount}
+                        icon={CalendarClock}
+                        color="warning"
+                        subtitle={t('insights.kpi.dueSoonSub')}
+                    />
+                </div>
+            )}
+
+            {canSeeUserStats && userStats && (
+                <div className="stats-grid secondary">
+                    <StatsCard title={t('dashboard.totalUsers')} value={userStats.totalUsers}
+                        icon={Users} color="primary" subtitle={t('dashboard.totalUsersSubtitle')} />
+                    <StatsCard title={t('dashboard.activeUsers')} value={userStats.activeUsers}
+                        icon={UserCheck} color="success" subtitle={t('dashboard.activeUsersSubtitle')} />
+                    <StatsCard title={t('dashboard.managers')} value={userStats.managerCount}
+                        icon={Shield} color="warning" subtitle={t('dashboard.managersSubtitle')} />
+                </div>
+            )}
+
+            <div className="dashboard-grid wide-left">
+                <section className="dashboard-section">
+                    <div className="section-header">
+                        <h3><Activity size={20} />{t('insights.trend.title')}</h3>
+                    </div>
+                    <div className="section-content">
+                        <TrendChart points={trend} />
+                    </div>
+                </section>
+
+                <section className="dashboard-section">
+                    <div className="section-header">
+                        <h3><PieChart size={20} />{t('insights.health.title')}</h3>
+                        <span className="section-count">
+                            {t('dashboard.objectiveCount', { count: summary?.objectiveCount ?? 0 })}
+                        </span>
+                    </div>
+                    <div className="section-content">
+                        <HealthBar health={health} />
+                    </div>
+                </section>
+            </div>
+
             <div className="dashboard-grid">
-                {/* Company OKRs Overview */}
-                <div className="dashboard-section">
+                <section className="dashboard-section">
                     <div className="section-header">
-                        <h3>
-                            <Building2 size={20} />
-                            {t('dashboard.companyOkrs')}
-                        </h3>
-                        <span className="section-count">
-                            {t('dashboard.objectiveCount', { count: stats.totalCompanyOkrs })}
-                        </span>
+                        <h3><TriangleAlert size={20} />{t('insights.attention.behindTitle')}</h3>
+                        <span className="section-count">{attention.behind.length}</span>
                     </div>
-
                     <div className="section-content">
-                        {companyOkrs.length > 0 ? (
-                            <div className="okr-summary-list">
-                                {companyOkrs.slice(0, 5).map((okr) => (
-                                    <div key={okr.id} className="okr-summary-item">
-                                        <div className="okr-summary-info">
-                                            <span className="okr-summary-title">{okr.title}</span>
-                                            <span className="okr-summary-weight">
-                                                {t('dashboard.weight', { weight: okr.weight })}
-                                            </span>
-                                        </div>
-                                        <div className="okr-summary-progress">
-                                            <ProgressBar value={okr.progress || 0} size="sm" />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="empty-state">
-                                <Building2 size={48} />
-                                <p>{t('dashboard.noCompanyOkrs')}</p>
-                            </div>
-                        )}
+                        <AttentionList items={attention.behind} emptyText={t('insights.attention.noneBehind')} />
                     </div>
-                </div>
+                </section>
 
-                {/* My OKRs Overview */}
-                <div className="dashboard-section">
+                <section className="dashboard-section">
                     <div className="section-header">
-                        <h3>
-                            <Target size={20} />
-                            {t('dashboard.myOkrs')}
-                        </h3>
-                        <span className="section-count">
-                            {t('dashboard.objectiveCount', { count: stats.totalUserOkrs })}
-                        </span>
+                        <h3><CalendarClock size={20} />{t('insights.attention.dueTitle')}</h3>
+                        <span className="section-count">{attention.dueSoon.length}</span>
                     </div>
-
                     <div className="section-content">
-                        {userOkrs.length > 0 ? (
-                            <div className="okr-summary-list">
-                                {userOkrs.slice(0, 5).map((okr) => (
-                                    <div key={okr.id} className="okr-summary-item">
-                                        <div className="okr-summary-info">
-                                            <span className="okr-summary-title">{okr.title}</span>
-                                            <span className="okr-summary-weight">
-                                                {t('dashboard.weight', { weight: okr.weight })}
-                                            </span>
-                                        </div>
-                                        <div className="okr-summary-progress">
-                                            <ProgressBar value={okr.progress || 0} size="sm" />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="empty-state">
-                                <Target size={48} />
-                                <p>{t('dashboard.noPersonalOkrs')}</p>
-                            </div>
-                        )}
+                        <AttentionList items={attention.dueSoon} emptyText={t('insights.attention.noneDue')} />
                     </div>
-                </div>
+                </section>
             </div>
 
-            {/* Progress Overview */}
-            <div className="dashboard-section full-width">
+            <section className="dashboard-section full-width">
                 <div className="section-header">
-                    <h3>
-                        <TrendingUp size={20} />
-                        {t('dashboard.overallProgress')}
-                    </h3>
+                    <h3><Network size={20} />{t('insights.alignment.title')}</h3>
+                    <span className="section-count">{t('insights.alignment.subtitle')}</span>
                 </div>
                 <div className="section-content">
-                    <div className="progress-overview-grid">
-                        <div className="progress-overview-item">
-                            <div className="progress-overview-header">
-                                <span className="progress-label-text">{t('dashboard.companyProgress')}</span>
-                                <span className="progress-percentage">{stats.avgCompanyProgress}%</span>
-                            </div>
-                            <ProgressBar value={stats.avgCompanyProgress} size="lg" />
-                        </div>
-                        <div className="progress-overview-item">
-                            <div className="progress-overview-header">
-                                <span className="progress-label-text">{t('dashboard.personalProgress')}</span>
-                                <span className="progress-percentage">{stats.avgUserProgress}%</span>
-                            </div>
-                            <ProgressBar value={stats.avgUserProgress} size="lg" />
-                        </div>
-                    </div>
+                    <AlignmentTree nodes={alignment} />
                 </div>
-            </div>
-
-            {/* OKR Status Summary */}
-            <div className="dashboard-section full-width">
-                <div className="section-header">
-                    <h3>
-                        <Award size={20} />
-                        {t('dashboard.statusSummary')}
-                    </h3>
-                </div>
-                <div className="section-content">
-                    <div className="status-summary-grid">
-                        <div className="status-summary-item completed">
-                            <div className="status-icon">
-                                <Award size={24} />
-                            </div>
-                            <div className="status-info">
-                                <span className="status-value">{stats.completed}</span>
-                                <span className="status-label">{t('dashboard.completed')}</span>
-                            </div>
-                        </div>
-                        <div className="status-summary-item in-progress">
-                            <div className="status-icon">
-                                <TrendingUp size={24} />
-                            </div>
-                            <div className="status-info">
-                                <span className="status-value">{stats.inProgress}</span>
-                                <span className="status-label">{t('dashboard.inProgress')}</span>
-                            </div>
-                        </div>
-                        <div className="status-summary-item at-risk">
-                            <div className="status-icon">
-                                <AlertCircle size={24} />
-                            </div>
-                            <div className="status-info">
-                                <span className="status-value">{stats.atRisk}</span>
-                                <span className="status-label">{t('dashboard.atRisk')}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div >
+            </section>
+        </div>
     );
 };
 

@@ -407,6 +407,13 @@ class AuthService {
     return userData?.must_change_password === 'true' || userData?.must_change_password === true;
   }
 
+  /** Manages a department: opens that department's dashboard without Reports.View. */
+  isDepartmentManager() {
+    const userData = this.getUserData();
+
+    return userData?.is_department_manager === 'true' || userData?.is_department_manager === true;
+  }
+
   hasPermission(permission) {
     // Admin always has all permissions
     if (this.hasRole('Admin')) return true;

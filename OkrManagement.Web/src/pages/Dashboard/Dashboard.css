@@ -84,6 +84,24 @@
     gap: var(--space-6);
 }
 
+/* Trend beside health: the line needs the width, the bar does not. */
+.dashboard-grid.wide-left {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+/* Filters sit in one row above the charts they drive. */
+.dashboard-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.dashboard-period-note {
+    color: var(--text-tertiary);
+    font-size: 0.875rem;
+}
+
 /* Sections */
 .dashboard-section {
     background: var(--glass-bg);
@@ -293,7 +311,8 @@
 }
 
 @media (max-width: 900px) {
-    .dashboard-grid {
+    .dashboard-grid,
+    .dashboard-grid.wide-left {
         grid-template-columns: 1fr;
     }
 

@@ -407,6 +407,7 @@ namespace OkrManagement.Business.Concrete
                     {
                         Id = person.Id,
                         Name = person.Name,
+                        DepartmentId = person.DepartmentId,
                         DepartmentName = person.DepartmentName,
                         ObjectiveCount = objectives.Count,
                         AverageProgress = AverageOf(objectives, o => o.Progress),

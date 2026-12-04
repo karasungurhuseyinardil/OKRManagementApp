@@ -123,6 +123,10 @@ export const AuthProvider = ({ children }) => {
         return authService.mustChangePassword();
     }, []);
 
+    const isDepartmentManager = useCallback(() => {
+        return authService.isDepartmentManager();
+    }, []);
+
     /**
      * Get user email
      * @returns {string|null}
@@ -152,6 +156,7 @@ export const AuthProvider = ({ children }) => {
         hasRole,
         hasPermission,
         mustChangePassword,
+        isDepartmentManager,
         getUserEmail,
         getUserName
     };

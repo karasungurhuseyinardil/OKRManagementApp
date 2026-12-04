@@ -9,8 +9,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { usePeriod } from '../../context/usePeriod';
 import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../context/useI18n';
-import { reportService } from '../../services';
+import { reportService, dashboardService } from '../../services';
 import ProgressBar from '../../components/OKR/ProgressBar';
+import DepartmentBars from '../../components/Insights/DepartmentBars';
+import PeopleHeatmap from '../../components/Insights/PeopleHeatmap';
 import {
     BarChart3,
     Download,
@@ -18,6 +20,7 @@ import {
     CheckCircle2,
     TriangleAlert,
     Building2,
+    Users,
     X
 } from 'lucide-react';
 import './Reports.css';
@@ -31,6 +34,12 @@ const Reports = () => {
     const { t } = useI18n();
     const [exporting, setExporting] = useState(false);
 
+    // The same period through the dashboard API: departments to compare, and
+    // people with their objectives. Clicking a department narrows the people.
+    const [departmentRows, setDepartmentRows] = useState([]);
+    const [personRows, setPersonRows] = useState([]);
+    const [selectedDepartmentId, setSelectedDepartmentId] = useState(undefined);
+
     const fetchReport = useCallback(async () => {
         if (!selectedPeriodId) {
             setReport(null);
@@ -41,7 +50,17 @@ const Reports = () => {
         setLoading(true);
 
         try {
-            setReport(await reportService.getPeriodReport(selectedPeriodId));
+            const query = { periodId: selectedPeriodId, scope: 'company' };
+            const [periodReport, byDepartment, byUser] = await Promise.all([
+                reportService.getPeriodReport(selectedPeriodId),
+                dashboardService.getBreakdown(query, 'department'),
+                dashboardService.getBreakdown(query, 'user')
+            ]);
+
+            setReport(periodReport);
+            setDepartmentRows(byDepartment?.rows ?? []);
+            setPersonRows(byUser?.rows ?? []);
+            setSelectedDepartmentId(undefined);
         } catch (err) {
             console.error('Error loading the period report:', err);
             // The sidebar hides the link without Reports.View, but the URL still
@@ -142,6 +161,38 @@ const Reports = () => {
                             <span className="report-stat-label">{t('reports.atRisk')}</span>
                         </div>
                     </div>
+
+                    <section className="report-section card">
+                        <header className="report-section-header">
+                            <h3><Building2 size={18} />{t('insights.breakdown.departmentsTitle')}</h3>
+                        </header>
+                        <DepartmentBars
+                            rows={departmentRows}
+                            selectedId={selectedDepartmentId}
+                            onSelect={(id) => setSelectedDepartmentId((current) => (current === id ? undefined : id))}
+                        />
+                    </section>
+
+                    <section className="report-section card">
+                        <header className="report-section-header">
+                            <h3><Users size={18} />{t('insights.breakdown.peopleTitle')}</h3>
+                            {selectedDepartmentId !== undefined && (
+                                <button className="btn btn-sm btn-ghost" onClick={() => setSelectedDepartmentId(undefined)}>
+                                    <X size={14} />
+                                    {t('insights.breakdown.showingDepartment', {
+                                        name: departmentRows.find((row) => (row.id ?? null) === selectedDepartmentId)?.name ?? ''
+                                    })}
+                                    {' · '}
+                                    {t('insights.breakdown.showAll')}
+                                </button>
+                            )}
+                        </header>
+                        <PeopleHeatmap
+                            rows={selectedDepartmentId === undefined
+                                ? personRows
+                                : personRows.filter((row) => (row.departmentId ?? null) === selectedDepartmentId)}
+                        />
+                    </section>
 
                     <div className="table-container card">
                         <table className="admin-table">

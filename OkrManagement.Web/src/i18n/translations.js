@@ -502,6 +502,79 @@ export const translations = {
             inProgress: 'In Progress',
             loadFailed: 'Error loading dashboard data.'
         },
+        insights: {
+            periodElapsed: '{name}: {percent}% of the period has passed',
+            showTable: 'Show as table',
+            forbidden: 'You cannot open this view.',
+            scope: {
+                label: 'View',
+                me: 'Me',
+                team: 'My team',
+                department: 'Department',
+                company: 'Company'
+            },
+            health: {
+                title: 'Health',
+                onTrack: 'On track',
+                atRisk: 'At risk',
+                offTrack: 'Off track',
+                completed: 'Completed',
+                cancelled: 'Cancelled',
+                empty: 'No objectives in this view yet.',
+                hint: "Measured against the time passed up to each key result's target date."
+            },
+            kpi: {
+                progress: 'Average progress',
+                progressSub: 'Expected by now: {expected}%',
+                objectives: 'Objectives',
+                objectivesSub: '{count} key results',
+                behind: 'Behind',
+                behindSub: 'At risk or off track',
+                dueSoon: 'Due soon',
+                dueSoonSub: 'Open key results due within a week'
+            },
+            trend: {
+                title: 'Progress over time',
+                actual: 'Actual',
+                expected: 'Expected',
+                date: 'Date',
+                empty: 'No progress recorded in this period yet.'
+            },
+            attention: {
+                behindTitle: 'Furthest behind',
+                dueTitle: 'Due soon',
+                none: 'Nothing here.',
+                noneBehind: 'Nothing is behind the calendar.',
+                noneDue: 'Nothing is due this week.',
+                daysLeft: '{count} days left',
+                dueToday: 'Due today',
+                overdue: '{count} days overdue',
+                progressOf: '{progress}% of {expected}% expected',
+                owner: 'Owner: {name}'
+            },
+            alignment: {
+                title: 'Alignment',
+                subtitle: 'Company objectives and the work that feeds them',
+                share: '{share}% share',
+                shareHint: 'How much of the level above this one carries',
+                hidden: '{count} linked objectives you cannot open',
+                none: 'No company objectives in this period.',
+                noLinks: 'No objectives linked yet.'
+            },
+            breakdown: {
+                departmentsTitle: 'Departments compared',
+                peopleTitle: 'People and their objectives',
+                showingDepartment: 'Showing {name}',
+                showAll: 'Show all departments',
+                clickHint: 'Click to see its people',
+                averageProgress: 'Average progress',
+                objectives: '{count} objectives',
+                noObjectives: 'No objectives',
+                noDepartment: 'No department',
+                scale: 'Progress',
+                none: 'Nothing to compare in this period.'
+            }
+        },
         teamOkrs: {
             title: 'Team OKRs',
             subtitle: "View and manage your team members' objectives and key results",
@@ -1056,6 +1129,79 @@ export const translations = {
             statusSummary: 'OKR durum özeti',
             inProgress: 'Devam ediyor',
             loadFailed: 'Panel verileri yüklenirken hata oluştu.'
+        },
+        insights: {
+            periodElapsed: '{name}: dönemin %{percent} kadarı geçti',
+            showTable: 'Tablo olarak göster',
+            forbidden: 'Bu görünümü açma yetkiniz yok.',
+            scope: {
+                label: 'Görünüm',
+                me: 'Ben',
+                team: 'Ekibim',
+                department: 'Departman',
+                company: 'Şirket'
+            },
+            health: {
+                title: 'Sağlık durumu',
+                onTrack: 'Yolunda',
+                atRisk: 'Riskli',
+                offTrack: 'Geride',
+                completed: 'Tamamlandı',
+                cancelled: 'Vazgeçildi',
+                empty: 'Bu görünümde henüz hedef yok.',
+                hint: 'Her key result’ın hedef tarihine kadar geçen süreye göre ölçülür.'
+            },
+            kpi: {
+                progress: 'Ortalama ilerleme',
+                progressSub: 'Şu ana kadar beklenen: %{expected}',
+                objectives: 'Hedefler',
+                objectivesSub: '{count} key result',
+                behind: 'Geride kalan',
+                behindSub: 'Riskli ya da geride',
+                dueSoon: 'Yaklaşan',
+                dueSoonSub: 'Bir hafta içinde bitmesi gereken açık key result’lar'
+            },
+            trend: {
+                title: 'Zaman içinde ilerleme',
+                actual: 'Gerçekleşen',
+                expected: 'Beklenen',
+                date: 'Tarih',
+                empty: 'Bu dönemde henüz ilerleme kaydı yok.'
+            },
+            attention: {
+                behindTitle: 'En çok geride kalanlar',
+                dueTitle: 'Vadesi yaklaşanlar',
+                none: 'Burada bir şey yok.',
+                noneBehind: 'Takvimin gerisinde kalan bir şey yok.',
+                noneDue: 'Bu hafta vadesi dolan bir şey yok.',
+                daysLeft: '{count} gün kaldı',
+                dueToday: 'Bugün son gün',
+                overdue: '{count} gün gecikti',
+                progressOf: '%{progress} / beklenen %{expected}',
+                owner: 'Sahibi: {name}'
+            },
+            alignment: {
+                title: 'Hizalama',
+                subtitle: 'Şirket hedefleri ve onları besleyen çalışmalar',
+                share: '%{share} pay',
+                shareHint: 'Bir üst seviyenin ne kadarını bu taşıyor',
+                hidden: 'Açamadığınız {count} bağlı hedef',
+                none: 'Bu dönemde şirket hedefi yok.',
+                noLinks: 'Henüz bağlı hedef yok.'
+            },
+            breakdown: {
+                departmentsTitle: 'Departman karşılaştırması',
+                peopleTitle: 'Kişiler ve hedefleri',
+                showingDepartment: '{name} gösteriliyor',
+                showAll: 'Tüm departmanları göster',
+                clickHint: 'Kişilerini görmek için tıklayın',
+                averageProgress: 'Ortalama ilerleme',
+                objectives: '{count} hedef',
+                noObjectives: 'Hedef yok',
+                noDepartment: 'Departmansız',
+                scale: 'İlerleme',
+                none: 'Bu dönemde karşılaştırılacak bir şey yok.'
+            }
         },
         teamOkrs: {
             title: 'Ekip OKR’ları',
