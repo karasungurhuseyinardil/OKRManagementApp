@@ -1,3 +1,4 @@
+using OkrManagement.Business.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
@@ -52,6 +53,7 @@ foreach (var module in AppPermissions.AllModules)
 }
 
 builder.Services.AddBusinessServices();
+builder.Services.Configure<DashboardOptions>(builder.Configuration.GetSection(DashboardOptions.SectionName));
 builder.Services.AddDataAccessServices(builder.Configuration);
 builder.Services.AddCurrentUser();
 builder.Services.AddHostedService<DueKeyResultNotifier>();

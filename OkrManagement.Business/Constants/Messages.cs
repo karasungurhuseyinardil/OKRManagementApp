@@ -37,6 +37,13 @@ namespace OkrManagement.Business.Constants
         public const string ReportGenerated = "ReportGenerated";
         public const string ReportFailed = "ReportFailed";
 
+        public const string DashboardGenerated = "DashboardGenerated";
+        public const string DashboardFailed = "DashboardFailed";
+        public const string DashboardScopeInvalid = "DashboardScopeInvalid";
+        public const string DashboardBreakdownInvalid = "DashboardBreakdownInvalid";
+        public const string DashboardDepartmentRequired = "DashboardDepartmentRequired";
+        public const string DashboardUnassignedDepartment = "DashboardUnassignedDepartment";
+
         // The exported file is read by a person too, so its header row and its
         // total line follow the language the export was asked for.
         public const string CsvPeriod = "CsvPeriod";

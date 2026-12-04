@@ -295,6 +295,38 @@ hedef sayısına eşittir.
 Rapor `Reports` iznine bağlıdır; seed'de Admin ve Manager'da vardır, normal
 kullanıcıda yoktur.
 
+### Dashboard API
+
+Web ve mobil panolar aynı rakamları çizer; rakamlar `api/Dashboard` altında,
+sunucuda bir kez hesaplanır. Tüm uçlar `periodId` (yoksa aktif dönem),
+`scope` ve isteğe bağlı `userId` / `departmentId` alır.
+
+| Uç | Ne döner |
+|---|---|
+| `GET summary` | Hedef/KR sayısı, ortalama ve beklenen ilerleme, sağlık dağılımı, yaklaşan KR sayısı |
+| `GET trend` | Burn-up: haftalık beklenen ve gerçekleşen (gelecek noktalarda `actual` boş) |
+| `GET breakdown?by=department\|user` | Departman ya da kişi kırılımı; kişi satırları hedefleriyle (ısı haritası) |
+| `GET attention` | Geride kalan KR'lar (`behind`) ve vadesi yaklaşan/geçen KR'lar (`dueSoon`) |
+| `GET alignment` | Şirket hedefi → bağlı hedefler → KR ağacı, katkı payıyla |
+
+**Kapsam** (`scope`): `me` herkes kendisi için, yöneticisi astları için
+(`userId`); `team` bir kişi ve altındaki herkes; `department` o departmanın
+yöneticisi; `company` yalnızca `Reports.View`. `Reports.View` tüm kapsamları
+açar. Yetkisiz kapsam `403`, bilinmeyen kapsam `400` döner. Hizalama ağacında
+açamadığınız hedefler gizlenir ama `hiddenChildCount` ile sayılır.
+
+**Sağlık skoru**: beklenen ilerleme, dönem başından KR hedef tarihine (dönem
+dışındaysa dönem sonuna) geçen sürenin payıdır. Fark = beklenen − gerçekleşen.
+Fark ≤ 10 `onTrack`, ≤ 25 `atRisk`, üstü `offTrack`; `completed` ve
+`cancelled` farka bakılmadan belirlenir. Eşikler `appsettings` içinde
+`Dashboard` bölümünden değiştirilebilir (`AtRiskGap`, `OffTrackGap`,
+`DueSoonDays`, `AttentionListSize`).
+
+**Trend**: geçmiş noktalar KR ilerleme kayıtlarından (`KeyResultTransaction`)
+yeniden kurulur, ağırlıklar canlı hesapla aynıdır. Kaydı olmayan bir KR son
+değişikliğine kadar 0 sayılır; arada değer uydurulmaz. Bugünkü nokta her zaman
+`summary` ortalamasına eşittir.
+
 ---
 
 ## Denetim kaydı (audit log)

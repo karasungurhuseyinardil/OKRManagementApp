@@ -53,6 +53,13 @@ namespace OkrManagement.Business.Constants
             [Messages.AuditLogsFailedListed] = new("Kayıtlar listelenirken bir hata oluştu.", "Something went wrong while listing the entries."),
             [Messages.ReportGenerated] = new("Rapor başarılı bir şekilde oluşturuldu.", "Report generated."),
             [Messages.ReportFailed] = new("Rapor oluşturulurken bir hata oluştu.", "Something went wrong while generating the report."),
+            // Dashboards
+            [Messages.DashboardGenerated] = new("Pano verisi hazırlandı.", "Dashboard ready."),
+            [Messages.DashboardFailed] = new("Pano verisi hazırlanırken bir hata oluştu.", "Something went wrong while preparing the dashboard."),
+            [Messages.DashboardScopeInvalid] = new("Geçersiz görünüm. me, team, department veya company olmalıdır.", "Unknown view. Use me, team, department or company."),
+            [Messages.DashboardBreakdownInvalid] = new("Geçersiz kırılım. department veya user olmalıdır.", "Unknown breakdown. Use department or user."),
+            [Messages.DashboardDepartmentRequired] = new("Bir departman seçilmelidir.", "Choose a department."),
+            [Messages.DashboardUnassignedDepartment] = new("Departmansız", "No department"),
 
             // The exported CSV
             [Messages.CsvPeriod] = new("Dönem", "Period"),

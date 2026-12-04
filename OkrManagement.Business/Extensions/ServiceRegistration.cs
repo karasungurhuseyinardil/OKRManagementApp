@@ -45,6 +45,7 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<INotificationService, NotificationManager>();
             services.AddScoped<IAuditLogService, AuditLogManager>();
             services.AddScoped<IReportService, ReportManager>();
+            services.AddScoped<IDashboardService, DashboardManager>();
 
             services.AddAutoMapper(cfg => cfg.AddMaps(typeof(AutoMapperProfile).Assembly));
 

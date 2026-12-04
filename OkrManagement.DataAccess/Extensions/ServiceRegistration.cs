@@ -33,6 +33,7 @@ namespace OkrManagement.DataAccess.Extensions
             services.AddScoped<INotificationDal, EfNotificationDal>();
             services.AddScoped<IAuditLogDal, EfAuditLogDal>();
             services.AddScoped<IReportDal, EfReportDal>();
+            services.AddScoped<IDashboardDal, EfDashboardDal>();
             services.AddScoped<IRefreshTokenDal, EfRefreshTokenDal>();
         }
     }
