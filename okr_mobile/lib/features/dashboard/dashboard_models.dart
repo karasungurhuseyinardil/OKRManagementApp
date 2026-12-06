@@ -165,13 +165,74 @@ class DashboardAttention {
       );
 }
 
+/// What a breakdown splits its scope by.
+enum BreakdownBy {
+  department('department'),
+  user('user');
+
+  const BreakdownBy(this.wire);
+  final String wire;
+}
+
+/// One row of a breakdown: a department, or a person.
+class BreakdownRow {
+  const BreakdownRow({
+    required this.id,
+    required this.name,
+    required this.objectiveCount,
+    required this.averageProgress,
+    required this.health,
+    this.departmentName,
+    this.userCount,
+  });
+
+  /// Null for the row that collects objectives with no department.
+  final int? id;
+  final String name;
+
+  /// For a person, the department they sit in.
+  final String? departmentName;
+
+  /// For a department, its headcount.
+  final int? userCount;
+
+  final int objectiveCount;
+  final int averageProgress;
+  final HealthCounts health;
+
+  int get behindCount => health[Health.atRisk] + health[Health.offTrack];
+
+  factory BreakdownRow.fromJson(Map<String, dynamic> json) => BreakdownRow(
+        id: _intOrNull(json['id']),
+        name: _text(json['name']),
+        departmentName: json['departmentName'] as String?,
+        userCount: _intOrNull(json['userCount']),
+        objectiveCount: _int(json['objectiveCount']),
+        averageProgress: _int(json['averageProgress']),
+        health: HealthCounts.fromJson(json['health'] as Map<String, dynamic>?),
+      );
+
+  static List<BreakdownRow> listFromJson(Map<String, dynamic> json) =>
+      _list(json['rows']).map(BreakdownRow.fromJson).toList();
+}
+
 /// Everything one dashboard screen shows, fetched together.
 class DashboardData {
-  const DashboardData({required this.summary, required this.trend, required this.attention});
+  const DashboardData({
+    required this.summary,
+    required this.trend,
+    required this.attention,
+    this.breakdownBy,
+    this.breakdown = const [],
+  });
 
   final DashboardSummary summary;
   final List<TrendPoint> trend;
   final DashboardAttention attention;
+
+  /// Null for the personal view, which has nothing to split.
+  final BreakdownBy? breakdownBy;
+  final List<BreakdownRow> breakdown;
 
   static List<TrendPoint> trendFromJson(Map<String, dynamic> json) =>
       _list(json['points']).map(TrendPoint.fromJson).toList();

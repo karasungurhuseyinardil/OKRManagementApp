@@ -97,6 +97,10 @@ Mobil uygulama web ile aynı API'yi ve aynı kuralları kullanır:
 - **Gösterge paneli:** [Dashboard API](#dashboard-api) uçlarından KPI'lar, burn-up
   trendi, sağlık dağılımı, en çok geride kalanlar ve vadesi yaklaşanlar. Sunulan
   kapsamlar (Ben/Ekibim/Departman/Şirket) web ile aynı yetki kuralından gelir.
+  Ekip ve departman görünümünde kişi bazında, şirket görünümünde departman
+  bazında kırılım (`Dashboard/breakdown`) gösterilir: ortalama ilerleme ve
+  geride kalan hedef sayısı. Departmana dokununca kişileri açılır; ekip sekmesi
+  olan kullanıcı kişiye dokununca o kişinin hedeflerine gider.
 - **OKR'larım:** döneme göre hedefler ve key result'lar. Bir key result'a
   dokununca ilerleme girilir (kaydırıcı, ±5/±10, not) ve geçmişi görülür. Kayıt
   web ile aynı iki adımdır: `PUT KeyResult/{id}`, ardından

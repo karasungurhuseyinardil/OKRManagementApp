@@ -74,6 +74,35 @@
   "dueSoonTitle": "Due soon",
   "noneBehind": "Nothing is behind schedule.",
   "noneDue": "Nothing falls due this week.",
+  "breakdownDepartmentsTitle": "Departments compared",
+  "breakdownPeopleTitle": "People",
+  "breakdownDepartmentHint": "Tap a department to see its people.",
+  "breakdownEmpty": "Nothing to compare in this period.",
+  "breakdownNoDepartment": "No department",
+  "breakdownObjectives": "{count, plural, =0{No objectives} =1{1 objective} other{{count} objectives}}",
+  "@breakdownObjectives": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakdownPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@breakdownPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakdownBehind": "{count} behind",
+  "@breakdownBehind": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "@daysLeft": {
     "placeholders": {

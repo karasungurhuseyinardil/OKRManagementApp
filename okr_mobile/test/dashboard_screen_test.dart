@@ -29,7 +29,50 @@ class FakeRepository extends DashboardRepository {
     scopes.add(scope);
     return answer(scope);
   }
+
+  final departments = <int>[];
+
+  @override
+  Future<List<BreakdownRow>> departmentPeople(int departmentId) async {
+    departments.add(departmentId);
+    return [
+      BreakdownRow.fromJson({
+        'id': 7,
+        'name': 'Ali Veli',
+        'departmentName': 'Engineering',
+        'objectiveCount': 2,
+        'averageProgress': 35,
+        'health': {'offTrack': 1, 'onTrack': 1},
+      }),
+    ];
+  }
 }
+
+List<BreakdownRow> breakdownSample(DashboardScope scope) => switch (breakdownFor(scope)) {
+      null => const [],
+      BreakdownBy.department => [
+          BreakdownRow.fromJson({
+            'id': 1,
+            'name': 'Engineering',
+            'userCount': 4,
+            'objectiveCount': 6,
+            'averageProgress': 55,
+            'health': {'onTrack': 4, 'atRisk': 2},
+          }),
+          BreakdownRow.fromJson({'id': null, 'name': 'Unassigned', 'objectiveCount': 1, 'averageProgress': 10}),
+        ],
+      BreakdownBy.user => [
+          BreakdownRow.fromJson({
+            'id': 3,
+            'name': 'Jane Doe',
+            'departmentName': 'QA',
+            'objectiveCount': 2,
+            'averageProgress': 61,
+            'health': {'onTrack': 2},
+          }),
+          BreakdownRow.fromJson({'id': 8, 'name': 'Sam Lee', 'objectiveCount': 0, 'averageProgress': 0}),
+        ],
+    };
 
 DashboardData sample(DashboardScope scope) => DashboardData(
       summary: DashboardSummary.fromJson({
@@ -63,6 +106,8 @@ DashboardData sample(DashboardScope scope) => DashboardData(
         ],
         'dueSoon': <Object>[],
       }),
+      breakdownBy: breakdownFor(scope),
+      breakdown: breakdownSample(scope),
     );
 
 Future<FakeRepository> pump(
@@ -137,5 +182,47 @@ void main() {
 
     expect(find.textContaining('Cannot reach the server'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('the personal view has no breakdown', (tester) async {
+    await pump(tester);
+
+    expect(find.text('People'), findsNothing);
+    expect(find.text('Departments compared'), findsNothing);
+  });
+
+  testWidgets('a team is split by person', (tester) async {
+    await pump(tester, permissions: {'TeamOKRs.View'});
+
+    await tester.tap(find.text('My team'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('People'), findsOneWidget);
+    expect(find.text('Jane Doe'), findsOneWidget);
+    expect(find.text('QA · 2 objectives'), findsOneWidget);
+    expect(find.text('61%'), findsOneWidget);
+    expect(find.text('No department · No objectives'), findsOneWidget);
+    // Without the team tab, people are not links.
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  testWidgets('the company compares departments and opens one onto its people', (tester) async {
+    final repository = await pump(tester, permissions: {'Reports.View'});
+
+    await tester.tap(find.text('Company'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Departments compared'), findsOneWidget);
+    expect(find.text('4 people · 6 objectives'), findsOneWidget);
+    expect(find.text('2 behind'), findsOneWidget);
+    // The row without a department cannot be opened.
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('breakdown-row-1')));
+    await tester.pumpAndSettle();
+
+    expect(repository.departments, [1]);
+    expect(find.text('Ali Veli'), findsOneWidget);
+    expect(find.text('1 behind'), findsOneWidget);
   });
 }

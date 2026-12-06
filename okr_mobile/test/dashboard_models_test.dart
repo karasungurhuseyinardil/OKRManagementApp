@@ -63,4 +63,34 @@ void main() {
     expect(attention.behind.single.gap, 42);
     expect(attention.dueSoon.single.health, Health.onTrack);
   });
+
+  test('breakdown rows parse departments and people', () {
+    final rows = BreakdownRow.listFromJson({
+      'scope': 'company',
+      'by': 'department',
+      'rows': [
+        {
+          'id': 1,
+          'name': 'Engineering',
+          'userCount': 4,
+          'objectiveCount': 6,
+          'averageProgress': 55,
+          'health': {'onTrack': 3, 'atRisk': 2, 'offTrack': 1},
+        },
+        {
+          'id': null,
+          'name': 'No department',
+          'objectiveCount': 1,
+          'averageProgress': 10,
+          'health': {'offTrack': 1},
+        },
+      ],
+    });
+
+    expect(rows, hasLength(2));
+    expect(rows.first.userCount, 4);
+    expect(rows.first.behindCount, 3);
+    expect(rows.last.id, isNull);
+    expect(rows.last.departmentName, isNull);
+  });
 }

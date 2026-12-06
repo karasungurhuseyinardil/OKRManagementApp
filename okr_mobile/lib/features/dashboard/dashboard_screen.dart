@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app.dart' show Routes;
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/auth/session.dart';
 import '../../core/format.dart';
 import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../shell/account_menu.dart';
+import '../shell/home_shell.dart' show canSeeTeam;
 import '../../l10n/app_localizations.dart';
 import 'dashboard_models.dart';
 import 'dashboard_providers.dart';
 import 'widgets/attention_list.dart';
+import 'widgets/breakdown_list.dart';
 import 'widgets/health_bar.dart';
 import 'widgets/kpi_grid.dart';
 import 'widgets/section_card.dart';
@@ -52,7 +58,7 @@ class DashboardScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                 ],
                 ...switch (data) {
-                  AsyncData(:final value) => _content(context, value, language),
+                  AsyncData(:final value) => _content(context, value, language, auth.session),
                   AsyncError(:final error) => [
                       ErrorView(error: error, onRetry: () => ref.invalidate(dashboardProvider(scope))),
                     ],
@@ -71,7 +77,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _content(BuildContext context, DashboardData data, String language) {
+  List<Widget> _content(BuildContext context, DashboardData data, String language, Session session) {
     final l10n = AppLocalizations.of(context);
     final summary = data.summary;
     const gap = SizedBox(height: 16);
@@ -88,6 +94,10 @@ class DashboardScreen extends ConsumerWidget {
       gap,
       SectionCard(title: l10n.healthTitle, child: HealthBar(health: summary.health, language: language)),
       gap,
+      if (data.breakdownBy case final by?) ...[
+        _breakdown(context, data.breakdown, by, language, session),
+        gap,
+      ],
       SectionCard(
         title: l10n.behindTitle,
         child: AttentionList(items: data.attention.behind, emptyText: l10n.noneBehind, language: language),
@@ -98,6 +108,45 @@ class DashboardScreen extends ConsumerWidget {
         child: AttentionList(items: data.attention.dueSoon, emptyText: l10n.noneDue, language: language),
       ),
     ];
+  }
+
+  Widget _breakdown(
+    BuildContext context,
+    List<BreakdownRow> rows,
+    BreakdownBy by,
+    String language,
+    Session session,
+  ) {
+    final l10n = AppLocalizations.of(context);
+
+    return switch (by) {
+      // Each department opens onto its people.
+      BreakdownBy.department => SectionCard(
+          title: l10n.breakdownDepartmentsTitle,
+          subtitle: rows.any((row) => row.id != null) ? l10n.breakdownDepartmentHint : null,
+          child: BreakdownList(
+            rows: rows,
+            by: by,
+            language: language,
+            onTap: (row) => showDepartmentPeople(context, row, language),
+          ),
+        ),
+      // A person opens onto their objectives where the team tab would let
+      // the user go anyway; the user's own row goes to My OKRs.
+      BreakdownBy.user => SectionCard(
+          title: l10n.breakdownPeopleTitle,
+          child: BreakdownList(
+            rows: rows,
+            by: by,
+            language: language,
+            onTap: canSeeTeam(session)
+                ? (row) => context.go(row.id == session.userId
+                    ? Routes.okrs
+                    : '${Routes.team}/${row.id}?name=${Uri.encodeQueryComponent(row.name)}')
+                : null,
+          ),
+        ),
+    };
   }
 }
 
