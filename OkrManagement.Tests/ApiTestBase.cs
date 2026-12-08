@@ -37,16 +37,16 @@ public abstract class ApiTestBase : IClassFixture<OkrApiFactory>
     }
 
     protected Task<HttpClient> CreateAdminClientAsync() =>
-        CreateClientAsAsync("admin@example.com", "admin-seed-password");
+        CreateClientAsAsync("admin@example.com", OkrApiFactory.SeedPassword);
 
     protected Task<HttpClient> CreateManagerClientAsync() =>
-        CreateClientAsAsync("manager@example.com", "manager-seed-password");
+        CreateClientAsAsync("manager@example.com", OkrApiFactory.SeedPassword);
 
     protected Task<HttpClient> CreateUserClientAsync() =>
-        CreateClientAsAsync("user@example.com", "user-seed-password");
+        CreateClientAsAsync("user@example.com", OkrApiFactory.SeedPassword);
 
     protected Task<HttpClient> CreateOtherUserClientAsync() =>
-        CreateClientAsAsync("test@example.com", "test-seed-password");
+        CreateClientAsAsync("test@example.com", OkrApiFactory.SeedPassword);
 
     protected async Task<string> LoginAsync(string email, string password)
     {

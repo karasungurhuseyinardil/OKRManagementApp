@@ -88,9 +88,10 @@ class AuthService {
    * Mock login for testing without API
    */
   mockLogin(email, password) {
-    const user = DEMO_USERS.find(
-      u => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    );
+    // Mock mode has no real accounts: any non-empty password signs in a demo user.
+    const user = password
+      ? DEMO_USERS.find(u => u.email.toLowerCase() === email.toLowerCase())
+      : undefined;
 
     if (user) {
       // Create a mock JWT-like user data

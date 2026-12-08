@@ -7,13 +7,10 @@ namespace OkrManagement.Tests;
 /// <summary>A deployed API: Production, with the seed password it was given.</summary>
 public class ProductionApiFactory : OkrApiFactory
 {
-    public const string SeedPassword = "deployed-seed-password-42";
-
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
         builder.UseEnvironment("Production");
-        builder.UseSetting("Seed:Password", SeedPassword);
     }
 }
 
@@ -24,28 +21,28 @@ public class UnseededProductionApiFactory : OkrApiFactory
     {
         base.ConfigureWebHost(builder);
         builder.UseEnvironment("Production");
+        builder.UseSetting("Seed:Password", "");
     }
 }
 
 /// <summary>
-/// Outside Development the seeded accounts must not open with the passwords
-/// printed in the README, and the host's health probe must reach the API
+/// The seeded accounts open only with the configured password, and the host's health probe must reach the API
 /// without signing in.
 /// </summary>
 public class DeploymentTests(ProductionApiFactory factory) : IClassFixture<ProductionApiFactory>
 {
     [Fact]
-    public async Task Seeded_accounts_take_the_configured_password_not_the_demo_one()
+    public async Task Seeded_accounts_take_the_configured_password()
     {
         using var client = factory.CreateClient();
 
         var configured = await client.PostAsJsonAsync("/api/Auth/login",
-            new { email = "admin@example.com", password = ProductionApiFactory.SeedPassword });
-        var demo = await client.PostAsJsonAsync("/api/Auth/login",
-            new { email = "admin@example.com", password = "admin-seed-password" });
+            new { email = "admin@example.com", password = OkrApiFactory.SeedPassword });
+        var wrong = await client.PostAsJsonAsync("/api/Auth/login",
+            new { email = "admin@example.com", password = "not-the-password" });
 
         Assert.Equal(HttpStatusCode.OK, configured.StatusCode);
-        Assert.NotEqual(HttpStatusCode.OK, demo.StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, wrong.StatusCode);
     }
 
     [Fact]
@@ -67,7 +64,7 @@ public class UnseededDeploymentTests(UnseededProductionApiFactory factory) : ICl
         using var client = factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("/api/Auth/login",
-            new { email = "admin@example.com", password = "admin-seed-password" });
+            new { email = "admin@example.com", password = OkrApiFactory.SeedPassword });
 
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
     }

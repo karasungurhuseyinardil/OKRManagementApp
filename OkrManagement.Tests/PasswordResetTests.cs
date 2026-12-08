@@ -14,7 +14,7 @@ namespace OkrManagement.Tests;
 public class PasswordResetTests : ApiTestBase
 {
     private const string Email = "test@example.com";
-    private const string OriginalPassword = "test-seed-password";
+    private static readonly string OriginalPassword = OkrApiFactory.SeedPassword;
 
     public PasswordResetTests(OkrApiFactory factory) : base(factory)
     {

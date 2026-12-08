@@ -13,20 +13,11 @@ namespace OkrManagement.DataAccess.Seed
     {
         /// <param name="context">The database to fill.</param>
         /// <param name="password">
-        /// The password every seeded account gets. Null keeps the documented demo
-        /// passwords (admin-seed-password, ...), which only a local or test database may have.
+        /// The password every seeded account gets, from configuration (Seed:Password).
+        /// No password is written in the code: without one, no account is created.
         /// </param>
-        /// <param name="requirePassword">
-        /// Refuse to create accounts without <paramref name="password"/>: a public
-        /// deployment must never open with passwords printed in the README.
-        /// </param>
-        public static async Task SeedAsync(OkrManagementContext context, string? password = null, bool requirePassword = false)
+        public static async Task SeedAsync(OkrManagementContext context, string? password)
         {
-            if (string.IsNullOrWhiteSpace(password))
-            {
-                password = null;
-            }
-
             // Seed Roles
             if (!await context.Roles.AnyAsync())
             {
@@ -90,14 +81,14 @@ namespace OkrManagement.DataAccess.Seed
             // Seed Users
             if (!await context.Users.AnyAsync())
             {
-                if (password is null && requirePassword)
+                if (string.IsNullOrWhiteSpace(password))
                 {
                     throw new InvalidOperationException(
-                        "Seed:Password is not set. Outside Development the seeded accounts take their " +
-                        "password from it (environment variable Seed__Password); no accounts were created.");
+                        "Seed:Password is not set. The seeded accounts take their password from it " +
+                        "(user-secrets or environment variable Seed__Password); no accounts were created.");
                 }
 
-                string PasswordOr(string demoPassword) => HashPassword(password ?? demoPassword);
+                var passwordHash = HashPassword(password);
 
                 var users = new List<User>
                 {
@@ -106,7 +97,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "Admin",
                         LastName = "User",
                         EmailAddress = "admin@example.com",
-                        PasswordHash = PasswordOr("admin-seed-password"),
+                        PasswordHash = passwordHash,
                         DepartmentID = 1,
                         ManagerID = null,
                         IsActive = true,
@@ -118,7 +109,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "John",
                         LastName = "Manager",
                         EmailAddress = "manager@example.com",
-                        PasswordHash = PasswordOr("manager-seed-password"),
+                        PasswordHash = passwordHash,
                         DepartmentID = 2,
                         ManagerID = 1,
                         IsActive = true,
@@ -130,7 +121,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "Jane",
                         LastName = "Developer",
                         EmailAddress = "user@example.com",
-                        PasswordHash = PasswordOr("user-seed-password"),
+                        PasswordHash = passwordHash,
                         DepartmentID = 2,
                         ManagerID = 2,
                         IsActive = true,
@@ -142,7 +133,7 @@ namespace OkrManagement.DataAccess.Seed
                         FirstName = "Test",
                         LastName = "User",
                         EmailAddress = "test@example.com",
-                        PasswordHash = PasswordOr("test-seed-password"),
+                        PasswordHash = passwordHash,
                         DepartmentID = 3,
                         ManagerID = 2,
                         IsActive = true,

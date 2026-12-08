@@ -19,7 +19,7 @@ public class SessionTests : ApiTestBase
     [Fact]
     public async Task Signing_in_returns_both_tokens_and_an_expiry()
     {
-        var session = await SignInAsync("user@example.com", "user-seed-password");
+        var session = await SignInAsync("user@example.com", OkrApiFactory.SeedPassword);
 
         Assert.False(string.IsNullOrWhiteSpace(session.GetProperty("token").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(session.GetProperty("refreshToken").GetString()));
@@ -29,7 +29,7 @@ public class SessionTests : ApiTestBase
     [Fact]
     public async Task Refreshing_returns_a_working_access_token_and_rotates_the_refresh_token()
     {
-        var session = await SignInAsync("user@example.com", "user-seed-password");
+        var session = await SignInAsync("user@example.com", OkrApiFactory.SeedPassword);
         var refreshToken = session.GetProperty("refreshToken").GetString()!;
 
         var refreshed = await RefreshAsync(refreshToken);
@@ -45,7 +45,7 @@ public class SessionTests : ApiTestBase
     [Fact]
     public async Task A_spent_refresh_token_is_refused()
     {
-        var session = await SignInAsync("user@example.com", "user-seed-password");
+        var session = await SignInAsync("user@example.com", OkrApiFactory.SeedPassword);
         var refreshToken = session.GetProperty("refreshToken").GetString()!;
 
         await RefreshAsync(refreshToken);
@@ -60,8 +60,8 @@ public class SessionTests : ApiTestBase
     public async Task Reusing_a_spent_refresh_token_ends_every_session()
     {
         // Two sessions for one user, as two browsers would be.
-        var first = await SignInAsync("manager@example.com", "manager-seed-password");
-        var second = await SignInAsync("manager@example.com", "manager-seed-password");
+        var first = await SignInAsync("manager@example.com", OkrApiFactory.SeedPassword);
+        var second = await SignInAsync("manager@example.com", OkrApiFactory.SeedPassword);
 
         var firstToken = first.GetProperty("refreshToken").GetString()!;
         var secondToken = second.GetProperty("refreshToken").GetString()!;
@@ -99,7 +99,7 @@ public class SessionTests : ApiTestBase
     [Fact]
     public async Task Signing_out_ends_the_session()
     {
-        var session = await SignInAsync("test@example.com", "test-seed-password");
+        var session = await SignInAsync("test@example.com", OkrApiFactory.SeedPassword);
         var refreshToken = session.GetProperty("refreshToken").GetString()!;
 
         using var client = CreateClient();
@@ -124,14 +124,14 @@ public class SessionTests : ApiTestBase
     [Fact]
     public async Task Changing_the_password_also_ends_the_refresh_tokens()
     {
-        var session = await SignInAsync("admin@example.com", "admin-seed-password");
+        var session = await SignInAsync("admin@example.com", OkrApiFactory.SeedPassword);
         var refreshToken = session.GetProperty("refreshToken").GetString()!;
 
         using var client = ClientWith(session.GetProperty("token").GetString()!);
 
         (await client.PostAsJsonAsync("/api/Auth/change-password", new
         {
-            currentPassword = "admin-seed-password",
+            currentPassword = OkrApiFactory.SeedPassword,
             newPassword = "a-longer-admin-password"
         })).EnsureSuccessStatusCode();
 

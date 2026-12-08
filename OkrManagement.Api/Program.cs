@@ -126,10 +126,7 @@ using (var scope = app.Services.CreateScope())
     try
     {
         await context.Database.MigrateAsync();
-        await DatabaseSeeder.SeedAsync(
-            context,
-            password: app.Configuration["Seed:Password"],
-            requirePassword: !app.Environment.IsDevelopment());
+        await DatabaseSeeder.SeedAsync(context, password: app.Configuration["Seed:Password"]);
     }
     catch (Exception ex)
     {

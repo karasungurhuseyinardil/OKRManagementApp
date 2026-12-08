@@ -30,7 +30,6 @@ export const DEMO_USERS = [
   {
     id: 1,
     email: 'admin@example.com',
-    password: 'admin-seed-password',
     firstName: 'Admin',
     lastName: 'User',
     departmentName: 'IT Department',
@@ -40,7 +39,6 @@ export const DEMO_USERS = [
   {
     id: 2,
     email: 'manager@example.com',
-    password: 'manager-seed-password',
     firstName: 'John',
     lastName: 'Manager',
     departmentName: 'Engineering',
@@ -50,7 +48,6 @@ export const DEMO_USERS = [
   {
     id: 3,
     email: 'user@example.com',
-    password: 'user-seed-password',
     firstName: 'Jane',
     lastName: 'Developer',
     departmentName: 'Engineering',
@@ -60,7 +57,6 @@ export const DEMO_USERS = [
   {
     id: 4,
     email: 'test@example.com',
-    password: 'test-seed-password',
     firstName: 'Test',
     lastName: 'User',
     departmentName: 'QA',

@@ -17,6 +17,12 @@ public class OkrApiFactory : WebApplicationFactory<Program>
 {
     private const string PostgresVariable = "OKR_TEST_POSTGRES";
 
+    /// <summary>
+    /// The password the seeded accounts get in tests. Random per run: no account
+    /// password is written anywhere in the repository.
+    /// </summary>
+    public static readonly string SeedPassword = $"seed-{Guid.NewGuid():N}";
+
     private readonly string _databaseName = $"okr_tests_{Guid.NewGuid():N}";
     private readonly string? _postgres = Environment.GetEnvironmentVariable(PostgresVariable);
 
@@ -48,6 +54,7 @@ public class OkrApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("JWTAuth:ValidAudienceURL", "http://localhost");
         builder.UseSetting("JWTAuth:AccessTokenMinutes", "60");
         builder.UseSetting("JWTAuth:RefreshTokenDays", "14");
+        builder.UseSetting("Seed:Password", SeedPassword);
     }
 
     protected override void Dispose(bool disposing)

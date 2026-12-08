@@ -1,6 +1,7 @@
 # The API on PostgreSQL, as it runs on Render, on this machine.
 #   docker compose up --build
 # API: http://localhost:5180/api  (the web client's `npm run dev` talks to it as is)
+# SEED_PASSWORD and JWT_SECRET must be set (shell or a git-ignored .env file).
 # Sign in with the seeded accounts and the password set in SEED_PASSWORD.
 
 services:
@@ -30,12 +31,12 @@ services:
     environment:
       Database__Provider: Postgres
       ConnectionStrings__OkrManagementContext: Host=db;Database=okr;Username=okr;Password=okr
-      JWTAuth__SecretKey: ${JWT_SECRET:-local-compose-signing-key-change-me-0123456789}
+      JWTAuth__SecretKey: ${JWT_SECRET:?JWT_SECRET must be set}
       JWTAuth__ValidIssuerURL: http://localhost:5180
       JWTAuth__ValidAudienceURL: http://localhost:5173
       Cors__AllowedOrigins__0: http://localhost:5173
       Cors__AllowedOrigins__1: http://127.0.0.1:5173
-      Seed__Password: ${SEED_PASSWORD:-changeme123}
+      Seed__Password: ${SEED_PASSWORD:?SEED_PASSWORD must be set}
 
 volumes:
   db-data:

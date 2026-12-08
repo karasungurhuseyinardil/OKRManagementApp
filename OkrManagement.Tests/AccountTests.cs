@@ -12,7 +12,7 @@ namespace OkrManagement.Tests;
 public class AccountTests : ApiTestBase
 {
     private const string Email = "test@example.com";
-    private const string OldPassword = "test-seed-password";
+    private static readonly string OldPassword = OkrApiFactory.SeedPassword;
     private const string NewPassword = "a-much-longer-password";
 
     public AccountTests(OkrApiFactory factory) : base(factory)
@@ -40,7 +40,7 @@ public class AccountTests : ApiTestBase
 
         var response = await client.PostAsJsonAsync("/api/Auth/change-password", new
         {
-            currentPassword = "user-seed-password",
+            currentPassword = OkrApiFactory.SeedPassword,
             newPassword = "short"
         });
 
