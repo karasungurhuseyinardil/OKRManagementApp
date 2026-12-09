@@ -68,6 +68,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     LastName = user.LastName,
                     StartWorkDate = user.StartWorkDate,
                     EmailAddress = user.EmailAddress,
+                    DepartmentId = user.DepartmentID,
                     DepartmentName = user.Departments?.Name,
                     ManagerId = user.ManagerID,
                     ManagerName = user.Manager != null ? $"{user.Manager.FirstName} {user.Manager.LastName}" : "Menajeri yok",
@@ -123,7 +124,9 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     LastName = user.LastName,
                     StartWorkDate = user.StartWorkDate,
                     EmailAddress = user.EmailAddress,
+                    DepartmentId = user.DepartmentID,
                     DepartmentName = user.Departments?.Name ?? "-",
+                    ManagerId = user.ManagerID,
                     ManagerName = user.Manager != null ? $"{user.Manager.FirstName} {user.Manager.LastName}" : "Menajeri yok",
                     IsActive = user.IsActive,
                     Role = user.UserRoles.Where(ur => ur.IsActive).Select(ur => ur.Role.Name).ToList()

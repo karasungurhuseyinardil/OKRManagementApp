@@ -5,7 +5,9 @@
         public int Id { get; set; }
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
+        public int? DepartmentId { get; set; }
         public string DepartmentName { get; set; } = string.Empty;
+        public int? ManagerId { get; set; }
         public string ManagerName { get; set; } = string.Empty;
         public DateTime? StartWorkDate { get; set; }
         public string EmailAddress { get; set; } = string.Empty;

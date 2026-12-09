@@ -7,6 +7,7 @@ using OkrManagement.Business.Concrete;
 using OkrManagement.Business.Constants;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Common.Enum;
+using OkrManagement.Common.Security;
 using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
@@ -66,10 +67,59 @@ namespace OkrManagement.Business.Concrete
             _logger = logger;
         }
 
+        /// <summary>
+        /// Handing out a role other than the plain user role is how someone
+        /// becomes an admin, so it needs the same permission as assigning one.
+        /// </summary>
+        private bool CanGrantRoles() =>
+            _currentUser.IsInRole(AppRoles.Admin) ||
+            _currentUser.HasPermission(AppPermissions.For(AppPermissions.Users, AppPermissions.Delete));
+
+        /// <summary>
+        /// A manager has to exist, and must not be the user or anyone who already
+        /// reports to the user: the reporting line would loop, and every walk of
+        /// the organisation tree would never end.
+        /// </summary>
+        private async Task<bool> IsValidManagerAsync(int userId, int managerId)
+        {
+            var seen = new HashSet<int> { userId };
+            int? current = managerId;
+
+            while (current is not null)
+            {
+                if (!seen.Add(current.Value))
+                {
+                    return false;
+                }
+
+                var step = current.Value;
+                var manager = await _userDal.GetAsync(u => u.Id == step);
+                if (manager is null)
+                {
+                    return false;
+                }
+
+                current = manager.ManagerID;
+            }
+
+            return true;
+        }
+
         public async Task<IResult> CreateUserAsync(CreateUserViewModel userViewModel)
         {
             try
             {
+                if (userViewModel.RoleId > 0 && userViewModel.RoleId != (int)EnumRole.User && !CanGrantRoles())
+                {
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                }
+
+                if (userViewModel.ManagerID is > 0 &&
+                    await _userDal.GetAsync(u => u.Id == userViewModel.ManagerID.Value) is null)
+                {
+                    return new ErrorResult(Messages.ManagerInvalid, (int)HttpStatusCode.BadRequest);
+                }
+
                 // Check if email already exists
                 var existingUser = await _userDal.GetAsync(u => u.EmailAddress == userViewModel.EmailAddress);
                 if (existingUser != null)
@@ -156,8 +206,42 @@ namespace OkrManagement.Business.Concrete
                 }
                 if (userViewModel.DepartmentID.HasValue)
                     user.DepartmentID = userViewModel.DepartmentID;
-                // ManagerID can be explicitly set to null
-                user.ManagerID = userViewModel.ManagerID;
+
+                // Only when the caller names one: an update that leaves it out
+                // keeps the reporting line. 0 removes the manager.
+                if (userViewModel.ManagerID.HasValue)
+                {
+                    var managerId = userViewModel.ManagerID.Value;
+
+                    if (managerId <= 0)
+                    {
+                        user.ManagerID = null;
+                    }
+                    else if (managerId != user.ManagerID)
+                    {
+                        if (!await IsValidManagerAsync(id, managerId))
+                        {
+                            await _unitOfWork.RollbackTransactionAsync();
+                            return new ErrorResult(Messages.ManagerInvalid, (int)HttpStatusCode.BadRequest);
+                        }
+
+                        user.ManagerID = managerId;
+                    }
+                }
+
+                // Changing someone's role is the same act as assigning one, which
+                // takes Users.Delete; Users.Edit alone must not make anyone an admin.
+                if (userViewModel.RoleId.HasValue && !CanGrantRoles())
+                {
+                    var currentRoles = await _roleDal.GetAllAsync(ur => ur.UserId == id);
+                    var unchanged = currentRoles.Count == 1 && currentRoles[0].RoleId == userViewModel.RoleId.Value;
+
+                    if (!unchanged)
+                    {
+                        await _unitOfWork.RollbackTransactionAsync();
+                        return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+                    }
+                }
 
                 var wasActive = user.IsActive;
 

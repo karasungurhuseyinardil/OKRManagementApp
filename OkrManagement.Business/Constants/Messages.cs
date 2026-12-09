@@ -70,6 +70,7 @@ namespace OkrManagement.Business.Constants
         public const string PasswordResetEmailSubject = "PasswordResetEmailSubject";
         public const string PasswordResetEmailBody = "PasswordResetEmailBody";
         public const string TooManyRequests = "TooManyRequests";
+        public const string ManagerInvalid = "ManagerInvalid";
 
         public const string DepartmentAdded = "DepartmentAdded";
         public const string DepartmentsListed = "DepartmentsListed";

@@ -5,6 +5,7 @@
         public int Id { get; set; }
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
+        public int? DepartmentId { get; set; }
         public string? DepartmentName { get; set; }
         public int? ManagerId { get; set; }
         public string ManagerName { get; set; } = string.Empty;

@@ -54,6 +54,9 @@ namespace OkrManagement.Business.Constants
             [Messages.PasswordResetEmailBody] = new(
                 "Merhaba {0},\n\nOKR Management hesabınız için şifre sıfırlama isteği aldık. Yeni şifrenizi belirlemek için bu bağlantıyı açın:\n\n{1}\n\nBağlantı {2} dakika geçerlidir ve yalnızca bir kez kullanılabilir. Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz; şifreniz değişmez.",
                 "Hello {0},\n\nWe received a request to reset the password of your OKR Management account. Open this link to choose a new one:\n\n{1}\n\nThe link works for {2} minutes and only once. If you did not ask for this, you can ignore this e-mail; your password stays as it is."),
+            [Messages.ManagerInvalid] = new(
+                "Bu kişi yönetici olarak atanamaz: var olmalı, kişinin kendisi ya da ona bağlı biri olmamalı.",
+                "This person cannot be the manager: they have to exist, and cannot be the user or someone who reports to them."),
             [Messages.TooManyRequests] = new(
                 "Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.",
                 "Too many requests. Wait a little and try again."),
