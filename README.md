@@ -108,3 +108,24 @@ flutter run
 dotnet test OkrManagement.sln      # API integration testleri
 cd okr_mobile && flutter test      # mobil testler
 ```
+
+## Canlı ortam
+
+| Bileşen | Adres / servis |
+|---|---|
+| Web | https://okr-web.onrender.com |
+| API | https://okr-api.onrender.com (`/health`) |
+| Veritabanı | Supabase Postgres (eu-central-1, session pooler) |
+| E-posta | Brevo transactional API |
+
+Servisler `render.yaml` blueprint'i ile Render'da (Frankfurt) çalışır; gizli
+değerler (`ConnectionStrings__OkrManagementContext`, `Seed__Password`,
+`Email__Brevo__ApiKey` vb.) Render ortam değişkenlerinde tutulur. Ücretsiz planda
+servis boşta uyur; ilk istek ~50 sn sürebilir. Brevo API anahtarı 90 gün
+kullanılmazsa devre dışı kalır.
+
+Mobil uygulamayı canlı API'ye bağlamak için:
+
+```bash
+cd okr_mobile && flutter run --dart-define=API_BASE_URL=https://okr-api.onrender.com/api/
+```
