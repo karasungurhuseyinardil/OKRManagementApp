@@ -156,8 +156,8 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 // Check if email already exists
-                var existingUser = await _userDal.GetAsync(u => u.EmailAddress == userViewModel.EmailAddress);
-                if (existingUser != null)
+                // Unique across every company, not only the one the caller sees.
+                if ((await _userDal.GetTakenEmailsAsync([userViewModel.EmailAddress])).Count > 0)
                 {
                     return new ErrorResult(Messages.EmailAlreadyRegistered, (int)HttpStatusCode.BadRequest);
                 }
@@ -230,8 +230,7 @@ namespace OkrManagement.Business.Concrete
                     // Check for email uniqueness if email is being changed
                     if (user.EmailAddress != userViewModel.EmailAddress)
                     {
-                        var emailExists = await _userDal.GetAsync(u => u.EmailAddress == userViewModel.EmailAddress && u.Id != id);
-                        if (emailExists != null)
+                        if ((await _userDal.GetTakenEmailsAsync([userViewModel.EmailAddress])).Count > 0)
                         {
                             await _unitOfWork.RollbackTransactionAsync();
                             return new ErrorResult(

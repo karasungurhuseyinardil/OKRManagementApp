@@ -75,23 +75,7 @@ namespace OkrManagement.Business.Concrete
                     return answer;
                 }
 
-                // Only the newest link works: an older e-mail sitting in an inbox
-                // stops being a way in once a new one is asked for.
-                await _resetTokenDal.InvalidateAllForUserAsync(user.Id);
-
-                var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-                    .Replace('+', '-').Replace('/', '_').TrimEnd('=');
-
-                await _resetTokenDal.AddAsync(new PasswordResetToken
-                {
-                    UserId = user.Id,
-                    TokenHash = Hash(token),
-                    CreatedDate = now,
-                    ExpiresAt = now.AddMinutes(_options.TokenMinutes),
-                    IsActive = true
-                });
-
-                var link = $"{_options.ResetUrl}{(_options.ResetUrl.Contains('?') ? '&' : '?')}token={Uri.EscapeDataString(token)}";
+                var link = await IssueLinkAsync(user.Id, now.AddMinutes(_options.TokenMinutes));
 
                 // In the language the request asked for: the person reading the
                 // e-mail is the one who just filled in the form.
@@ -158,6 +142,55 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "Resetting a password from an e-mailed link failed.");
                 return new ErrorResult(Messages.PasswordResetFailed, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        public async Task<bool> SendInviteAsync(User user)
+        {
+            if (string.IsNullOrWhiteSpace(_options.ResetUrl))
+            {
+                _logger.LogWarning("PasswordReset:ResetUrl is not set; no invitation can be sent.");
+                return false;
+            }
+
+            try
+            {
+                var link = await IssueLinkAsync(user.Id, DateTime.UtcNow.AddHours(_options.InviteTokenHours));
+
+                var subject = _localizer.Render(Messages.InviteEmailSubject);
+                var body = _localizer.Render(Messages.InviteEmailBody, [user.FirstName, link, _options.InviteTokenHours]);
+
+                await _emailSender.SendAsync(new EmailMessage(user.EmailAddress, subject, body));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Sending the invitation to user {UserId} failed.", user.Id);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// A fresh single-use link for the user, valid until <paramref name="expiresAt"/>.
+        /// Only the newest link works: an older e-mail sitting in an inbox stops
+        /// being a way in once a new one is issued.
+        /// </summary>
+        private async Task<string> IssueLinkAsync(int userId, DateTime expiresAt)
+        {
+            await _resetTokenDal.InvalidateAllForUserAsync(userId);
+
+            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+                .Replace('+', '-').Replace('/', '_').TrimEnd('=');
+
+            await _resetTokenDal.AddAsync(new PasswordResetToken
+            {
+                UserId = userId,
+                TokenHash = Hash(token),
+                CreatedDate = DateTime.UtcNow,
+                ExpiresAt = expiresAt,
+                IsActive = true
+            });
+
+            return $"{_options.ResetUrl}{(_options.ResetUrl.Contains('?') ? '&' : '?')}token={Uri.EscapeDataString(token)}";
         }
 
         /// <summary>Stored as a hash, like refresh tokens: the table alone opens nothing.</summary>

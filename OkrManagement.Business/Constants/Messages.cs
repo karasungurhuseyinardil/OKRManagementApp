@@ -69,9 +69,31 @@ namespace OkrManagement.Business.Constants
         public const string PasswordResetCompleted = "PasswordResetCompleted";
         public const string PasswordResetEmailSubject = "PasswordResetEmailSubject";
         public const string PasswordResetEmailBody = "PasswordResetEmailBody";
+        public const string InviteEmailSubject = "InviteEmailSubject";
+        public const string InviteEmailBody = "InviteEmailBody";
         public const string TooManyRequests = "TooManyRequests";
         public const string ManagerInvalid = "ManagerInvalid";
         public const string DepartmentInvalid = "DepartmentInvalid";
+
+        public const string UsersImported = "UsersImported";
+        public const string UsersImportChecked = "UsersImportChecked";
+        public const string UsersImportHasErrors = "UsersImportHasErrors";
+        public const string UsersImportFailed = "UsersImportFailed";
+        public const string ImportFileInvalid = "ImportFileInvalid";
+        public const string ImportNoRows = "ImportNoRows";
+        public const string ImportTooManyRows = "ImportTooManyRows";
+        public const string ImportColumnMissing = "ImportColumnMissing";
+        public const string ImportValueRequired = "ImportValueRequired";
+        public const string ImportValueTooLong = "ImportValueTooLong";
+        public const string ImportEmailInvalid = "ImportEmailInvalid";
+        public const string ImportEmailRepeated = "ImportEmailRepeated";
+        public const string ImportDepartmentUnknown = "ImportDepartmentUnknown";
+        public const string ImportRoleUnknown = "ImportRoleUnknown";
+        public const string ImportRoleNotAllowed = "ImportRoleNotAllowed";
+        public const string ImportManagerSelf = "ImportManagerSelf";
+        public const string ImportManagerUnknown = "ImportManagerUnknown";
+        public const string ImportManagerLoop = "ImportManagerLoop";
+        public const string ImportDateInvalid = "ImportDateInvalid";
 
         public const string CompaniesListed = "CompaniesListed";
         public const string CompanyAdded = "CompanyAdded";

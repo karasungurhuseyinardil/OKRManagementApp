@@ -33,6 +33,8 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<IPasswordResetService, PasswordResetManager>();
             services.AddScoped<ITokenService, JwtHelper>();
             services.AddScoped<IUserService, UserManager>();
+            services.AddScoped<IUserImportService, UserImportManager>();
+            services.AddSingleton<IInviteQueue, InviteQueue>();
             services.AddScoped<IRoleService, RoleManager>();
             services.AddScoped<IDepartmentService, DepartmentManager>();
             services.AddScoped<IStatusService, StatusManager>();

@@ -1,4 +1,5 @@
 using OkrManagement.Core.Utilities.Results;
+using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.Authentication;
 
 namespace OkrManagement.Business.Abstract
@@ -15,5 +16,11 @@ namespace OkrManagement.Business.Abstract
 
         /// <summary>Spends a link from the e-mail and sets the new password.</summary>
         Task<IResult> ResetAsync(ResetPasswordViewModel model);
+
+        /// <summary>
+        /// Mails a newly created user a link to choose their first password.
+        /// False when it could not be sent; the user can still ask for a reset.
+        /// </summary>
+        Task<bool> SendInviteAsync(User user);
     }
 }

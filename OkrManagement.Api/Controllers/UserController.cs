@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Common.Security;
@@ -10,11 +10,62 @@ namespace OkrManagement.Api.Controllers
     [ApiController]
     public class UserController : BaseController
     {
-        private readonly IUserService _userService;
+        private const long ImportFileLimit = 5 * 1024 * 1024;
 
-        public UserController(IUserService userService)
+        private readonly IUserService _userService;
+        private readonly IUserImportService _importService;
+
+        public UserController(IUserService userService, IUserImportService importService)
         {
             _userService = userService;
+            _importService = importService;
+        }
+
+        /// <summary>The Excel list to fill in for <see cref="Import"/>.</summary>
+        [HttpGet("import/template")]
+        [Authorize(Policy = AppPolicies.UsersAdd)]
+        public async Task<IActionResult> ImportTemplate()
+        {
+            var result = await _importService.BuildTemplateAsync();
+            if (result is IErrorResult error)
+            {
+                return StatusCode(error.StatusCode, new { message = Say(error) });
+            }
+
+            return File(result.Data,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "kullanici-sablonu.xlsx");
+        }
+
+        /// <summary>
+        /// Opens every account in an uploaded Excel list, or none: with any
+        /// problem the answer is 422 and lists each row and column to fix.
+        /// <c>dryRun=true</c> only checks the file.
+        /// </summary>
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserImportResultViewModel))]
+        [ProducesResponseType(StatusCodes.Status422UnprocessableEntity, Type = typeof(UserImportResultViewModel))]
+        [HttpPost("import")]
+        [Authorize(Policy = AppPolicies.UsersAdd)]
+        [RequestSizeLimit(ImportFileLimit)]
+        [RequestFormLimits(MultipartBodyLengthLimit = ImportFileLimit)]
+        public async Task<IActionResult> Import(IFormFile? file, [FromQuery] bool dryRun = false)
+        {
+            if (file is null || file.Length == 0)
+            {
+                return BadRequest(new { message = Say(OkrManagement.Business.Constants.Messages.ImportFileInvalid) });
+            }
+
+            await using var stream = file.OpenReadStream();
+            var result = await _importService.ImportAsync(stream, dryRun);
+
+            if (result is IErrorResult error)
+            {
+                return StatusCode(error.StatusCode, new { message = Say(error) });
+            }
+
+            return result.Data.Errors.Count > 0
+                ? UnprocessableEntity(new { message = Say(result), data = result.Data })
+                : Ok(new { message = Say(result), data = result.Data });
         }
 
         /// <summary>

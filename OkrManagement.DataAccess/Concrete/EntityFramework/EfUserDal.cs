@@ -82,6 +82,19 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
             return null;
         }
 
+        public async Task<HashSet<string>> GetTakenEmailsAsync(IEnumerable<string> emails)
+        {
+            var wanted = emails.Select(e => e.Trim().ToLower()).Distinct().ToList();
+
+            var taken = await _context.Users
+                .IgnoreQueryFilters()
+                .Where(u => wanted.Contains(u.EmailAddress.ToLower()))
+                .Select(u => u.EmailAddress.ToLower())
+                .ToListAsync();
+
+            return taken.ToHashSet();
+        }
+
         public async Task<PagedResult<UserViewModel>> GetUsersPageAsync(string? search, int page, int pageSize)
         {
             var query = _context.Users.AsNoTracking().AsQueryable();

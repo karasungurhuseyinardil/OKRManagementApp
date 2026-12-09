@@ -102,6 +102,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddDataAccessServices(builder.Configuration);
 builder.Services.AddCurrentUser();
 builder.Services.AddHostedService<DueKeyResultNotifier>();
+builder.Services.AddHostedService<InviteMailer>();
 
 builder.Services.AddControllers();
 

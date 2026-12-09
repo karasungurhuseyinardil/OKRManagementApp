@@ -1,4 +1,4 @@
-﻿using OkrManagement.Core.DataAccess.Abstract;
+using OkrManagement.Core.DataAccess.Abstract;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.User;
@@ -21,5 +21,12 @@ namespace OkrManagement.DataAccess.Abstract
         Task<UserStatsViewModel> GetStatsAsync();
 
         Task<List<ManagerViewModel>> GetSubordinatesAsync(int managerId);
+
+        /// <summary>
+        /// Which of these addresses are taken, in any company. Addresses are unique
+        /// across the whole system, so this looks past the caller's company.
+        /// Lower-cased.
+        /// </summary>
+        Task<HashSet<string>> GetTakenEmailsAsync(IEnumerable<string> emails);
     }
 }

@@ -21,5 +21,11 @@ namespace OkrManagement.Business.Options
         /// nothing, so the form cannot be used to flood someone's inbox.
         /// </summary>
         public int ResendCooldownSeconds { get; set; } = 60;
+
+        /// <summary>
+        /// How long the link in an invitation works. Longer than a reset link:
+        /// a new colleague may not open their mail the same hour.
+        /// </summary>
+        public int InviteTokenHours { get; set; } = 72;
     }
 }
