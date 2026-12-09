@@ -71,6 +71,16 @@ namespace OkrManagement.Business.Constants
         public const string PasswordResetEmailBody = "PasswordResetEmailBody";
         public const string TooManyRequests = "TooManyRequests";
         public const string ManagerInvalid = "ManagerInvalid";
+        public const string DepartmentInvalid = "DepartmentInvalid";
+
+        public const string CompaniesListed = "CompaniesListed";
+        public const string CompanyAdded = "CompanyAdded";
+        public const string CompanyUpdated = "CompanyUpdated";
+        public const string CompanyNotFound = "CompanyNotFound";
+        public const string CompanyNameInvalid = "CompanyNameInvalid";
+        public const string CompanyNameTaken = "CompanyNameTaken";
+        public const string CompanySaveFailed = "CompanySaveFailed";
+        public const string DefaultCompanyCannotBeDeactivated = "DefaultCompanyCannotBeDeactivated";
 
         public const string DepartmentAdded = "DepartmentAdded";
         public const string DepartmentsListed = "DepartmentsListed";

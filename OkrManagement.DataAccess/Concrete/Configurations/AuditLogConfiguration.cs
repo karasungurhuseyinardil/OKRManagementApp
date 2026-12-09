@@ -18,6 +18,7 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
             // The log is read newest first, sometimes narrowed to one action.
             builder.HasIndex(a => a.CreatedDate);
             builder.HasIndex(a => a.Action);
+            builder.HasIndex(a => a.CompanyId);
 
             // No navigation to User on purpose: a deleted account must not take
             // the record of what it did with it. ActorEmail is the snapshot.

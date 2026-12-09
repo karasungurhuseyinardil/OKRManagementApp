@@ -1,10 +1,14 @@
-﻿using OkrManagement.Core.Entities.Concrete;
+using OkrManagement.Core.Entities.Concrete;
 
 
 namespace OkrManagement.Entity.Concrete
 {
-    public class User : BaseEntity
+    public class User : BaseEntity, ICompanyOwned
     {
+        /// <summary>The company this row belongs to.</summary>
+        public int CompanyId { get; set; }
+        public Company Company { get; set; } = null!;
+
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;

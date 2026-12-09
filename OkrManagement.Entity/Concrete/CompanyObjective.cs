@@ -1,10 +1,14 @@
-﻿using OkrManagement.Common.Enum;
+using OkrManagement.Common.Enum;
 using OkrManagement.Core.Entities.Concrete;
 
 namespace OkrManagement.Entity.Concrete
 {
-    public class CompanyObjective : BaseEntity
+    public class CompanyObjective : BaseEntity, ICompanyOwned
     {
+        /// <summary>The company this row belongs to.</summary>
+        public int CompanyId { get; set; }
+        public Company Company { get; set; } = null!;
+
         public string Title { get; set; } = null!; 
         public int Weight { get; set; }
         public DateTime CreatedDate { get; set; }

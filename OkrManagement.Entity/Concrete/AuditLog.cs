@@ -10,6 +10,12 @@ namespace OkrManagement.Entity.Concrete
     public class AuditLog : BaseEntity
     {
         /// <summary>Who acted. Null for actions taken without a signed-in caller.</summary>
+        /// <summary>
+        /// The company the action happened in; null for platform-wide actions an
+        /// administrator took without picking a company. Only administrators see those.
+        /// </summary>
+        public int? CompanyId { get; set; }
+
         public int? ActorUserId { get; set; }
 
         /// <summary>

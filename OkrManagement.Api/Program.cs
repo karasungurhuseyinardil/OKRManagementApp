@@ -49,9 +49,24 @@ foreach (var module in AppPermissions.AllModules)
 {
     foreach (var action in AppPermissions.AllActions)
     {
+        // Roles and periods are shared by every company: changing one changes
+        // it for all of them, which only a platform administrator may do.
+        var sharedAcrossCompanies =
+            (module == AppPermissions.Roles || module == AppPermissions.Periods) && action != AppPermissions.View;
+
         authorization.AddPolicy(
             AppPolicies.For(module, action),
-            policy => policy.RequirePermission(module, action));
+            policy =>
+            {
+                if (sharedAcrossCompanies)
+                {
+                    policy.RequireRole(AppRoles.Admin);
+                }
+                else
+                {
+                    policy.RequirePermission(module, action);
+                }
+            });
     }
 }
 

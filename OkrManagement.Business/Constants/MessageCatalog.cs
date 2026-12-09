@@ -57,6 +57,21 @@ namespace OkrManagement.Business.Constants
             [Messages.ManagerInvalid] = new(
                 "Bu kişi yönetici olarak atanamaz: var olmalı, kişinin kendisi ya da ona bağlı biri olmamalı.",
                 "This person cannot be the manager: they have to exist, and cannot be the user or someone who reports to them."),
+            [Messages.DepartmentInvalid] = new(
+                "Bu departman seçilemez: var olmalı ve kullanıcıyla aynı şirkette olmalı.",
+                "This department cannot be chosen: it has to exist and belong to the user's company."),
+            [Messages.CompaniesListed] = new("Şirketler listelendi.", "Companies listed."),
+            [Messages.CompanyAdded] = new("Şirket eklendi.", "Company added."),
+            [Messages.CompanyUpdated] = new("Şirket güncellendi.", "Company updated."),
+            [Messages.CompanyNotFound] = new("Şirket bulunamadı.", "Company not found."),
+            [Messages.CompanyNameInvalid] = new(
+                "Şirket adı 1 ile 150 karakter arasında olmalıdır.",
+                "The company name has to be between 1 and 150 characters."),
+            [Messages.CompanyNameTaken] = new("Bu isimde bir şirket zaten var.", "A company with this name already exists."),
+            [Messages.CompanySaveFailed] = new("Şirket kaydedilemedi.", "The company could not be saved."),
+            [Messages.DefaultCompanyCannotBeDeactivated] = new(
+                "Varsayılan şirket pasife alınamaz; yönetici hesabı bu şirkette.",
+                "The default company cannot be deactivated; the administrator account lives in it."),
             [Messages.TooManyRequests] = new(
                 "Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.",
                 "Too many requests. Wait a little and try again."),

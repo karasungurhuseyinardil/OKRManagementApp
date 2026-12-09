@@ -10,6 +10,12 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         {
             builder.Property(c => c.Title).IsRequired().HasMaxLength(300);
 
+            // Restrict: a company is never removed with its people still in it.
+            builder.HasOne(c => c.Company)
+                .WithMany()
+                .HasForeignKey(c => c.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.HasOne(c => c.Status)
                 .WithMany(s => s.CompanyObjectives)
                 .HasForeignKey(c => c.StatusId)
@@ -22,6 +28,12 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         public void Configure(EntityTypeBuilder<OkrObjective> builder)
         {
             builder.Property(o => o.Title).IsRequired().HasMaxLength(300);
+
+            // Restrict: a company is never removed with its people still in it.
+            builder.HasOne(o => o.Company)
+                .WithMany()
+                .HasForeignKey(o => o.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(o => o.Status)
                 .WithMany()

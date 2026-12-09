@@ -24,5 +24,8 @@ namespace OkrManagement.Common.Security
         /// API refuses everything but changing it and signing out.
         /// </summary>
         public const string MustChangePassword = "must_change_password";
+
+        /// <summary>The company the user belongs to. Everything they read and write stays inside it.</summary>
+        public const string CompanyId = "company_id";
     }
 }

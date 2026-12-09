@@ -19,6 +19,12 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
             // that check alone loses a race between two concurrent registrations.
             builder.HasIndex(u => u.EmailAddress).IsUnique();
 
+            // Restrict: a company is never removed with its people still in it.
+            builder.HasOne(u => u.Company)
+                .WithMany()
+                .HasForeignKey(u => u.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.HasOne(u => u.Departments)
                 .WithMany(d => d.Users)
                 .HasForeignKey(u => u.DepartmentID)

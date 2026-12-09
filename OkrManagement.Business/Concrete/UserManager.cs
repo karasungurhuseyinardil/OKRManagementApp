@@ -34,6 +34,8 @@ namespace OkrManagement.Business.Concrete
         private readonly IAuditLogService _auditLog;
         private readonly ICurrentUserService _currentUser;
         private readonly ILogger<UserManager> _logger;
+        private readonly IDepartmentDal _departmentDal;
+        private readonly ICompanyScope _companyScope;
 
         public UserManager(
             IUserDal userDal, 
@@ -49,8 +51,12 @@ namespace OkrManagement.Business.Concrete
             IRefreshTokenDal refreshTokenDal,
             IAuditLogService auditLog,
             ICurrentUserService currentUser,
-            ILogger<UserManager> logger)
+            ILogger<UserManager> logger,
+            IDepartmentDal departmentDal,
+            ICompanyScope companyScope)
         {
+            _departmentDal = departmentDal;
+            _companyScope = companyScope;
             _currentUser = currentUser;
             _userDal = userDal;
             _mapper = mapper;
@@ -80,8 +86,16 @@ namespace OkrManagement.Business.Concrete
         /// reports to the user: the reporting line would loop, and every walk of
         /// the organisation tree would never end.
         /// </summary>
-        private async Task<bool> IsValidManagerAsync(int userId, int managerId)
+        private async Task<bool> IsValidManagerAsync(int userId, int managerId, int companyId)
         {
+            // An administrator sees every company; a reporting line never
+            // crosses from one into another.
+            var direct = await _userDal.GetAsync(u => u.Id == managerId);
+            if (direct is null || direct.CompanyId != companyId)
+            {
+                return false;
+            }
+
             var seen = new HashSet<int> { userId };
             int? current = managerId;
 
@@ -105,6 +119,18 @@ namespace OkrManagement.Business.Concrete
             return true;
         }
 
+        /// <summary>No department, or one of the given company's.</summary>
+        private async Task<bool> IsDepartmentInCompanyAsync(int? departmentId, int companyId)
+        {
+            if (departmentId is not > 0)
+            {
+                return true;
+            }
+
+            var department = await _departmentDal.GetAsync(d => d.Id == departmentId.Value);
+            return department is not null && department.CompanyId == companyId;
+        }
+
         public async Task<IResult> CreateUserAsync(CreateUserViewModel userViewModel)
         {
             try
@@ -114,10 +140,19 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
+                // The company being worked in: the caller's own, or the one an
+                // administrator picked.
+                var companyId = _companyScope.CurrentCompanyId ?? Company.DefaultCompanyId;
+
                 if (userViewModel.ManagerID is > 0 &&
-                    await _userDal.GetAsync(u => u.Id == userViewModel.ManagerID.Value) is null)
+                    (await _userDal.GetAsync(u => u.Id == userViewModel.ManagerID.Value))?.CompanyId != companyId)
                 {
                     return new ErrorResult(Messages.ManagerInvalid, (int)HttpStatusCode.BadRequest);
+                }
+
+                if (!await IsDepartmentInCompanyAsync(userViewModel.DepartmentID, companyId))
+                {
+                    return new ErrorResult(Messages.DepartmentInvalid, (int)HttpStatusCode.BadRequest);
                 }
 
                 // Check if email already exists
@@ -135,8 +170,9 @@ namespace OkrManagement.Business.Concrete
                     LastName = userViewModel.LastName,
                     EmailAddress = userViewModel.EmailAddress,
                     PasswordHash = SimpleAuthenticationManager.HashPassword(userViewModel.Password),
-                    DepartmentID = userViewModel.DepartmentID,
-                    ManagerID = userViewModel.ManagerID,
+                    DepartmentID = userViewModel.DepartmentID is > 0 ? userViewModel.DepartmentID : null,
+                    ManagerID = userViewModel.ManagerID is > 0 ? userViewModel.ManagerID : null,
+                    CompanyId = companyId,
                     IsActive = true,
                     CreatedDate = DateTime.UtcNow,
                     UpdatedDate = DateTime.UtcNow
@@ -205,7 +241,15 @@ namespace OkrManagement.Business.Concrete
                     }
                 }
                 if (userViewModel.DepartmentID.HasValue)
-                    user.DepartmentID = userViewModel.DepartmentID;
+                {
+                    if (!await IsDepartmentInCompanyAsync(userViewModel.DepartmentID, user.CompanyId))
+                    {
+                        await _unitOfWork.RollbackTransactionAsync();
+                        return new ErrorResult(Messages.DepartmentInvalid, (int)HttpStatusCode.BadRequest);
+                    }
+
+                    user.DepartmentID = userViewModel.DepartmentID > 0 ? userViewModel.DepartmentID : null;
+                }
 
                 // Only when the caller names one: an update that leaves it out
                 // keeps the reporting line. 0 removes the manager.
@@ -219,7 +263,7 @@ namespace OkrManagement.Business.Concrete
                     }
                     else if (managerId != user.ManagerID)
                     {
-                        if (!await IsValidManagerAsync(id, managerId))
+                        if (!await IsValidManagerAsync(id, managerId, user.CompanyId))
                         {
                             await _unitOfWork.RollbackTransactionAsync();
                             return new ErrorResult(Messages.ManagerInvalid, (int)HttpStatusCode.BadRequest);

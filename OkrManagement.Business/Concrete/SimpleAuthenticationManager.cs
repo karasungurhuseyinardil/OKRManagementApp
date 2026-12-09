@@ -35,6 +35,7 @@ namespace OkrManagement.Business.Concrete
         private readonly ICurrentUserService _currentUser;
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<SimpleAuthenticationManager> _logger;
+        private readonly ICompanyDal _companyDal;
 
         public SimpleAuthenticationManager(
             IUserService userService,
@@ -46,8 +47,10 @@ namespace OkrManagement.Business.Concrete
             JwtOptions jwtOptions,
             ICurrentUserService currentUser,
             IAuditLogService auditLog,
-            ILogger<SimpleAuthenticationManager> logger)
+            ILogger<SimpleAuthenticationManager> logger,
+            ICompanyDal companyDal)
         {
+            _companyDal = companyDal;
             _userService = userService;
             _tokenService = tokenService;
             _departmentService = departmentService;
@@ -89,6 +92,14 @@ namespace OkrManagement.Business.Concrete
 
         private async Task<IResult> GenerateTokenForUser(User userInDb)
         {
+            // A company that was switched off takes its people's access with it,
+            // at sign-in and at every refresh.
+            var company = await _companyDal.GetAsync(c => c.Id == userInDb.CompanyId);
+            if (company is null || !company.IsActive)
+            {
+                return new ErrorResult(Messages.AccountInactive, (int)HttpStatusCode.Unauthorized);
+            }
+
             var roleNames = (await _userService.GetUserRoleAsync(userInDb.Id) ?? string.Empty)
                 .Split(RoleSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -106,7 +117,8 @@ namespace OkrManagement.Business.Concrete
                 new(ClaimTypes.Email, userInDb.EmailAddress ?? string.Empty),
                 new(AppClaimTypes.IsDepartmentManager, isDepartmentManager ? "true" : "false"),
                 new(AppClaimTypes.SecurityStamp, userInDb.SecurityStamp),
-                new(AppClaimTypes.MustChangePassword, userInDb.MustChangePassword ? "true" : "false")
+                new(AppClaimTypes.MustChangePassword, userInDb.MustChangePassword ? "true" : "false"),
+                new(AppClaimTypes.CompanyId, userInDb.CompanyId.ToString(System.Globalization.CultureInfo.InvariantCulture))
             };
 
             claims.AddRange(roleNames.Select(role => new Claim(ClaimTypes.Role, role)));

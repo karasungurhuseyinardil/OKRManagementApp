@@ -40,6 +40,9 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                     b.Property<int?>("ActorUserId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("CompanyId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp without time zone");
 
@@ -76,9 +79,46 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     b.HasIndex("Action");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("CreatedDate");
 
                     b.ToTable("AuditLogs");
+                });
+
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.Company", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Companies");
                 });
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.CompanyObjective", b =>
@@ -88,6 +128,9 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp without time zone");
@@ -116,6 +159,8 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
 
                     b.HasIndex("PeriodId");
 
@@ -159,6 +204,9 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp without time zone");
 
@@ -183,7 +231,7 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("CompanyId", "Name")
                         .IsUnique();
 
                     b.ToTable("Departments");
@@ -364,6 +412,9 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp without time zone");
 
@@ -391,6 +442,8 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
 
                     b.HasIndex("PeriodId");
 
@@ -668,6 +721,9 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp without time zone");
 
@@ -721,6 +777,8 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("DepartmentID");
 
                     b.HasIndex("EmailAddress")
@@ -760,6 +818,12 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.CompanyObjective", b =>
                 {
+                    b.HasOne("OkrManagement.Entity.Concrete.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("OkrManagement.Entity.Concrete.Period", "Period")
                         .WithMany("CompanyObjectives")
                         .HasForeignKey("PeriodId")
@@ -769,6 +833,8 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                         .WithMany("CompanyObjectives")
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
 
                     b.Navigation("Period");
 
@@ -792,6 +858,17 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                     b.Navigation("CompanyObjective");
 
                     b.Navigation("Objective");
+                });
+
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.Department", b =>
+                {
+                    b.HasOne("OkrManagement.Entity.Concrete.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
                 });
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.KeyResult", b =>
@@ -862,6 +939,12 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.OkrObjective", b =>
                 {
+                    b.HasOne("OkrManagement.Entity.Concrete.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("OkrManagement.Entity.Concrete.Period", "Period")
                         .WithMany("OkrObjectives")
                         .HasForeignKey("PeriodId")
@@ -871,6 +954,8 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                         .WithMany()
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
 
                     b.Navigation("Period");
 
@@ -963,6 +1048,12 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.User", b =>
                 {
+                    b.HasOne("OkrManagement.Entity.Concrete.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("OkrManagement.Entity.Concrete.Department", "Departments")
                         .WithMany("Users")
                         .HasForeignKey("DepartmentID")
@@ -972,6 +1063,8 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                         .WithMany()
                         .HasForeignKey("ManagerID")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
 
                     b.Navigation("Departments");
 

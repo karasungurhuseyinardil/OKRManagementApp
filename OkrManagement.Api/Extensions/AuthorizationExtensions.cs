@@ -34,6 +34,7 @@ namespace OkrManagement.Api.Extensions
         {
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUserService, HttpContextCurrentUserService>();
+            services.AddScoped<ICompanyScope, HttpContextCompanyScope>();
             return services;
         }
     }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
+using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
@@ -17,10 +18,12 @@ namespace OkrManagement.Business.Concrete
         private readonly IUserDal _userDal;
         private readonly IMapper _mapper;
         private readonly ILogger<DepartmentManager> _logger;
+        private readonly ICompanyScope _companyScope;
 
         public DepartmentManager(IDepartmentDal departmentDal, IUserDal userDal, IMapper mapper,
-            ILogger<DepartmentManager> logger)
+            ILogger<DepartmentManager> logger, ICompanyScope companyScope)
         {
+            _companyScope = companyScope;
             _departmentDal = departmentDal;
             _userDal = userDal;
             _mapper = mapper;
@@ -49,8 +52,9 @@ namespace OkrManagement.Business.Concrete
         {
             try
             {
-                // Check duplicate name
-                var existing = await _departmentDal.GetAsync(d => d.Name.ToLower() == departmentViewModel.Name.ToLower() && d.IsActive);
+                // Names are unique within a company, not across them.
+                var companyId = _companyScope.CurrentCompanyId ?? Company.DefaultCompanyId;
+                var existing = await _departmentDal.GetAsync(d => d.CompanyId == companyId && d.Name.ToLower() == departmentViewModel.Name.ToLower() && d.IsActive);
                 if (existing != null)
                 {
                     return new ErrorResult("Bu isimde bir departman zaten mevcut.", (int)HttpStatusCode.BadRequest);
@@ -60,6 +64,7 @@ namespace OkrManagement.Business.Concrete
                 department.CreatedDate = DateTime.UtcNow;
                 department.UpdatedDate = DateTime.UtcNow;
                 department.IsActive = true;
+                department.CompanyId = companyId;
                 department.NormalizedName = SearchNormalizer.Normalize(department.Name);
                 await _departmentDal.AddAsync(department);
 
@@ -86,7 +91,7 @@ namespace OkrManagement.Business.Concrete
                 if (!string.IsNullOrWhiteSpace(departmentViewModel.Name) &&
                     !department.Name.Equals(departmentViewModel.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    var duplicate = await _departmentDal.GetAsync(d => d.Name.ToLower() == departmentViewModel.Name.ToLower() && d.Id != id && d.IsActive);
+                    var duplicate = await _departmentDal.GetAsync(d => d.CompanyId == department.CompanyId && d.Name.ToLower() == departmentViewModel.Name.ToLower() && d.Id != id && d.IsActive);
                     if (duplicate != null)
                     {
                         return new ErrorResult("Bu isimde bir departman zaten mevcut.", (int)HttpStatusCode.BadRequest);

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using OkrManagement.Core.DataAccess.Concrete.EntityFramework;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities;
@@ -106,6 +106,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 .OrderBy(u => u.FirstName).ThenBy(u => u.LastName).ThenBy(u => u.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
+                .Include(u => u.Company)
                 .Include(u => u.Departments)
                 .Include(u => u.Manager)
                 .Include(u => u.UserRoles.Where(ur => ur.IsActive))
@@ -124,6 +125,8 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     LastName = user.LastName,
                     StartWorkDate = user.StartWorkDate,
                     EmailAddress = user.EmailAddress,
+                    CompanyId = user.CompanyId,
+                    CompanyName = user.Company?.Name ?? string.Empty,
                     DepartmentId = user.DepartmentID,
                     DepartmentName = user.Departments?.Name ?? "-",
                     ManagerId = user.ManagerID,

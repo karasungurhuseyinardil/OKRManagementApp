@@ -10,7 +10,14 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         {
             builder.Property(d => d.Name).IsRequired().HasMaxLength(150);
             builder.Property(d => d.NormalizedName).IsRequired().HasMaxLength(150);
-            builder.HasIndex(d => d.Name).IsUnique();
+            // Unique within a company: two companies may both have "Finance".
+            builder.HasIndex(d => new { d.CompanyId, d.Name }).IsUnique();
+
+            // Restrict: a company is never removed with its people still in it.
+            builder.HasOne(d => d.Company)
+                .WithMany()
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 

@@ -29,11 +29,13 @@ namespace OkrManagement.Business.Concrete
         private readonly IAuditLogService _auditLog;
         private readonly IKeyResultOkrObjectiveDal _assignmentDal;
         private readonly ILogger<OkrObjectiveManager> _logger;
+        private readonly IUserDal _userDal;
 
         public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, ICompanyObjectiveDal companyObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IKeyResultDal keyResultDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
             IPeriodService periodService, IProgressRollupService progressRollup,
-            IAuditLogService auditLog, IKeyResultOkrObjectiveDal assignmentDal, ILogger<OkrObjectiveManager> logger)
+            IAuditLogService auditLog, IKeyResultOkrObjectiveDal assignmentDal, ILogger<OkrObjectiveManager> logger, IUserDal userDal)
         {
+            _userDal = userDal;
             _assignmentDal = assignmentDal;
             _objectiveDal = objectiveDal;
             _mapper = mapper;
@@ -71,6 +73,7 @@ namespace OkrManagement.Business.Concrete
                 await _unitOfWork.BeginTransactionAsync();
 
                 var objective = _mapper.Map<OkrObjective>(objectiveViewModel);
+                objective.CompanyId = await CallerCompanyIdAsync();
                 objective.Progress = 0;
                 objective.CreatedDate = DateTime.UtcNow;
                 objective.UpdatedDate = DateTime.UtcNow;
@@ -138,6 +141,7 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 var objective = _mapper.Map<OkrObjective>(objectiveViewModel);
+                objective.CompanyId = await CallerCompanyIdAsync();
                 objective.Progress = 0;
                 objective.CreatedDate = DateTime.UtcNow;
                 objective.UpdatedDate = DateTime.UtcNow;
@@ -325,6 +329,7 @@ namespace OkrManagement.Business.Concrete
                 {
                     var copy = new OkrObjective
                     {
+                        CompanyId = source.CompanyId,
                         Title = source.Title,
                         Weight = source.Weight,
                         Progress = 0,
@@ -623,6 +628,13 @@ namespace OkrManagement.Business.Concrete
         /// exists and sits in the same cycle. Linked across cycles, one quarter's
         /// work would move another quarter's number.
         /// </summary>
+        /// <summary>
+        /// The company of whoever is calling. An objective belongs to its owner's
+        /// company, and the owner of a new one is always the caller.
+        /// </summary>
+        private async Task<int> CallerCompanyIdAsync() =>
+            (await _userDal.GetAsync(u => u.Id == _currentUser.UserId))?.CompanyId ?? Company.DefaultCompanyId;
+
         private async Task<IResult?> CheckCompanyObjectiveLinkAsync(int companyObjectiveId, int? periodId)
         {
             var companyObjective = await _companyObjectiveDal.GetAsync(co => co.Id == companyObjectiveId && co.IsActive);
@@ -635,6 +647,13 @@ namespace OkrManagement.Business.Concrete
             if (companyObjective.PeriodId != periodId)
             {
                 return new ErrorResult(Messages.CompanyObjectiveInOtherPeriod, (int)HttpStatusCode.BadRequest);
+            }
+
+            // Only a company's own objectives count towards its goals. Callers
+            // held to one company cannot see another's; this covers the rest.
+            if (await CallerCompanyIdAsync() != companyObjective.CompanyId)
+            {
+                return new ErrorResult(Messages.CompanyObjectiveNotFound, (int)HttpStatusCode.NotFound);
             }
 
             return null;

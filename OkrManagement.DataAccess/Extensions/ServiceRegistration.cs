@@ -1,6 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OkrManagement.Core.Abstractions;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.DataAccess.Concrete.Context;
 using OkrManagement.DataAccess.Concrete.EntityFramework;
@@ -22,6 +25,10 @@ namespace OkrManagement.DataAccess.Extensions
                 DatabaseProviders.UsePostgresTimestamps();
             }
 
+            // The API replaces this with the signed-in caller's company; anything
+            // else using the data layer on its own reads every company.
+            services.TryAddScoped<ICompanyScope>(_ => UnscopedCompanyScope.Instance);
+
             services.AddDbContext<OkrManagementContext>(options =>
             {
                 if (provider == DatabaseProvider.Postgres)
@@ -32,8 +39,14 @@ namespace OkrManagement.DataAccess.Extensions
                 {
                     options.UseSqlite(connectionString);
                 }
+
+                // Tokens and notifications hang off a user without a filter of
+                // their own on purpose: they are looked up by their owner's id
+                // or by token, before any company is known.
+                options.ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
             });
 
+            services.AddScoped<ICompanyDal, EfCompanyDal>();
             services.AddScoped<IDepartmentDal, EfDepartmentDal>();
             services.AddScoped<IRoleDal, EfRoleDal>();
             services.AddScoped<IUserDal, EfUserDal>();
