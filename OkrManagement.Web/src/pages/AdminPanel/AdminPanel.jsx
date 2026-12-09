@@ -54,6 +54,7 @@ import {
 } from 'lucide-react';
 import CompaniesTab from './CompaniesTab';
 import UserImportModal from './UserImportModal';
+import DepartmentManagerPicker from './DepartmentManagerPicker';
 import './AdminPanel.css';
 
 // Mirrors AuditAction in OkrManagement.Common; the API filters by name.
@@ -134,6 +135,8 @@ const AdminPanel = () => {
     const canAddDepartments = hasPermission('Departments.Add');
     const canEditDepartments = hasPermission('Departments.Edit');
     const canDeleteDepartments = hasPermission('Departments.Delete');
+    // Choosing a manager searches people, so it needs both rights.
+    const canPickDepartmentManager = canEditDepartments && hasPermission('Users.View');
 
     const canAddPeriods = isAdmin && hasPermission('Periods.Add');
     const canEditPeriods = isAdmin && hasPermission('Periods.Edit');
@@ -820,7 +823,10 @@ const AdminPanel = () => {
     };
 
     const handleEditDepartment = (dept) => {
-        setEditingDepartment({ ...dept });
+        const manager = dept.departmentManagerId
+            ? { id: dept.departmentManagerId, name: dept.departmentManagerName || `#${dept.departmentManagerId}` }
+            : null;
+        setEditingDepartment({ ...dept, manager, originalName: dept.name });
         setIsEditDeptModalOpen(true);
     };
 
@@ -828,9 +834,18 @@ const AdminPanel = () => {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await departmentService.update(editingDepartment.id, { name: editingDepartment.name });
+            let message = 'admin.departmentUpdated';
+            if (editingDepartment.name !== editingDepartment.originalName) {
+                await departmentService.update(editingDepartment.id, { name: editingDepartment.name });
+            }
+            const managerId = editingDepartment.manager?.id ?? null;
+            if (canPickDepartmentManager && managerId !== (editingDepartment.departmentManagerId ?? null)) {
+                // Says when the person still needs the Manager role to set objectives.
+                const result = await departmentService.setManager(editingDepartment.id, managerId);
+                message = result?.message || message;
+            }
             await fetchDepartments();
-            notifySuccess('admin.departmentUpdated');
+            notifySuccess(message);
             setIsEditDeptModalOpen(false);
             setEditingDepartment(null);
         } catch (err) {
@@ -1210,6 +1225,7 @@ const AdminPanel = () => {
                                 <tr>
                                     <th>{t('admin.colId')}</th>
                                     <th>{t('admin.colName')}</th>
+                                    <th>{t('admin.colDepartmentManager')}</th>
                                     <th>{t('admin.colActions')}</th>
                                 </tr>
                             </thead>
@@ -1218,6 +1234,7 @@ const AdminPanel = () => {
                                     <tr key={dept.id}>
                                         <td>{dept.id}</td>
                                         <td><strong>{dept.name}</strong></td>
+                                        <td>{dept.departmentManagerName || <span className="muted">{t('admin.departmentManagerNone')}</span>}</td>
                                         <td>
                                             <div className="admin-user-actions">
                                                 <button
@@ -2133,6 +2150,15 @@ const AdminPanel = () => {
                                         required
                                     />
                                 </div>
+                                {canPickDepartmentManager && (
+                                    <div className="form-group">
+                                        <label className="form-label">{t('admin.departmentManagerLabel')}</label>
+                                        <DepartmentManagerPicker
+                                            value={editingDepartment.manager}
+                                            onChange={(manager) => setEditingDepartment({ ...editingDepartment, manager })}
+                                        />
+                                    </div>
+                                )}
                             </div>
                             <div className="modal-footer">
                                 <button

@@ -76,6 +76,10 @@ namespace OkrManagement.Business.Constants
             [Messages.ImportValueTooLong] = new("En fazla {0} karakter olabilir.", "At most {0} characters."),
             [Messages.ImportEmailInvalid] = new("Geçerli bir e-posta adresi değil.", "Not a valid e-mail address."),
             [Messages.ImportEmailRepeated] = new("Bu e-posta dosyada {0}. satırda da var.", "This e-mail is also on row {0} of the file."),
+            [Messages.ImportHeadValueInvalid] = new("\"{0}\" anlaşılmadı; Evet ya da Hayır yazın.", "\"{0}\" is not understood; write Yes or No."),
+            [Messages.ImportHeadNeedsDepartment] = new("Departmanı yönetecek kişinin departmanı da yazılmalıdır.", "Someone who runs a department needs that department filled in."),
+            [Messages.ImportHeadRepeated] = new("Bu departmanı {0}. satır zaten yönetiyor.", "Row {0} already runs this department."),
+            [Messages.ImportHeadNotAllowed] = new("Departman yöneticisi atama yetkiniz yok.", "You may not choose who runs a department."),
             [Messages.ImportDepartmentUnknown] = new("\"{0}\" adında bir departman yok.", "There is no department called \"{0}\"."),
             [Messages.ImportRoleUnknown] = new("\"{0}\" adında bir rol yok.", "There is no role called \"{0}\"."),
             [Messages.ImportRoleNotAllowed] = new("{0} rolünü verme yetkiniz yok.", "You are not allowed to grant the {0} role."),
@@ -138,6 +142,14 @@ namespace OkrManagement.Business.Constants
             [Messages.DepartmentDeleted] = new("Departman başarılı bir şekilde silindi.", "Department deleted."),
             [Messages.DepartmentUpdated] = new("Departman başarılı bir şekilde güncellendi.", "Department updated."),
             [Messages.DepartmentNotFound] = new("Departman bulunamadı", "Department not found"),
+            [Messages.DepartmentManagerSet] = new("{0} departmanının yöneticisi artık {1}.", "{1} now runs {0}."),
+            [Messages.DepartmentManagerSetNeedsRole] = new(
+                "{0} departmanının yöneticisi artık {1}. Departman hedefi açabilmesi için Manager rolü de verin.",
+                "{1} now runs {0}. Give them the Manager role too, so they can set the department's objectives."),
+            [Messages.DepartmentManagerCleared] = new("{0} departmanının yöneticisi kaldırıldı.", "{0} no longer has a manager."),
+            [Messages.DepartmentManagerInvalid] = new(
+                "Yönetici, bu şirketin aktif bir kullanıcısı olmalıdır.",
+                "The manager must be an active user of this company."),
             [Messages.DepartmentIdFetched] = new("Departman ID başarıyla alındı.", "Department id retrieved."),
             [Messages.DepartmentHasActiveUsers] = new(
                 "Bu departmanda {0} aktif kullanıcı var. Önce kullanıcıları başka departmana taşıyın.",
@@ -305,6 +317,7 @@ namespace OkrManagement.Business.Constants
             [AuditMessages.ActionPeriodReopened] = new("Dönem yeniden açıldı", "Period reopened"),
             [AuditMessages.ActionPasswordChanged] = new("Şifre değiştirildi", "Password changed"),
             [AuditMessages.ActionPasswordReset] = new("Şifre sıfırlandı", "Password reset"),
+            [AuditMessages.ActionDepartmentManagerChanged] = new("Departman yöneticisi değişti", "Department manager changed"),
             [AuditMessages.ActionPasswordResetByEmail] = new("Şifre e-postayla sıfırlandı", "Password reset by e-mail"),
 
             // What happened, in one line
@@ -332,6 +345,8 @@ namespace OkrManagement.Business.Constants
                 "{0} company objective(s) carried over to {1}."),
             [AuditMessages.SummaryPasswordChanged] = new("Şifre değiştirildi: {0}", "Password changed: {0}"),
             [AuditMessages.SummaryPasswordReset] = new("Şifre sıfırlandı: {0}", "Password reset: {0}"),
+            [AuditMessages.SummaryDepartmentManagerSet] = new("{0} departmanının yöneticisi: {1}", "{0} is now run by {1}"),
+            [AuditMessages.SummaryDepartmentManagerCleared] = new("{0} departmanının yöneticisi kaldırıldı", "{0} no longer has a manager"),
             [AuditMessages.SummaryPasswordResetByEmail] = new("Şifre e-postadaki bağlantıyla sıfırlandı: {0}", "Password reset with the e-mailed link: {0}"),
 
             // What lands in the notification box

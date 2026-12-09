@@ -13,6 +13,9 @@ namespace OkrManagement.Business.Abstract
 
         Task<IResult> DeleteDepartmentAsync(int id);
 
+        /// <summary>Names who runs the department, or with null, that nobody does.</summary>
+        Task<IResult> SetDepartmentManagerAsync(int id, int? userId);
+
         Task<int?> GetDepartmentIdByNameAsync(string departmentName);
 
         Task<bool> IsUserDepartmentManagerAsync(int id);

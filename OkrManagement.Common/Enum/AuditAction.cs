@@ -31,6 +31,8 @@
 
         PasswordChanged = 40,
         PasswordReset = 41,
-        PasswordResetByEmail = 42
+        PasswordResetByEmail = 42,
+
+        DepartmentManagerChanged = 50
     }
 }

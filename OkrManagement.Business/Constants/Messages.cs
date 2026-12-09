@@ -88,6 +88,10 @@ namespace OkrManagement.Business.Constants
         public const string ImportEmailInvalid = "ImportEmailInvalid";
         public const string ImportEmailRepeated = "ImportEmailRepeated";
         public const string ImportDepartmentUnknown = "ImportDepartmentUnknown";
+        public const string ImportHeadValueInvalid = "ImportHeadValueInvalid";
+        public const string ImportHeadNeedsDepartment = "ImportHeadNeedsDepartment";
+        public const string ImportHeadRepeated = "ImportHeadRepeated";
+        public const string ImportHeadNotAllowed = "ImportHeadNotAllowed";
         public const string ImportRoleUnknown = "ImportRoleUnknown";
         public const string ImportRoleNotAllowed = "ImportRoleNotAllowed";
         public const string ImportManagerSelf = "ImportManagerSelf";
@@ -114,6 +118,10 @@ namespace OkrManagement.Business.Constants
 
         /// <summary>Takes the number of users still in the department.</summary>
         public const string DepartmentHasActiveUsers = "DepartmentHasActiveUsers";
+        public const string DepartmentManagerSet = "DepartmentManagerSet";
+        public const string DepartmentManagerCleared = "DepartmentManagerCleared";
+        public const string DepartmentManagerSetNeedsRole = "DepartmentManagerSetNeedsRole";
+        public const string DepartmentManagerInvalid = "DepartmentManagerInvalid";
 
         public const string PeriodsListed = "PeriodsListed";
         public const string PeriodsFailedListed = "PeriodsFailedListed";

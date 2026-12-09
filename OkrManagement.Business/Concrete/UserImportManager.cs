@@ -27,7 +27,7 @@ namespace OkrManagement.Business.Concrete
         private const string SheetName = "Kullanıcılar";
         private const string ListsSheetName = "Listeler";
 
-        private enum Field { FirstName, LastName, Email, Department, ManagerEmail, Role, StartDate }
+        private enum Field { FirstName, LastName, Email, Department, ManagerEmail, Role, StartDate, HeadsDepartment }
 
         /// <summary>Headings, Turkish then English. Matching ignores case, Turkish letters, spaces, dashes and "*".</summary>
         private static readonly (Field Field, string Turkish, string English, bool Required, string[] Aliases)[] Columns =
@@ -41,7 +41,13 @@ namespace OkrManagement.Business.Concrete
             (Field.Role, "Rol", "Role", false, ["rol", "role"]),
             (Field.StartDate, "İşe başlama tarihi", "Start date", false,
                 ["isebaslamatarihi", "isebaslama", "baslamatarihi", "startdate", "startworkdate"]),
+            (Field.HeadsDepartment, "Departmanı yönetir", "Runs the department", false,
+                ["departmaniyonetir", "departmanyoneticisi", "departmanbaskani", "birimyoneticisi",
+                 "runsthedepartment", "runsdepartment", "departmenthead", "departmentmanager", "headofdepartment"]),
         ];
+
+        private static readonly HashSet<string> Yes = ["evet", "e", "yes", "y", "x", "1", "true", "dogru"];
+        private static readonly HashSet<string> No = ["hayir", "h", "no", "n", "0", "false", "yanlis"];
 
         /// <summary>Turkish names people may write for the built-in roles.</summary>
         private static readonly string[] DateFormats =
@@ -101,6 +107,10 @@ namespace OkrManagement.Business.Concrete
 
         private int CompanyId => _companyScope.CurrentCompanyId ?? Company.DefaultCompanyId;
 
+        private bool CanChooseDepartmentManagers() =>
+            _currentUser.IsInRole(AppRoles.Admin) ||
+            _currentUser.HasPermission(AppPermissions.For(AppPermissions.Departments, AppPermissions.Edit));
+
         private bool CanGrantRoles() =>
             _currentUser.IsInRole(AppRoles.Admin) ||
             _currentUser.HasPermission(AppPermissions.For(AppPermissions.Users, AppPermissions.Delete));
@@ -136,6 +146,7 @@ namespace OkrManagement.Business.Concrete
                 if (departments.Count > 0) sheet.Cell(2, 4).Value = departments[0];
                 sheet.Cell(2, 6).Value = AppRoles.User;
                 sheet.Cell(2, 7).Value = new DateTime(2027, 1, 4);
+                sheet.Cell(2, 8).Value = English ? "No" : "Hayır";
                 sheet.Range(2, 7, MaxRows + 1, 7).Style.DateFormat.Format = "dd.MM.yyyy";
                 sheet.Row(2).Style.Font.Italic = true;
                 sheet.Row(2).Style.Font.FontColor = XLColor.Gray;
@@ -143,6 +154,9 @@ namespace OkrManagement.Business.Concrete
                 var lists = workbook.Worksheets.Add(English ? "Lists" : ListsSheetName);
                 lists.Cell(1, 1).Value = English ? "Departments" : "Departmanlar";
                 lists.Cell(1, 2).Value = English ? "Roles" : "Roller";
+                lists.Cell(1, 3).Value = English ? "Yes / No" : "Evet / Hayır";
+                lists.Cell(2, 3).Value = English ? "Yes" : "Evet";
+                lists.Cell(3, 3).Value = English ? "No" : "Hayır";
                 lists.Row(1).Style.Font.Bold = true;
                 for (var i = 0; i < departments.Count; i++) lists.Cell(i + 2, 1).Value = departments[i];
                 for (var i = 0; i < roles.Count; i++) lists.Cell(i + 2, 2).Value = roles[i];
@@ -158,6 +172,7 @@ namespace OkrManagement.Business.Concrete
                     sheet.Range(2, 6, lastRow, 6).CreateDataValidation()
                         .List(lists.Range(2, 2, roles.Count + 1, 2), true);
                 }
+                sheet.Range(2, 8, lastRow, 8).CreateDataValidation().List(lists.Range(2, 3, 3, 3), true);
 
                 var help = workbook.Worksheets.Add(English ? "How to" : "Açıklama");
                 var lines = English
@@ -169,6 +184,7 @@ namespace OkrManagement.Business.Concrete
                         "Manager e-mail: an existing user of the company, or someone else in this file. Leave empty for none.",
                         "Role: User when left empty.",
                         "Start date: a date cell, or text such as 04.01.2027 or 2027-01-04. May be left empty.",
+                        "Runs the department: Yes for the one person who manages their department and sets its objectives; give them the Manager role too. No when left empty.",
                         $"At most {MaxRows} rows per file. If any row has a problem, no one is created; fix the rows shown and upload again.",
                         "Everyone created gets an e-mail with a link to choose their password.",
                     }
@@ -180,6 +196,7 @@ namespace OkrManagement.Business.Concrete
                         "Yönetici e-postası: şirketteki mevcut bir kullanıcı ya da bu dosyadaki başka bir kişi. Boş bırakılabilir.",
                         "Rol: boş bırakılırsa User.",
                         "İşe başlama tarihi: tarih hücresi ya da 04.01.2027 / 2027-01-04 gibi bir metin. Boş bırakılabilir.",
+                        "Departmanı yönetir: departmanını yönetip hedeflerini belirleyecek tek kişi için Evet; ona Rol olarak Manager da verin. Boş bırakılırsa Hayır.",
                         $"Bir dosyada en fazla {MaxRows} satır olabilir. Bir satırda bile hata varsa kimse açılmaz; gösterilen satırları düzeltip yeniden yükleyin.",
                         "Açılan herkese şifresini belirleyeceği bir bağlantı e-postayla gönderilir.",
                     };
@@ -188,7 +205,7 @@ namespace OkrManagement.Business.Concrete
 
                 sheet.Columns(1, Columns.Length).Width = 26;
                 sheet.SheetView.FreezeRows(1);
-                lists.Columns(1, 2).AdjustToContents();
+                lists.Columns(1, 3).AdjustToContents();
                 sheet.SetTabActive();
 
                 using var stream = new MemoryStream();
@@ -214,6 +231,8 @@ namespace OkrManagement.Business.Concrete
             public string Role = "";
             public string StartDate = "";
             public DateTime? StartDateValue;
+            public string HeadsDepartment = "";
+            public bool Heads;
 
             public int? DepartmentId;
             public int? ExistingManagerId;
@@ -357,6 +376,7 @@ namespace OkrManagement.Business.Concrete
                     ManagerEmail = Read(xlRow, Field.ManagerEmail),
                     Role = Read(xlRow, Field.Role),
                     StartDate = Read(xlRow, Field.StartDate),
+                    HeadsDepartment = Read(xlRow, Field.HeadsDepartment),
                 };
 
                 // A real date cell needs no parsing, whatever format it is shown in.
@@ -367,7 +387,7 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 // Blank rows between entries are skipped, not reported.
-                if (row is { FirstName: "", LastName: "", Email: "", Department: "", ManagerEmail: "", Role: "", StartDate: "" })
+                if (row is { FirstName: "", LastName: "", Email: "", Department: "", ManagerEmail: "", Role: "", StartDate: "", HeadsDepartment: "" })
                 {
                     continue;
                 }
@@ -469,6 +489,51 @@ namespace OkrManagement.Business.Concrete
                 }
             }
 
+            // Who runs which department: one person per department, in a department of theirs.
+            var canChooseHeads = CanChooseDepartmentManagers();
+            var headByDepartment = new Dictionary<int, Row>();
+
+            foreach (var row in rows.Where(r => r.HeadsDepartment.Length > 0))
+            {
+                var answer = SearchNormalizer.Normalize(row.HeadsDepartment);
+                if (No.Contains(answer))
+                {
+                    continue;
+                }
+
+                if (!Yes.Contains(answer))
+                {
+                    Fail(row, Field.HeadsDepartment, Messages.ImportHeadValueInvalid, row.HeadsDepartment);
+                    continue;
+                }
+
+                if (!canChooseHeads)
+                {
+                    Fail(row, Field.HeadsDepartment, Messages.ImportHeadNotAllowed);
+                    continue;
+                }
+
+                if (row.Department.Length == 0)
+                {
+                    Fail(row, Field.HeadsDepartment, Messages.ImportHeadNeedsDepartment);
+                    continue;
+                }
+
+                if (row.DepartmentId is not int departmentId)
+                {
+                    continue; // The department itself is already reported.
+                }
+
+                if (headByDepartment.TryGetValue(departmentId, out var first))
+                {
+                    Fail(row, Field.HeadsDepartment, Messages.ImportHeadRepeated, first.Number);
+                    continue;
+                }
+
+                headByDepartment[departmentId] = row;
+                row.Heads = true;
+            }
+
             // Managers: someone else in the file, or a user the company already has.
             var outside = rows
                 .Where(r => r.ManagerEmail.Length > 0 && !byEmail.ContainsKey(r.ManagerEmail))
@@ -557,7 +622,28 @@ namespace OkrManagement.Business.Concrete
                 await _userRoleDal.AddAsync(new UserRole { UserId = row.Created!.Id, RoleId = row.RoleId, IsActive = true });
             }
 
+            var headed = new List<(Department Department, Row Row)>();
+            foreach (var row in rows.Where(r => r.Heads))
+            {
+                var department = await _departmentDal.GetAsync(d => d.Id == row.DepartmentId);
+                if (department is null)
+                {
+                    continue;
+                }
+
+                department.DepartmentManagerID = row.Created!.Id;
+                department.UpdatedDate = now;
+                await _departmentDal.UpdateAsync(department);
+                headed.Add((department, row));
+            }
+
             await _unitOfWork.CommitTransactionAsync();
+
+            foreach (var (department, row) in headed)
+            {
+                await _auditLog.RecordAsync(AuditAction.DepartmentManagerChanged, nameof(Department), department.Id,
+                    AuditMessages.SummaryDepartmentManagerSet, [department.Name, $"{row.FirstName} {row.LastName}"]);
+            }
 
             foreach (var row in rows)
             {

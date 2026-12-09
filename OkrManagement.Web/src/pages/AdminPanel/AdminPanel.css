@@ -902,3 +902,17 @@ select.form-input option {
     max-height: 280px;
     overflow: auto;
 }
+
+/* Department manager picker */
+.dept-manager-picker { display: flex; flex-direction: column; gap: 0.5rem; }
+.dept-manager-current { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
+.dept-manager-current .muted, .admin-table .muted { color: var(--text-muted); }
+.dept-manager-search { position: relative; display: flex; align-items: center; }
+.dept-manager-search svg { position: absolute; left: 0.75rem; color: var(--text-muted); pointer-events: none; }
+.dept-manager-search .form-input { padding-left: 2.25rem; width: 100%; }
+.dept-manager-results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--glass-border); border-radius: var(--radius-md); max-height: 220px; overflow-y: auto; }
+.dept-manager-results li + li { border-top: 1px solid var(--glass-border); }
+.dept-manager-results button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0.5rem 0.75rem; background: none; border: 0; cursor: pointer; text-align: left; color: inherit; }
+.dept-manager-results button:hover, .dept-manager-results button:focus-visible { background: var(--surface-hover); }
+.dept-manager-results span { font-size: 0.8rem; color: var(--text-muted); }
+.dept-manager-hint { margin: 0; font-size: 0.8rem; color: var(--text-muted); }

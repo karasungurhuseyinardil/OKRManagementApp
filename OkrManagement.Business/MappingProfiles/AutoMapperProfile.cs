@@ -17,7 +17,8 @@ namespace OkrManagement.Business.MappingProfiles
     {
         public AutoMapperProfile()
         {
-            CreateMap<DepartmentViewModel, Department>();
+            CreateMap<DepartmentViewModel, Department>()
+                .ForMember(dest => dest.DepartmentManagerID, opt => opt.Ignore());
             CreateMap<Department, DepartmentViewModel>();
 
             CreateMap<UserViewModel, User>()

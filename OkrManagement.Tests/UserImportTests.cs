@@ -11,7 +11,7 @@ namespace OkrManagement.Tests;
 public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactory>
 {
     private static readonly string[] Headers =
-        ["Ad *", "Soyad *", "E-posta *", "Departman", "Yönetici e-postası", "Rol", "İşe başlama tarihi"];
+        ["Ad *", "Soyad *", "E-posta *", "Departman", "Yönetici e-postası", "Rol", "İşe başlama tarihi", "Departmanı yönetir"];
 
     private readonly MailCapturingApiFactory _factory;
 
@@ -124,7 +124,11 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
             ["Döngü", "İki", "loop.b@import.test", "", "loop.a@import.test", "", ""],
             ["Kayıp", "Yönetici", "lost@import.test", "", "nobody@import.test", "", ""],
             ["Tarih", "Bozuk", "bad.date@import.test", "", "", "", "31.31.2027"],
-            ["Rol", "Yok", "bad.role@import.test", "", "", "Kral", ""]));
+            ["Rol", "Yok", "bad.role@import.test", "", "", "Kral", ""],
+            ["Baş", "Belirsiz", "head.maybe@import.test", "QA", "", "", "", "Belki"],
+            ["Baş", "Birimsiz", "head.nodept@import.test", "", "", "", "", "Evet"],
+            ["Baş", "Bir", "head.one@import.test", "QA", "", "Manager", "", "evet"],
+            ["Baş", "İki", "head.two@import.test", "QA", "", "Manager", "", "x"]));
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
 
@@ -142,6 +146,10 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
         Assert.Contains((10, "Yönetici e-postası"), errors);
         Assert.Contains((11, "İşe başlama tarihi"), errors);
         Assert.Contains((12, "Rol"), errors);
+        Assert.Contains((13, "Departmanı yönetir"), errors);
+        Assert.Contains((14, "Departmanı yönetir"), errors);
+        Assert.DoesNotContain(errors, e => e.Row == 15);
+        Assert.Contains((16, "Departmanı yönetir"), errors);
         Assert.DoesNotContain(errors, e => e.Row == 2);
 
         Assert.Null(await FindUserAsync(admin, "good.row@import.test"));
@@ -153,7 +161,7 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
         using var admin = await CreateAdminClientAsync();
 
         var response = await UploadAsync(admin, Workbook(
-            ["Ece", "Lider", "ece.lider@import.test", "Engineering", "manager@example.com", "Manager", new DateTime(2027, 1, 4)],
+            ["Ece", "Lider", "ece.lider@import.test", "Engineering", "manager@example.com", "Manager", new DateTime(2027, 1, 4), "Evet"],
             ["Can", "Uzman", "can.uzman@import.test", "Engineering", "ece.lider@import.test", "", "2027-02-01"],
             ["Deniz", "Uzman", "deniz.uzman@import.test", "qa", "ece.lider@import.test", "kullanıcı", ""]));
 
@@ -173,6 +181,11 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
         Assert.Equal("QA", other.Value.GetProperty("departmentName").GetString());
         Assert.Contains("Manager", lead.Value.GetProperty("role").EnumerateArray().Select(r => r.GetString()));
         Assert.Equal(new DateTime(2027, 2, 1), specialist.Value.GetProperty("startWorkDate").GetDateTime().Date);
+
+        // Ece now runs Engineering.
+        var departments = (await admin.GetFromJsonAsync<JsonElement>("/api/Department")).GetProperty("data");
+        var engineering = departments.EnumerateArray().Single(d => d.GetProperty("name").GetString() == "Engineering");
+        Assert.Equal(lead.Value.GetProperty("id").GetInt32(), engineering.GetProperty("departmentManagerId").GetInt32());
 
         // The invitation goes out in the background; its link sets the first password.
         EmailMessage? invite = null;

@@ -13,6 +13,11 @@ const departmentService = {
         const response = await axiosInstance.put(`/Department/${id}`, data);
         return response.data;
     },
+    /** Who runs the department; null leaves it without a manager. */
+    setManager: async (id, userId) => {
+        const response = await axiosInstance.put(`/Department/${id}/manager`, { userId });
+        return response.data;
+    },
     delete: async (id) => {
         const response = await axiosInstance.delete(`/Department/${id}`);
         return response.data;

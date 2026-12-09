@@ -53,6 +53,18 @@ namespace OkrManagement.Api.Controllers
         }
 
         /// <summary>
+        /// Choose who runs a department, or with a null user, that nobody does.
+        /// </summary>
+        [HttpPut("{id}/manager")]
+        [Authorize(Policy = AppPolicies.DepartmentsEdit)]
+        public async Task<IActionResult> SetDepartmentManager(int id, [FromBody] DepartmentManagerViewModel body)
+        {
+            var result = await _departmentService.SetDepartmentManagerAsync(id, body.UserId);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
         /// Delete a department
         /// </summary>
         [HttpDelete("{id}")]

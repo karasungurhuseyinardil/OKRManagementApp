@@ -2,6 +2,8 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using OkrManagement.Business.Abstract;
+using OkrManagement.Common.Enum;
+using OkrManagement.Common.Security;
 using OkrManagement.Business.Constants;
 using OkrManagement.Core.Abstractions;
 using OkrManagement.Core.Utilities;
@@ -19,11 +21,18 @@ namespace OkrManagement.Business.Concrete
         private readonly IMapper _mapper;
         private readonly ILogger<DepartmentManager> _logger;
         private readonly ICompanyScope _companyScope;
+        private readonly IAuditLogService _auditLog;
+        private readonly IUserRoleDal _userRoleDal;
+        private readonly IRoleDal _roleDal;
 
         public DepartmentManager(IDepartmentDal departmentDal, IUserDal userDal, IMapper mapper,
-            ILogger<DepartmentManager> logger, ICompanyScope companyScope)
+            ILogger<DepartmentManager> logger, ICompanyScope companyScope, IAuditLogService auditLog,
+            IUserRoleDal userRoleDal, IRoleDal roleDal)
         {
+            _userRoleDal = userRoleDal;
+            _roleDal = roleDal;
             _companyScope = companyScope;
+            _auditLog = auditLog;
             _departmentDal = departmentDal;
             _userDal = userDal;
             _mapper = mapper;
@@ -36,6 +45,26 @@ namespace OkrManagement.Business.Concrete
             {
                 var departments = await _departmentDal.GetAllAsync(d => d.IsActive);
                 var departmentViewModels = _mapper.Map<List<DepartmentViewModel>>(departments);
+
+                var managerIds = departments
+                    .Where(d => d.DepartmentManagerID != null)
+                    .Select(d => d.DepartmentManagerID!.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (managerIds.Count > 0)
+                {
+                    var names = (await _userDal.GetAllAsync(u => managerIds.Contains(u.Id)))
+                        .ToDictionary(u => u.Id, u => $"{u.FirstName} {u.LastName}");
+
+                    foreach (var viewModel in departmentViewModels)
+                    {
+                        if (viewModel.DepartmentManagerId is int managerId && names.TryGetValue(managerId, out var name))
+                        {
+                            viewModel.DepartmentManagerName = name;
+                        }
+                    }
+                }
                 return new SuccessDataResult<List<DepartmentViewModel>>(departmentViewModels, "Departmanlar listelendi.");
             }
             catch (Exception ex)
@@ -141,6 +170,86 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "DepartmentManager.DeleteDepartmentAsync failed.");
                 return new ErrorResult(Messages.DepartmentDeleteFailed, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        public async Task<IResult> SetDepartmentManagerAsync(int id, int? userId)
+        {
+            try
+            {
+                var department = await _departmentDal.GetAsync(d => d.Id == id && d.IsActive);
+                if (department == null)
+                {
+                    return new ErrorResult(Messages.DepartmentNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                User? manager = null;
+                if (userId is int managerId)
+                {
+                    // Someone of the department's own company, and still working there.
+                    manager = await _userDal.GetAsync(u =>
+                        u.Id == managerId && u.IsActive && u.CompanyId == department.CompanyId);
+
+                    if (manager == null)
+                    {
+                        return new ErrorResult(Messages.DepartmentManagerInvalid, (int)HttpStatusCode.BadRequest);
+                    }
+                }
+
+                var managerName = manager is null ? null : $"{manager.FirstName} {manager.LastName}";
+
+                if (department.DepartmentManagerID != userId)
+                {
+                    department.DepartmentManagerID = userId;
+                    department.UpdatedDate = DateTime.UtcNow;
+                    await _departmentDal.UpdateAsync(department);
+
+                    if (manager is null)
+                    {
+                        await _auditLog.RecordAsync(AuditAction.DepartmentManagerChanged, nameof(Department), department.Id,
+                            AuditMessages.SummaryDepartmentManagerCleared, [department.Name]);
+                    }
+                    else
+                    {
+                        await _auditLog.RecordAsync(AuditAction.DepartmentManagerChanged, nameof(Department), department.Id,
+                            AuditMessages.SummaryDepartmentManagerSet, [department.Name, managerName]);
+                    }
+                }
+
+                if (manager is null)
+                {
+                    return new SuccessResult(Messages.DepartmentManagerCleared, [department.Name]);
+                }
+
+                // Saved either way, but someone whose roles do not let them add team
+                // objectives cannot set the department's yet; say so.
+                return await CanAddTeamObjectivesAsync(manager.Id)
+                    ? new SuccessResult(Messages.DepartmentManagerSet, [department.Name, managerName])
+                    : new SuccessResult(Messages.DepartmentManagerSetNeedsRole, [department.Name, managerName]);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "DepartmentManager.SetDepartmentManagerAsync failed.");
+                return new ErrorResult(Messages.DepartmentUpdateFailed, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        private async Task<bool> CanAddTeamObjectivesAsync(int userId)
+        {
+            var roleIds = (await _userRoleDal.GetAllAsync(ur => ur.UserId == userId && ur.IsActive))
+                .Select(ur => ur.RoleId)
+                .ToList();
+
+            if (roleIds.Count == 0)
+            {
+                return false;
+            }
+
+            var needed = AppPermissions.For(AppPermissions.TeamOkrs, AppPermissions.Add);
+
+            return (await _roleDal.GetAllAsync(r => roleIds.Contains(r.Id)))
+                .Any(r => r.Name == AppRoles.Admin ||
+                          (r.Permissions ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                              .Contains(needed, StringComparer.OrdinalIgnoreCase));
         }
 
         public async Task<int?> GetDepartmentIdByNameAsync(string departmentName)
