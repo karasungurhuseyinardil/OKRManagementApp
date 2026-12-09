@@ -51,7 +51,7 @@ class OkrListView extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          _PeriodPicker(periods: periods, selected: period),
+          PeriodPicker(periods: periods, selected: period),
           if (period.isClosed) ...[
             const SizedBox(height: 8),
             Row(children: [
@@ -92,8 +92,9 @@ class OkrListView extends ConsumerWidget {
   }
 }
 
-class _PeriodPicker extends ConsumerWidget {
-  const _PeriodPicker({required this.periods, required this.selected});
+/// Picks the period a screen shows; every period-scoped screen shares the choice.
+class PeriodPicker extends ConsumerWidget {
+  const PeriodPicker({super.key, required this.periods, required this.selected});
 
   final List<Period> periods;
   final Period selected;

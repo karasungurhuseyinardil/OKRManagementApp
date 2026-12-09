@@ -28,6 +28,9 @@ içerir. Web ve mobil istemciler aynı API'yi kullanır.
 - **Bildirimler:** öneriler ve vadesi yaklaşan key result'lar için
 - **Denetim kaydı:** kritik işlemlerin kayıt altına alınması
 - **Yetkilendirme:** roller ve `Modül.Aksiyon` biçiminde granüler izinler
+- **Şifre sıfırlama:** e-postayla gönderilen tek kullanımlık bağlantı ile
+- **Mobil uygulama:** webdeki tüm ekranlar (CSV dışa aktarma hariç) iOS ve
+  Android'de
 - **Çoklu dil:** Türkçe ve İngilizce (arayüz ve API mesajları)
 
 ## Mimari

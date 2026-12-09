@@ -2,38 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/access.dart';
 import 'core/auth/auth_controller.dart';
+import 'core/auth/session.dart';
 import 'core/language.dart';
 import 'core/theme.dart';
+import 'features/admin/admin_screen.dart';
 import 'features/auth/change_password_screen.dart';
+import 'features/auth/forgot_password_screen.dart';
 import 'features/auth/login_screen.dart';
+import 'features/company/company_screens.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/inbox/inbox_screens.dart';
+import 'features/more/more_screen.dart';
 import 'features/okrs/okr_screens.dart';
+import 'features/org/org_tree_screen.dart';
+import 'features/reports/report_screen.dart';
 import 'features/shell/home_shell.dart';
 import 'l10n/app_localizations.dart';
+import 'routes.dart';
 
-abstract final class Routes {
-  static const splash = '/splash';
-  static const login = '/login';
-  static const changePassword = '/change-password';
-  static const dashboard = '/';
-  static const okrs = '/okrs';
-  static const suggestions = '/suggestions';
-  static const notifications = '/notifications';
-  static const team = '/team';
+export 'routes.dart';
+
+const _signedOutPages = {Routes.login, Routes.forgotPassword};
+
+/// Whether the permissions allow a page. The API refuses the calls either
+/// way; this keeps a notification link or a stale tab from opening a page
+/// that could only show an error.
+bool mayOpen(Session session, String location) {
+  bool under(String route) => location == route || location.startsWith('$route/');
+
+  if (under(Routes.team)) return canSeeTeam(session);
+  if (under(Routes.orgTree)) return canSeeOrgTree(session);
+  if (under(Routes.reports)) return canSeeReports(session);
+  if (under(Routes.admin)) return canSeeAdmin(session);
+  return true;
 }
 
 /// Where the auth state says the user belongs, or null to stay put.
 String? redirectFor(AuthState auth, String location) {
   return switch (auth) {
     AuthRestoring() => location == Routes.splash ? null : Routes.splash,
-    SignedOut() => location == Routes.login ? null : Routes.login,
+    SignedOut() => _signedOutPages.contains(location) ? null : Routes.login,
     SignedIn(:final session) when session.mustChangePassword =>
       location == Routes.changePassword ? null : Routes.changePassword,
-    SignedIn() when location == Routes.login || location == Routes.splash || location == Routes.changePassword =>
+    SignedIn() when _signedOutPages.contains(location) || location == Routes.splash || location == Routes.changePassword =>
       Routes.dashboard,
-    SignedIn(:final session) when location.startsWith(Routes.team) && !canSeeTeam(session) => Routes.dashboard,
+    SignedIn(:final session) when !mayOpen(session, location) => Routes.dashboard,
     SignedIn() => null,
   };
 }
@@ -53,6 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordScreen()),
       GoRoute(path: Routes.changePassword, builder: (_, _) => const ChangePasswordScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
@@ -68,16 +84,36 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(routes: [
             GoRoute(
-              path: Routes.team,
-              builder: (_, _) => const TeamScreen(),
+              path: Routes.more,
+              builder: (_, _) => const MoreScreen(),
               routes: [
                 GoRoute(
-                  path: ':userId',
-                  builder: (_, state) => TeamMemberOkrsScreen(
-                    userId: int.tryParse(state.pathParameters['userId'] ?? '') ?? 0,
-                    name: state.uri.queryParameters['name'] ?? '',
-                  ),
+                  path: 'team',
+                  builder: (_, _) => const TeamScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':userId',
+                      builder: (_, state) => TeamMemberOkrsScreen(
+                        userId: int.tryParse(state.pathParameters['userId'] ?? '') ?? 0,
+                        name: state.uri.queryParameters['name'] ?? '',
+                      ),
+                    ),
+                  ],
                 ),
+                GoRoute(
+                  path: 'company',
+                  builder: (_, _) => const CompanyOkrsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      builder: (_, state) =>
+                          CompanyObjectiveScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
+                    ),
+                  ],
+                ),
+                GoRoute(path: 'org', builder: (_, _) => const OrgTreeScreen()),
+                GoRoute(path: 'reports', builder: (_, _) => const ReportScreen()),
+                GoRoute(path: 'admin', builder: (_, _) => const AdminScreen()),
               ],
             ),
           ]),

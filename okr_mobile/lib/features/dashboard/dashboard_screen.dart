@@ -4,15 +4,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../app.dart' show Routes;
 
+import '../../core/access.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/session.dart';
 import '../../core/format.dart';
 import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../shell/account_menu.dart';
-import '../shell/home_shell.dart' show canSeeTeam;
 import '../../l10n/app_localizations.dart';
+import '../shell/account_menu.dart';
 import 'dashboard_models.dart';
 import 'dashboard_providers.dart';
 import 'widgets/attention_list.dart';
@@ -142,7 +142,7 @@ class DashboardScreen extends ConsumerWidget {
             onTap: canSeeTeam(session)
                 ? (row) => context.go(row.id == session.userId
                     ? Routes.okrs
-                    : '${Routes.team}/${row.id}?name=${Uri.encodeQueryComponent(row.name)}')
+                    : Routes.teamMember(row.id!, row.name))
                 : null,
           ),
         ),

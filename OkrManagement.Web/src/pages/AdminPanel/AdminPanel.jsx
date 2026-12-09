@@ -93,7 +93,8 @@ const PERMISSION_MODULES = [
     { id: 'TeamOKRs', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'Periods', actions: ['View', 'Add', 'Edit', 'Delete'] },
     { id: 'AuditLogs', actions: ['View'] },
-    { id: 'OrganizationTree', actions: ['View'] }
+    { id: 'OrganizationTree', actions: ['View'] },
+    { id: 'Reports', actions: ['View'] }
 ];
 
 const ACTION_ICONS = {

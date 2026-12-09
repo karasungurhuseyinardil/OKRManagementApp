@@ -292,7 +292,8 @@ export const translations = {
                 TeamOKRs: 'Team OKRs',
                 Periods: 'Periods',
                 AuditLogs: 'Audit Log',
-                OrganizationTree: 'Organization Tree'
+                OrganizationTree: 'Organization Tree',
+                Reports: 'Reports'
             },
             actions: {
                 View: 'View',
@@ -940,7 +941,8 @@ export const translations = {
                 TeamOKRs: 'Ekip OKR’ları',
                 Periods: 'Dönemler',
                 AuditLogs: 'Denetim kaydı',
-                OrganizationTree: 'Organizasyon şeması'
+                OrganizationTree: 'Organizasyon şeması',
+                Reports: 'Raporlar'
             },
             actions: {
                 View: 'Görme',

@@ -7,37 +7,11 @@ import '../../core/language.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routes.dart';
 import '../dashboard/dashboard_providers.dart';
 import '../okrs/okr_providers.dart';
 import '../shell/account_menu.dart';
 import 'inbox_providers.dart';
-
-/// Pull-to-refresh around whatever state a list provider is in.
-Widget _asyncList<T>({
-  required AsyncValue<List<T>> value,
-  required Future<void> Function() onRefresh,
-  required VoidCallback onRetry,
-  required Widget empty,
-  required Widget Function(T item) item,
-}) {
-  return RefreshIndicator(
-    onRefresh: onRefresh,
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: switch (value) {
-        AsyncData(:final value) when value.isEmpty => [empty],
-        AsyncData(:final value) => [
-            for (final entry in value) Padding(padding: const EdgeInsets.only(bottom: 10), child: item(entry)),
-          ],
-        AsyncError(:final error) => [ErrorView(error: error, onRetry: onRetry)],
-        _ => [const LoadingView()],
-      },
-    ),
-  );
-}
-
-Future<void> _quietly(Future<Object?> future) => future.then((_) {}, onError: (_) {});
 
 class SuggestionsScreen extends ConsumerStatefulWidget {
   const SuggestionsScreen({super.key});
@@ -90,9 +64,9 @@ class _SuggestionsScreenState extends ConsumerState<SuggestionsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navSuggestions), actions: const [AccountMenu()]),
-      body: _asyncList(
+      body: asyncList(
         value: ref.watch(suggestionsProvider),
-        onRefresh: () => _quietly(ref.refresh(suggestionsProvider.future)),
+        onRefresh: () => quietly(ref.refresh(suggestionsProvider.future)),
         onRetry: () => ref.invalidate(suggestionsProvider),
         empty: EmptyView(icon: Icons.inbox_outlined, text: l10n.suggestionsEmpty),
         item: (suggestion) {
@@ -139,7 +113,7 @@ class NotificationsScreen extends ConsumerWidget {
 
   Future<void> _refreshAll(WidgetRef ref) async {
     ref.invalidate(unreadCountProvider);
-    await _quietly(ref.refresh(notificationsProvider.future));
+    await quietly(ref.refresh(notificationsProvider.future));
   }
 
   @override
@@ -172,7 +146,7 @@ class NotificationsScreen extends ConsumerWidget {
           const AccountMenu(),
         ],
       ),
-      body: _asyncList(
+      body: asyncList(
         value: notifications,
         onRefresh: () => _refreshAll(ref),
         onRetry: () => ref.invalidate(notificationsProvider),
@@ -210,9 +184,13 @@ class NotificationsScreen extends ConsumerWidget {
 
 /// The web pages the API links notifications to, and their place here.
 const _linkRoutes = {
-  '/pending-okrs': '/suggestions',
-  '/team-okrs': '/team',
-  '/my-okrs': '/okrs',
+  '/pending-okrs': Routes.suggestions,
+  '/team-okrs': Routes.team,
+  '/my-okrs': Routes.okrs,
+  '/company-okrs': Routes.companyOkrs,
+  '/organization-tree': Routes.orgTree,
+  '/reports': Routes.reports,
+  '/admin': Routes.admin,
 };
 
 /// Where a notification's web link leads in this app, if anywhere.
@@ -226,10 +204,10 @@ class TeamScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navTeam), actions: const [AccountMenu()]),
-      body: _asyncList(
+      appBar: AppBar(title: Text(l10n.navTeam)),
+      body: asyncList(
         value: ref.watch(teamProvider),
-        onRefresh: () => _quietly(ref.refresh(teamProvider.future)),
+        onRefresh: () => quietly(ref.refresh(teamProvider.future)),
         onRetry: () => ref.invalidate(teamProvider),
         empty: EmptyView(icon: Icons.groups_outlined, text: l10n.teamEmpty),
         item: (member) => Card(
@@ -244,7 +222,7 @@ class TeamScreen extends ConsumerWidget {
                 ? null
                 : Text(member.department!, style: const TextStyle(color: AppColors.textTertiary)),
             trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
-            onTap: () => context.go('/team/${member.id}?name=${Uri.encodeQueryComponent(member.name)}'),
+            onTap: () => context.go(Routes.teamMember(member.id, member.name)),
           ),
         ),
       ),

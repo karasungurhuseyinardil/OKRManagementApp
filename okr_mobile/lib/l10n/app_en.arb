@@ -206,5 +206,215 @@
         "type": "int"
       }
     }
-  }
+  },
+  "navMore": "More",
+  "navCompanyOkrs": "Company OKRs",
+  "navOrgTree": "Organization chart",
+  "navReports": "Reports",
+  "navAdmin": "Admin",
+  "moreTeamSub": "People who report to you and their OKRs",
+  "moreCompanySub": "Company objectives for each period",
+  "moreOrgSub": "The reporting line below you",
+  "moreReportsSub": "Period figures by department",
+  "moreAdminSub": "Users, roles, departments, periods, audit log",
+  "moduleTeamOkrs": "Team OKRs",
+  "actionView": "View",
+  "actionAdd": "Add",
+  "actionEdit": "Edit",
+  "actionDelete": "Delete",
+  "edit": "Edit",
+  "delete": "Delete",
+  "close": "Close",
+  "copy": "Copy",
+  "copied": "Copied",
+  "search": "Search",
+  "loadMore": "Load more",
+  "none": "None",
+  "name": "Name",
+  "title": "Title",
+  "weight": "Weight",
+  "progress": "Progress",
+  "nameTooShort": "At least 2 characters",
+  "percentRange": "Between 0 and 100",
+  "deleteConfirmTitle": "Delete this?",
+  "shownOf": "{shown} of {total}",
+  "@shownOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noPeriods": "No periods yet.",
+  "companyOkrsEmpty": "No company objectives in this period.",
+  "companyObjective": "Company objective",
+  "addCompanyObjective": "New company objective",
+  "editCompanyObjective": "Edit company objective",
+  "totalWeight": "Total weight: {weight}%",
+  "@totalWeight": {
+    "placeholders": {
+      "weight": {
+        "type": "int"
+      }
+    }
+  },
+  "progressDerivedNote": "Progress comes from the objectives aligned to it.",
+  "alignedObjectives": "Aligned objectives",
+  "alignedObjectivesEmpty": "No objective is aligned to this yet.",
+  "keyResultCount": "{count, plural, =1{1 key result} other{{count} key results}}",
+  "@keyResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "carryOver": "Carry over",
+  "carryOverIntro": "Copies the unfinished company objectives of {period} into another period.",
+  "@carryOverIntro": {
+    "placeholders": {
+      "period": {}
+    }
+  },
+  "carryOverTarget": "Into period",
+  "carryOverDone": "{copied} copied, {skipped} already there.",
+  "@carryOverDone": {
+    "placeholders": {
+      "copied": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "reportDepartments": "By department",
+  "reportEmpty": "No department has objectives in this period.",
+  "reportCompanyObjectives": "Company objectives",
+  "reportObjectives": "Objectives",
+  "reportCompleted": "Completed",
+  "reportAtRisk": "At risk",
+  "reportAverage": "{percent} average",
+  "@reportAverage": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "reportCancelled": "{count} cancelled",
+  "@reportCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportRowCounts": "{objectives} objectives · {completed} completed · {atRisk} at risk · {cancelled} cancelled",
+  "@reportRowCounts": {
+    "placeholders": {
+      "objectives": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "atRisk": {
+        "type": "int"
+      },
+      "cancelled": {
+        "type": "int"
+      }
+    }
+  },
+  "peopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@peopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orgYou": "You",
+  "orgNoReports": "No one reports here.",
+  "orgOpenOkrs": "Open OKRs",
+  "adminUsers": "Users",
+  "adminRoles": "Roles",
+  "adminDepartments": "Departments",
+  "adminPeriods": "Periods",
+  "adminAuditLog": "Audit log",
+  "usersEmpty": "No users found.",
+  "addUser": "New user",
+  "editUser": "Edit user",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "department": "Department",
+  "manager": "Manager",
+  "managerOf": "Manager: {name}",
+  "@managerOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "noManager": "No manager",
+  "chooseManager": "Choose a manager",
+  "role": "Role",
+  "inactive": "Inactive",
+  "activate": "Activate",
+  "deactivate": "Deactivate",
+  "passwordTooShort": "At least 8 characters",
+  "passwordMustChangeNote": "They choose their own after signing in.",
+  "resetPassword": "Reset password",
+  "resetPasswordConfirm": "Reset the password?",
+  "resetPasswordBody": "{name} gets a temporary password and signs out everywhere.",
+  "@resetPasswordBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "temporaryPassword": "Temporary password",
+  "temporaryPasswordNote": "Pass this on to {name}. It is shown only once; they must change it when they sign in.",
+  "@temporaryPasswordNote": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "rolesEmpty": "No roles.",
+  "addRole": "New role",
+  "editRole": "Edit role",
+  "roleAllPermissions": "Every permission",
+  "permissionCount": "{count, plural, =0{No permissions} =1{1 permission} other{{count} permissions}}",
+  "@permissionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "departmentsEmpty": "No departments.",
+  "addDepartment": "New department",
+  "editDepartment": "Rename department",
+  "addPeriod": "New period",
+  "editPeriod": "Edit period",
+  "startDate": "Start",
+  "endDate": "End",
+  "periodDatesInvalid": "Pick a start and an end after it.",
+  "makeCurrentPeriod": "Make it the current period",
+  "periodIsCurrent": "Current",
+  "periodIsClosed": "Closed",
+  "setCurrentPeriod": "Make current",
+  "closePeriod": "Close period",
+  "closePeriodConfirm": "Close this period?",
+  "closePeriodBody": "Nothing in it can change until it is reopened.",
+  "reopenPeriod": "Reopen period",
+  "auditEmpty": "Nothing logged.",
+  "auditSystem": "System",
+  "forgotPassword": "Forgot password?",
+  "forgotPasswordTitle": "Reset your password",
+  "forgotPasswordIntro": "Enter your e-mail address and we will send you a link to choose a new password.",
+  "sendResetLink": "Send link",
+  "resetLinkSent": "If an account uses this address, a reset link is on its way.",
+  "resetLinkHint": "Open the link in the e-mail on this phone or a computer, choose a new password, then sign in here.",
+  "backToSignIn": "Back to sign in"
 }

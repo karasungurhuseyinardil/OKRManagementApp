@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routes.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -124,7 +126,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onFieldSubmitted: (_) => _submit(),
                         validator: (value) => (value ?? '').isEmpty ? l10n.fieldRequired : null,
                       ),
-                      const SizedBox(height: 24),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: _busy ? null : () => context.go(Routes.forgotPassword),
+                          child: Text(l10n.forgotPassword),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       FilledButton(
                         onPressed: _busy ? null : _submit,
                         child: _busy
