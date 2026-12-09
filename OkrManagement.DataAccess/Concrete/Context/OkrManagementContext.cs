@@ -42,6 +42,7 @@ namespace OkrManagement.DataAccess.Concrete.Context
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
         public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+        public DbSet<UserInvite> UserInvites => Set<UserInvite>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -63,6 +64,7 @@ namespace OkrManagement.DataAccess.Concrete.Context
             modelBuilder.Entity<AuditLog>().HasQueryFilter(a => FilterCompanyId == null || a.CompanyId == FilterCompanyId);
 
             modelBuilder.Entity<UserRole>().HasQueryFilter(ur => FilterCompanyId == null || ur.User.CompanyId == FilterCompanyId);
+            modelBuilder.Entity<UserInvite>().HasQueryFilter(i => FilterCompanyId == null || i.User.CompanyId == FilterCompanyId);
             modelBuilder.Entity<OkrObjectiveUser>().HasQueryFilter(x => FilterCompanyId == null || x.Objective.CompanyId == FilterCompanyId);
             modelBuilder.Entity<CompanyObjectiveOkrObjective>().HasQueryFilter(x => FilterCompanyId == null || x.Objective.CompanyId == FilterCompanyId);
             modelBuilder.Entity<OkrObjectiveTransaction>().HasQueryFilter(x => FilterCompanyId == null || x.Objective.CompanyId == FilterCompanyId);

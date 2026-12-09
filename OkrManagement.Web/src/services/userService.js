@@ -53,6 +53,12 @@ export const userService = {
    *
    * @returns {Promise<string>} the temporary password
    */
+  /** Queues a fresh "choose your password" e-mail; answers with the server's message. */
+  async invite(id) {
+    const response = await axiosInstance.post(`/User/${id}/invite`);
+    return response.data?.message ?? '';
+  },
+
   async resetPassword(id) {
     if (MOCK_MODE) {
       return 'mock-temporary-password';

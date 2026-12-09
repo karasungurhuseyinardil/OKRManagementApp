@@ -14,11 +14,13 @@ namespace OkrManagement.Api.Controllers
 
         private readonly IUserService _userService;
         private readonly IUserImportService _importService;
+        private readonly IInviteService _inviteService;
 
-        public UserController(IUserService userService, IUserImportService importService)
+        public UserController(IUserService userService, IUserImportService importService, IInviteService inviteService)
         {
             _userService = userService;
             _importService = importService;
+            _inviteService = inviteService;
         }
 
         /// <summary>The Excel list to fill in for <see cref="Import"/>.</summary>
@@ -161,6 +163,19 @@ namespace OkrManagement.Api.Controllers
         public async Task<IActionResult> ResetPassword([FromRoute] int id)
         {
             var result = await _userService.ResetPasswordAsync(id);
+
+            return HandleResult(result);
+        }
+
+        /// <summary>
+        /// E-mails the user a fresh link to choose their password - for someone
+        /// whose invitation never arrived or ran out. Sent in the background.
+        /// </summary>
+        [HttpPost("{id}/invite")]
+        [Authorize(Policy = AppPolicies.UsersEdit)]
+        public async Task<IActionResult> Invite([FromRoute] int id)
+        {
+            var result = await _inviteService.ResendAsync(id);
 
             return HandleResult(result);
         }

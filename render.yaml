@@ -62,6 +62,9 @@ services:
         sync: false
       - key: Email__Brevo__ApiKey
         sync: false
+      # Invitation e-mails sent per rolling 24 hours; the rest wait. Brevo free = 300/day.
+      - key: PasswordReset__MailsPerDay
+        value: "250"
 
   - type: web
     name: okr-web

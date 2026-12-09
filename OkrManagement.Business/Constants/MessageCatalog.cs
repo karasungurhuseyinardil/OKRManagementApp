@@ -76,6 +76,8 @@ namespace OkrManagement.Business.Constants
             [Messages.ImportValueTooLong] = new("En fazla {0} karakter olabilir.", "At most {0} characters."),
             [Messages.ImportEmailInvalid] = new("Geçerli bir e-posta adresi değil.", "Not a valid e-mail address."),
             [Messages.ImportEmailRepeated] = new("Bu e-posta dosyada {0}. satırda da var.", "This e-mail is also on row {0} of the file."),
+            [Messages.InviteQueued] = new("{0} adresine davet e-postası gönderilecek.", "An invitation will be e-mailed to {0}."),
+            [Messages.InviteUserInactive] = new("Devre dışı bir kullanıcı davet edilemez.", "An inactive user cannot be invited."),
             [Messages.ImportHeadValueInvalid] = new("\"{0}\" anlaşılmadı; Evet ya da Hayır yazın.", "\"{0}\" is not understood; write Yes or No."),
             [Messages.ImportHeadNeedsDepartment] = new("Departmanı yönetecek kişinin departmanı da yazılmalıdır.", "Someone who runs a department needs that department filled in."),
             [Messages.ImportHeadRepeated] = new("Bu departmanı {0}. satır zaten yönetiyor.", "Row {0} already runs this department."),

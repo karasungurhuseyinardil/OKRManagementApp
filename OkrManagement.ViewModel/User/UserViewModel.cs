@@ -15,5 +15,9 @@ namespace OkrManagement.ViewModel.User
         public string EmailAddress { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public List<string> Role {  get; set; } = [];
+
+        /// <summary>pending, sent or failed; null for someone never invited.</summary>
+        public string? InviteStatus { get; set; }
+        public DateTime? InviteSentDate { get; set; }
     }
 }

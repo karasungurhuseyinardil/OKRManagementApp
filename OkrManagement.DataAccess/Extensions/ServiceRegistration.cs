@@ -50,6 +50,7 @@ namespace OkrManagement.DataAccess.Extensions
             services.AddScoped<IDepartmentDal, EfDepartmentDal>();
             services.AddScoped<IRoleDal, EfRoleDal>();
             services.AddScoped<IUserDal, EfUserDal>();
+            services.AddScoped<IUserInviteDal, EfUserInviteDal>();
             services.AddScoped<ICompanyObjectiveDal, EfCompanyObjectiveDal>();
             services.AddScoped<IStatusDal, EfStatusDal>();
             services.AddScoped<IOkrObjectiveDal, EfOkrObjectiveDal>();

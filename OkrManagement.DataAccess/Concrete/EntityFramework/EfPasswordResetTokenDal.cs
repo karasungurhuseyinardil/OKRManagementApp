@@ -25,6 +25,16 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 .Select(t => (DateTime?)t.CreatedDate)
                 .FirstOrDefaultAsync();
 
+        public async Task<int> CountIssuedSinceAsync(DateTime since) =>
+            await _context.PasswordResetTokens.CountAsync(t => t.CreatedDate >= since);
+
+        public async Task<DateTime?> GetOldestIssueDateSinceAsync(DateTime since) =>
+            await _context.PasswordResetTokens
+                .Where(t => t.CreatedDate >= since)
+                .OrderBy(t => t.CreatedDate)
+                .Select(t => (DateTime?)t.CreatedDate)
+                .FirstOrDefaultAsync();
+
         public async Task InvalidateAllForUserAsync(int userId)
         {
             var live = await _context.PasswordResetTokens

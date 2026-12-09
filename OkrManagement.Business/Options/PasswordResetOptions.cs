@@ -27,5 +27,12 @@ namespace OkrManagement.Business.Options
         /// a new colleague may not open their mail the same hour.
         /// </summary>
         public int InviteTokenHours { get; set; } = 72;
+
+        /// <summary>
+        /// The most links - invitations and reset e-mails together - issued in any
+        /// 24 hours before queued invitations wait. Below the mail provider's own
+        /// daily cap (Brevo's free plan: 300), leaving room for reset e-mails.
+        /// </summary>
+        public int MailsPerDay { get; set; } = 250;
     }
 }

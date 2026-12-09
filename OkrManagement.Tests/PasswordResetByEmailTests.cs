@@ -13,10 +13,21 @@ namespace OkrManagement.Tests;
 /// <summary>Keeps what would have been e-mailed, so a test can follow the link.</summary>
 public sealed class CapturingEmailSender : IEmailSender
 {
+    private int _failures;
+
     public ConcurrentQueue<EmailMessage> Sent { get; } = new();
+
+    /// <summary>The next <paramref name="count"/> sends throw, as a provider outage would.</summary>
+    public void FailNext(int count) => Interlocked.Exchange(ref _failures, count);
 
     public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
+        if (Interlocked.Decrement(ref _failures) >= 0)
+        {
+            throw new InvalidOperationException("The mail provider is down.");
+        }
+
+        Interlocked.Exchange(ref _failures, 0);
         Sent.Enqueue(message);
         return Task.CompletedTask;
     }

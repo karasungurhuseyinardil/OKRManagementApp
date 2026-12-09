@@ -789,6 +789,51 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.UserInvite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTime>("NextAttemptDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("QueuedDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("SentDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasIndex("SentDate", "NextAttemptDate");
+
+                    b.ToTable("UserInvites");
+                });
+
             modelBuilder.Entity("OkrManagement.Entity.Concrete.UserRole", b =>
                 {
                     b.Property<int>("Id")
@@ -1069,6 +1114,17 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                     b.Navigation("Departments");
 
                     b.Navigation("Manager");
+                });
+
+            modelBuilder.Entity("OkrManagement.Entity.Concrete.UserInvite", b =>
+                {
+                    b.HasOne("OkrManagement.Entity.Concrete.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("OkrManagement.Entity.Concrete.UserRole", b =>

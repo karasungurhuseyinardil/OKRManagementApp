@@ -89,6 +89,8 @@ namespace OkrManagement.Business.Constants
         public const string ImportEmailRepeated = "ImportEmailRepeated";
         public const string ImportDepartmentUnknown = "ImportDepartmentUnknown";
         public const string ImportHeadValueInvalid = "ImportHeadValueInvalid";
+        public const string InviteQueued = "InviteQueued";
+        public const string InviteUserInactive = "InviteUserInactive";
         public const string ImportHeadNeedsDepartment = "ImportHeadNeedsDepartment";
         public const string ImportHeadRepeated = "ImportHeadRepeated";
         public const string ImportHeadNotAllowed = "ImportHeadNotAllowed";

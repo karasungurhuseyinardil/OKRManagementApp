@@ -126,6 +126,18 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 .ThenInclude(ur => ur.Role)
                 .ToListAsync();
 
+            var userIds = users.Select(u => u.Id).ToList();
+            var invites = await _context.UserInvites
+                .AsNoTracking()
+                .Where(i => userIds.Contains(i.UserId))
+                .ToDictionaryAsync(i => i.UserId);
+
+            static string? InviteStatus(UserInvite? invite) =>
+                invite is null ? null
+                : invite.SentDate is not null ? "sent"
+                : invite.Attempts >= UserInvite.MaxAttempts ? "failed"
+                : "pending";
+
             return new PagedResult<UserViewModel>
             {
                 Page = page,
@@ -133,6 +145,8 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                 TotalCount = totalCount,
                 Items = users.Select(user => new UserViewModel
                 {
+                    InviteStatus = InviteStatus(invites.GetValueOrDefault(user.Id)),
+                    InviteSentDate = invites.GetValueOrDefault(user.Id)?.SentDate,
                     Id = user.Id,
                     FirstName = user.FirstName,
                     LastName = user.LastName,

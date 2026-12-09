@@ -70,7 +70,7 @@ namespace OkrManagement.Business.Concrete
         private readonly ICompanyScope _companyScope;
         private readonly ICurrentUserService _currentUser;
         private readonly IAuditLogService _auditLog;
-        private readonly IInviteQueue _inviteQueue;
+        private readonly IInviteService _invites;
         private readonly IMessageLocalizer _localizer;
         private readonly ILanguageContext _language;
         private readonly ILogger<UserImportManager> _logger;
@@ -84,7 +84,7 @@ namespace OkrManagement.Business.Concrete
             ICompanyScope companyScope,
             ICurrentUserService currentUser,
             IAuditLogService auditLog,
-            IInviteQueue inviteQueue,
+            IInviteService invites,
             IMessageLocalizer localizer,
             ILanguageContext language,
             ILogger<UserImportManager> logger)
@@ -97,7 +97,7 @@ namespace OkrManagement.Business.Concrete
             _companyScope = companyScope;
             _currentUser = currentUser;
             _auditLog = auditLog;
-            _inviteQueue = inviteQueue;
+            _invites = invites;
             _localizer = localizer;
             _language = language;
             _logger = logger;
@@ -288,7 +288,6 @@ namespace OkrManagement.Business.Concrete
 
                 result.CreatedCount = rows.Count;
                 result.InvitedCount = rows.Count;
-                _inviteQueue.Enqueue(rows.Select(r => r.Created!.Id), _language.Language);
 
                 return new SuccessDataResult<UserImportResultViewModel>(result, Messages.UsersImported, [rows.Count]);
             }
@@ -636,6 +635,10 @@ namespace OkrManagement.Business.Concrete
                 await _departmentDal.UpdateAsync(department);
                 headed.Add((department, row));
             }
+
+            // In the same transaction: the people and the invitations owed to them
+            // are kept together or not at all.
+            await _invites.QueueAsync(rows.Select(r => r.Created!.Id).ToList(), _language.Language);
 
             await _unitOfWork.CommitTransactionAsync();
 

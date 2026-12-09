@@ -34,7 +34,8 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<ITokenService, JwtHelper>();
             services.AddScoped<IUserService, UserManager>();
             services.AddScoped<IUserImportService, UserImportManager>();
-            services.AddSingleton<IInviteQueue, InviteQueue>();
+            services.AddSingleton<IInviteSignal, InviteSignal>();
+            services.AddScoped<IInviteService, InviteManager>();
             services.AddScoped<IRoleService, RoleManager>();
             services.AddScoped<IDepartmentService, DepartmentManager>();
             services.AddScoped<IStatusService, StatusManager>();

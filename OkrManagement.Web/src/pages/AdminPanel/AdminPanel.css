@@ -916,3 +916,19 @@ select.form-input option {
 .dept-manager-results button:hover, .dept-manager-results button:focus-visible { background: var(--surface-hover); }
 .dept-manager-results span { font-size: 0.8rem; color: var(--text-muted); }
 .dept-manager-hint { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Invitation state, next to the active/inactive badge */
+.status-badge.invite-pending,
+.status-badge.invite-failed {
+    margin-left: var(--space-1);
+}
+
+.status-badge.invite-pending {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+
+.status-badge.invite-failed {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger-400);
+}

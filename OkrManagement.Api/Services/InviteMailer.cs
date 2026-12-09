@@ -1,22 +1,23 @@
 using OkrManagement.Business.Abstract;
-using OkrManagement.Core.Localization;
-using OkrManagement.DataAccess.Abstract;
 
 namespace OkrManagement.Api.Services
 {
-    /// <summary>Sends the invitations a bulk import queued, one after another.</summary>
+    /// <summary>
+    /// Sends the invitations waiting in the database. Woken when one is queued,
+    /// and in any case every few minutes; after a restart it picks up where it
+    /// left off, since nothing it owes is held in memory.
+    /// </summary>
     public class InviteMailer : BackgroundService
     {
-        // Spaced out so a large import does not hit the mail provider's rate limit.
-        private static readonly TimeSpan Gap = TimeSpan.FromMilliseconds(250);
+        private static readonly TimeSpan AfterError = TimeSpan.FromMinutes(1);
 
-        private readonly IInviteQueue _queue;
+        private readonly IInviteSignal _signal;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<InviteMailer> _logger;
 
-        public InviteMailer(IInviteQueue queue, IServiceScopeFactory scopeFactory, ILogger<InviteMailer> logger)
+        public InviteMailer(IInviteSignal signal, IServiceScopeFactory scopeFactory, ILogger<InviteMailer> logger)
         {
-            _queue = queue;
+            _signal = signal;
             _scopeFactory = scopeFactory;
             _logger = logger;
         }
@@ -25,37 +26,26 @@ namespace OkrManagement.Api.Services
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                PendingInvite invite;
-                try
-                {
-                    invite = await _queue.DequeueAsync(stoppingToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-
+                TimeSpan sleep;
                 try
                 {
                     using var scope = _scopeFactory.CreateScope();
-                    scope.ServiceProvider.GetRequiredService<ILanguageContext>().Use(invite.Language);
-
-                    var user = await scope.ServiceProvider.GetRequiredService<IUserDal>()
-                        .GetAsync(u => u.Id == invite.UserId);
-
-                    if (user is { IsActive: true })
-                    {
-                        await scope.ServiceProvider.GetRequiredService<IPasswordResetService>().SendInviteAsync(user);
-                    }
+                    sleep = await scope.ServiceProvider.GetRequiredService<IInviteService>().SendDueAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Sending the queued invitation to user {UserId} failed.", invite.UserId);
+                    // The database may not be migrated yet, or briefly unreachable.
+                    _logger.LogError(ex, "Sending queued invitations failed; trying again shortly.");
+                    sleep = AfterError;
                 }
 
                 try
                 {
-                    await Task.Delay(Gap, stoppingToken);
+                    await _signal.WaitAsync(sleep, stoppingToken);
                 }
                 catch (OperationCanceledException)
                 {

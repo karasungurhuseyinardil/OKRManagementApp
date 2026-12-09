@@ -48,6 +48,7 @@ import {
     ChevronRight,
     ScrollText,
     KeyRound,
+    Mail,
     Copy,
     Building,
     FileSpreadsheet
@@ -217,6 +218,7 @@ const AdminPanel = () => {
     // password in readable form and will not hand it over a second time.
     const [resetResult, setResetResult] = useState(null);
     const [resettingUserId, setResettingUserId] = useState(null);
+    const [invitingUserId, setInvitingUserId] = useState(null);
 
     // Delete confirmation
     const [deleteConfirm, setDeleteConfirm] = useState({ show: false, type: null, id: null, name: '' });
@@ -626,6 +628,19 @@ const AdminPanel = () => {
             notifyError('admin.userStatusFailed');
         } finally {
             setTogglingUserId(null);
+        }
+    };
+
+    const handleInviteUser = async (user) => {
+        setInvitingUserId(user.id);
+        try {
+            const message = await userService.invite(user.id);
+            notifySuccess(message || 'admin.inviteQueued');
+            await fetchUsers();
+        } catch (err) {
+            notifyError(err.response?.data?.message || 'admin.inviteFailed');
+        } finally {
+            setInvitingUserId(null);
         }
     };
 
@@ -1047,6 +1062,16 @@ const AdminPanel = () => {
                                             <span className={`status-badge ${user.isActive ? 'active' : 'inactive'}`}>
                                                 {user.isActive ? t('admin.active') : t('admin.inactive')}
                                             </span>
+                                            {user.inviteStatus === 'pending' && (
+                                                <span className="status-badge invite-pending" title={t('admin.invitePendingHint')}>
+                                                    {t('admin.invitePending')}
+                                                </span>
+                                            )}
+                                            {user.inviteStatus === 'failed' && (
+                                                <span className="status-badge invite-failed" title={t('admin.inviteFailedHint')}>
+                                                    {t('admin.inviteFailedBadge')}
+                                                </span>
+                                            )}
                                         </td>
                                         <td>
                                             <div className="admin-user-actions">
@@ -1084,6 +1109,18 @@ const AdminPanel = () => {
                                                     <KeyRound size={16} />
                                                     <span>
                                                         {resettingUserId === user.id ? '...' : t('admin.reset')}
+                                                    </span>
+                                                </button>
+                                                <button
+                                                    className="btn btn-sm btn-ghost"
+                                                    title={t('admin.inviteTooltip')}
+                                                    onClick={() => handleInviteUser(user)}
+                                                    hidden={!canEditUsers}
+                                                    disabled={!user.isActive || invitingUserId === user.id}
+                                                >
+                                                    <Mail size={16} />
+                                                    <span>
+                                                        {invitingUserId === user.id ? '...' : t('admin.invite')}
                                                     </span>
                                                 </button>
                                                 <button
