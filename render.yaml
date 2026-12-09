@@ -41,6 +41,13 @@ services:
       # The password the first start gives every seeded account (admin@example.com, ...).
       - key: Seed__Password
         sync: false
+      # "true" adds the four fictional demo companies (docs/demo-data.md) on start.
+      # Adds only what is missing, so it can stay on.
+      - key: Seed__DemoData
+        sync: false
+      # The password every demo account signs in with.
+      - key: Seed__DemoPassword
+        sync: false
       # "Forgot password" e-mails. The free plan blocks SMTP ports, so use an
       # HTTPS API: Brevo (https://brevo.com, a verified sender address is enough)
       # or Resend (needs a verified domain). Leave Email__Provider empty to send nothing.

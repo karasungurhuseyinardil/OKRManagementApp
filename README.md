@@ -89,6 +89,11 @@ dotnet user-secrets set "JWTAuth:SecretKey" "<en-az-32-karakter>" --project OkrM
 dotnet user-secrets set "Seed:Password" "<sifre>" --project OkrManagement.Api
 dotnet run --project OkrManagement.Api
 
+# İsteğe bağlı: dört kurgusal demo şirket (Logo, Eczacıbaşı, Danone, Henkel)
+# ve OKR'ları; kişiler ve görevleri docs/demo-data.md içinde.
+dotnet user-secrets set "Seed:DemoData" "true" --project OkrManagement.Api
+dotnet user-secrets set "Seed:DemoPassword" "<sifre>" --project OkrManagement.Api
+
 # Web
 cd OkrManagement.Web
 npm install
