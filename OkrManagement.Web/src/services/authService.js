@@ -10,6 +10,7 @@
  * Supports MOCK_MODE for testing without API
  */
 
+import { storeSelectedCompanyId } from '../config/companyScope';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import { readStoredLanguage } from '../i18n/language';
@@ -208,6 +209,8 @@ class AuthService {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    // The next person to sign in on this browser starts from their own view.
+    storeSelectedCompanyId(null);
   }
 
   /**

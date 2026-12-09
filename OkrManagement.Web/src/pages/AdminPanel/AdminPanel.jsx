@@ -48,8 +48,12 @@ import {
     ChevronRight,
     ScrollText,
     KeyRound,
-    Copy
+    Copy,
+    Building,
+    FileSpreadsheet
 } from 'lucide-react';
+import CompaniesTab from './CompaniesTab';
+import UserImportModal from './UserImportModal';
 import './AdminPanel.css';
 
 // Mirrors AuditAction in OkrManagement.Common; the API filters by name.
@@ -123,19 +127,20 @@ const AdminPanel = () => {
     // handing out a role is how someone becomes an admin.
     const canDeleteUsers = hasPermission('Users.Delete');
 
-    const canAddRoles = hasPermission('Roles.Add');
-    const canEditRoles = hasPermission('Roles.Edit');
-    const canDeleteRoles = hasPermission('Roles.Delete');
+    const canAddRoles = isAdmin && hasPermission('Roles.Add');
+    const canEditRoles = isAdmin && hasPermission('Roles.Edit');
+    const canDeleteRoles = isAdmin && hasPermission('Roles.Delete');
 
     const canAddDepartments = hasPermission('Departments.Add');
     const canEditDepartments = hasPermission('Departments.Edit');
     const canDeleteDepartments = hasPermission('Departments.Delete');
 
-    const canAddPeriods = hasPermission('Periods.Add');
-    const canEditPeriods = hasPermission('Periods.Edit');
-    const canDeletePeriods = hasPermission('Periods.Delete');
+    const canAddPeriods = isAdmin && hasPermission('Periods.Add');
+    const canEditPeriods = isAdmin && hasPermission('Periods.Edit');
+    const canDeletePeriods = isAdmin && hasPermission('Periods.Delete');
     // The same rule the sidebar uses to offer the link.
     const hasAccess = isAdmin || canOpenAdminPanel(hasPermission);
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
     const [users, setUsers] = useState([]);
     // Starts empty: fabricated roles would read as if they came from the API.
@@ -931,6 +936,15 @@ const AdminPanel = () => {
                         {t('admin.tabPeriods', { count: periods.length })}
                     </button>
                 )}
+                {isAdmin && (
+                    <button
+                        className={`tab-btn ${activeTab === 'companies' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('companies')}
+                    >
+                        <Building size={18} />
+                        {t('admin.tabCompanies')}
+                    </button>
+                )}
                 {canViewAuditLogs && (
                     <button
                         className={`tab-btn ${activeTab === 'audit' ? 'active' : ''}`}
@@ -960,6 +974,15 @@ const AdminPanel = () => {
                             </label>
                             {canAddUsers && (
                                 <button
+                                    className="btn btn-secondary"
+                                    onClick={() => setIsImportModalOpen(true)}
+                                >
+                                    <FileSpreadsheet size={18} />
+                                    {t('admin.importUsers')}
+                                </button>
+                            )}
+                            {canAddUsers && (
+                                <button
                                     className="btn btn-primary"
                                     onClick={openAddUserModal}
                                 >
@@ -977,6 +1000,7 @@ const AdminPanel = () => {
                                     <th>{t('admin.colId')}</th>
                                     <th>{t('admin.colFullName')}</th>
                                     <th>{t('admin.colEmail')}</th>
+                                    {isAdmin && <th>{t('admin.colCompany')}</th>}
                                     <th>{t('admin.colDepartment')}</th>
                                     <th>{t('admin.colRoles')}</th>
                                     <th>{t('admin.colStatus')}</th>
@@ -989,6 +1013,7 @@ const AdminPanel = () => {
                                         <td>{user.id}</td>
                                         <td>{user.firstName} {user.lastName}</td>
                                         <td>{user.emailAddress}</td>
+                                        {isAdmin && <td>{user.companyName || '-'}</td>}
                                         <td>{user.departmentName || '-'}</td>
                                         <td>
                                             <div className="role-badges">
@@ -1093,6 +1118,9 @@ const AdminPanel = () => {
                     )}
                 </div>
             )}
+
+            {/* Companies Tab */}
+            {activeTab === 'companies' && isAdmin && <CompaniesTab />}
 
             {/* Roles Tab */}
             {activeTab === 'roles' && canManageRoles && (
@@ -2025,6 +2053,13 @@ const AdminPanel = () => {
             )}
 
             {/* Add Department Modal */}
+            {isImportModalOpen && (
+                <UserImportModal
+                    onClose={() => setIsImportModalOpen(false)}
+                    onImported={fetchUsers}
+                />
+            )}
+
             {isAddDeptModalOpen && (
                 <div className="modal-overlay" onClick={() => setIsAddDeptModalOpen(false)}>
                     <div className="modal-content modal-sm" onClick={(e) => e.stopPropagation()}>

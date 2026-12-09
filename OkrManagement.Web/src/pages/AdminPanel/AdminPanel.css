@@ -800,3 +800,105 @@ select.form-input option {
     color: var(--text-primary);
     word-break: break-all;
 }
+
+/* Companies tab */
+.section-hint {
+    margin: 0 0 var(--space-4);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.company-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+/* Bulk import */
+.import-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.import-steps {
+    margin: 0;
+    padding-left: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.import-steps li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.import-file {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px dashed var(--glass-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    max-width: 100%;
+}
+
+.import-file span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 260px;
+}
+
+.import-file input {
+    display: none;
+}
+
+.import-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.import-result {
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    border: 1px solid var(--glass-border);
+}
+
+.import-result-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.import-result-error {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.import-result-error .import-result-title {
+    color: var(--color-danger, #ef4444);
+}
+
+.import-result-ok {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.import-result-ok .import-result-title {
+    color: var(--color-success, #10b981);
+}
+
+.import-errors {
+    margin-top: var(--space-3);
+    max-height: 280px;
+    overflow: auto;
+}

@@ -12,6 +12,7 @@ import axios from 'axios';
 import { API_BASE_URL, TOKEN_KEY } from '../config/api';
 import { readStoredLanguage } from '../i18n/language';
 import { authService } from './authService';
+import { COMPANY_HEADER, readSelectedCompanyId } from '../config/companyScope';
 
 // Shared across requests so concurrent 401s trigger one refresh, not several.
 let refreshPromise = null;
@@ -44,6 +45,12 @@ axiosInstance.interceptors.request.use(
     // Read per request, not once at module load: the language can change while
     // the app is open, and the API words its messages from this header.
     config.headers['Accept-Language'] = readStoredLanguage();
+
+    // Only an administrator's pick is honoured; the API ignores it for anyone else.
+    const companyId = readSelectedCompanyId();
+    if (companyId) {
+      config.headers[COMPANY_HEADER] = String(companyId);
+    }
 
     return config;
   },

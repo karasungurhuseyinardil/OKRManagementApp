@@ -151,6 +151,41 @@ export const userService = {
   },
 
   /**
+   * The Excel list to fill in for a bulk import, as a Blob to save.
+   */
+  async downloadImportTemplate() {
+    const response = await axiosInstance.get('/User/import/template', { responseType: 'blob' });
+    return response.data;
+  },
+
+  /**
+   * Uploads a filled-in list. Every row is created, or none: a file with
+   * problems comes back with 422 and the rows to fix, which this returns
+   * rather than throws.
+   *
+   * @returns {Promise<{ok: boolean, message: string, data: {dryRun:boolean,rowCount:number,createdCount:number,invitedCount:number,errors:Array<{row:number,column:string,message:string}>}}>}
+   */
+  async importUsers(file, { dryRun = false } = {}) {
+    const form = new FormData();
+    form.append('file', file);
+
+    try {
+      const response = await axiosInstance.post('/User/import', form, {
+        params: { dryRun },
+        // Let the browser write the multipart boundary.
+        headers: { 'Content-Type': undefined },
+        timeout: 120000
+      });
+      return { ok: true, message: response.data?.message ?? '', data: response.data?.data };
+    } catch (error) {
+      if (error.response?.status === 422 && error.response.data?.data) {
+        return { ok: false, message: error.response.data.message ?? '', data: error.response.data.data };
+      }
+      throw error;
+    }
+  },
+
+  /**
    * Assign a role to a user
    */
   async assignRole(userId, roleId) {
