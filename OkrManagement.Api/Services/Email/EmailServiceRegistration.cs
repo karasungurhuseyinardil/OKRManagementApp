@@ -14,6 +14,12 @@ namespace OkrManagement.Api.Services.Email
 
             switch (options.Provider.Trim().ToLowerInvariant())
             {
+                case "brevo":
+                    Require(options.Brevo.ApiKey, "Email:Brevo:ApiKey");
+                    Require(options.From, "Email:From");
+                    services.AddHttpClient<IEmailSender, BrevoEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+                    break;
+
                 case "resend":
                     Require(options.Resend.ApiKey, "Email:Resend:ApiKey");
                     Require(options.From, "Email:From");
@@ -32,7 +38,7 @@ namespace OkrManagement.Api.Services.Email
 
                 default:
                     throw new InvalidOperationException(
-                        $"Email:Provider '{options.Provider}' is not known. Use Resend, Smtp, or leave it empty.");
+                        $"Email:Provider '{options.Provider}' is not known. Use Brevo, Resend, Smtp, or leave it empty.");
             }
 
             return services;

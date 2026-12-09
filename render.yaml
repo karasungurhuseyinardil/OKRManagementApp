@@ -39,18 +39,19 @@ services:
       # The password the first start gives every seeded account (admin@example.com, ...).
       - key: Seed__Password
         sync: false
-      # "Forgot password" e-mails. The free plan blocks SMTP ports, so use Resend
-      # (https://resend.com). Leave Email__Provider empty to send nothing.
+      # "Forgot password" e-mails. The free plan blocks SMTP ports, so use an
+      # HTTPS API: Brevo (https://brevo.com, a verified sender address is enough)
+      # or Resend (needs a verified domain). Leave Email__Provider empty to send nothing.
       # The web client's reset page, e.g. https://okr-web.onrender.com/reset-password
       - key: PasswordReset__ResetUrl
         sync: false
-      # "Resend" once the two values below are set. Until then nothing is sent.
+      # "Brevo" once the two values below are set. Until then nothing is sent.
       - key: Email__Provider
         sync: false
-      # Sender on a domain verified in Resend, e.g. OKR Management <no-reply@example.com>
+      # The sender verified in Brevo, e.g. OKR Management <me@example.com>
       - key: Email__From
         sync: false
-      - key: Email__Resend__ApiKey
+      - key: Email__Brevo__ApiKey
         sync: false
 
   - type: web
