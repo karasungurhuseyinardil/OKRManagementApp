@@ -29,6 +29,7 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<IMessageLocalizer, MessageLocalizer>();
 
             services.AddScoped<IAuthenticationService, SimpleAuthenticationManager>();
+            services.AddScoped<IPasswordResetService, PasswordResetManager>();
             services.AddScoped<ITokenService, JwtHelper>();
             services.AddScoped<IUserService, UserManager>();
             services.AddScoped<IRoleService, RoleManager>();

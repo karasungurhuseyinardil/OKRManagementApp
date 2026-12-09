@@ -24,6 +24,8 @@ import Profile from './pages/Profile/Profile';
 import Reports from './pages/Reports/Reports';
 import AdminPanel from './pages/AdminPanel/AdminPanel';
 import OrganizationTree from './pages/OrganizationTree/OrganizationTree';
+import ForgotPassword from './pages/PasswordReset/ForgotPassword';
+import ResetPassword from './pages/PasswordReset/ResetPassword';
 
 // Styles
 import './index.css';
@@ -37,6 +39,8 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Protected Routes with Layout */}
             <Route

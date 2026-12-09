@@ -51,7 +51,8 @@ namespace OkrManagement.Business.Concrete
             [AuditAction.PeriodClosed] = AuditMessages.ActionPeriodClosed,
             [AuditAction.PeriodReopened] = AuditMessages.ActionPeriodReopened,
             [AuditAction.PasswordChanged] = AuditMessages.ActionPasswordChanged,
-            [AuditAction.PasswordReset] = AuditMessages.ActionPasswordReset
+            [AuditAction.PasswordReset] = AuditMessages.ActionPasswordReset,
+            [AuditAction.PasswordResetByEmail] = AuditMessages.ActionPasswordResetByEmail
         };
 
         public async Task RecordAsync(AuditAction action, string entityType, int? entityId, string summaryKey,

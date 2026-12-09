@@ -104,7 +104,26 @@ export const translations = {
             signingIn: 'Signing in...',
             footer: 'Secure authentication powered by JWT',
             unexpectedError: 'An unexpected error occurred. Please try again.',
-            failed: 'Could not sign you in. Check your e-mail and password.'
+            failed: 'Could not sign you in. Check your e-mail and password.',
+            forgotPassword: 'Forgot your password?'
+        },
+        passwordReset: {
+            forgotTitle: 'Forgot your password?',
+            forgotSubtitle: 'Enter your e-mail address and we will send you a link to choose a new password.',
+            send: 'Send reset link',
+            sending: 'Sending...',
+            sent: 'If this e-mail address is registered, a reset link is on its way. Check your inbox.',
+            backToLogin: 'Back to sign in',
+            resetTitle: 'Choose a new password',
+            resetSubtitle: 'At least 8 characters.',
+            newPassword: 'New password',
+            confirmPassword: 'New password, again',
+            mismatch: 'The two passwords do not match.',
+            save: 'Set new password',
+            saving: 'Saving...',
+            done: 'Your password is changed. You can sign in with the new one.',
+            missingToken: 'This link is incomplete. Ask for a new one.',
+            failed: 'The password could not be changed. Try again.'
         },
         pending: {
             title: 'Pending OKRs',
@@ -301,7 +320,8 @@ export const translations = {
                 PeriodClosed: 'Period closed',
                 PeriodReopened: 'Period reopened',
                 PasswordChanged: 'Password changed',
-                PasswordReset: 'Password reset'
+                PasswordReset: 'Password reset',
+                PasswordResetByEmail: 'Password reset by e-mail'
             },
             userManagement: 'User Management',
             searchUsers: 'Search name, e-mail or department',
@@ -732,7 +752,26 @@ export const translations = {
             signingIn: 'Giriş yapılıyor...',
             footer: 'Kimlik doğrulama JWT ile yapılır',
             unexpectedError: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
-            failed: 'Giriş yapılamadı. E-posta adresinizi ve şifrenizi kontrol edin.'
+            failed: 'Giriş yapılamadı. E-posta adresinizi ve şifrenizi kontrol edin.',
+            forgotPassword: 'Şifrenizi mi unuttunuz?'
+        },
+        passwordReset: {
+            forgotTitle: 'Şifrenizi mi unuttunuz?',
+            forgotSubtitle: 'E-posta adresinizi girin, yeni şifre belirlemeniz için bir bağlantı gönderelim.',
+            send: 'Sıfırlama bağlantısı gönder',
+            sending: 'Gönderiliyor...',
+            sent: 'Bu e-posta adresi kayıtlıysa sıfırlama bağlantısı gönderildi. Gelen kutunuzu kontrol edin.',
+            backToLogin: 'Girişe dön',
+            resetTitle: 'Yeni şifre belirleyin',
+            resetSubtitle: 'En az 8 karakter.',
+            newPassword: 'Yeni şifre',
+            confirmPassword: 'Yeni şifre (tekrar)',
+            mismatch: 'İki şifre birbiriyle aynı değil.',
+            save: 'Yeni şifreyi kaydet',
+            saving: 'Kaydediliyor...',
+            done: 'Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.',
+            missingToken: 'Bu bağlantı eksik. Yeni bir bağlantı isteyin.',
+            failed: 'Şifre değiştirilemedi. Tekrar deneyin.'
         },
         pending: {
             title: 'Bekleyen OKR’lar',
@@ -929,7 +968,8 @@ export const translations = {
                 PeriodClosed: 'Dönem kapatıldı',
                 PeriodReopened: 'Dönem yeniden açıldı',
                 PasswordChanged: 'Şifre değiştirildi',
-                PasswordReset: 'Şifre sıfırlandı'
+                PasswordReset: 'Şifre sıfırlandı',
+                PasswordResetByEmail: 'Şifre e-postayla sıfırlandı'
             },
             userManagement: 'Kullanıcı yönetimi',
             searchUsers: 'Ad, e-posta ya da departman ara',

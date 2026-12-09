@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useI18n } from '../../context/useI18n';
 import { Target, Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
@@ -157,6 +157,12 @@ const Login = () => {
                                         autoComplete="current-password"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="login-forgot">
+                                <Link to="/forgot-password" className="login-link">
+                                    {t('login.forgotPassword')}
+                                </Link>
                             </div>
 
                             <button

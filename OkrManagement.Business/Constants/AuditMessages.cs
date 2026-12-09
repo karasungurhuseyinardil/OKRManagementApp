@@ -28,6 +28,7 @@ namespace OkrManagement.Business.Constants
         public const string ActionPeriodReopened = "ActionPeriodReopened";
         public const string ActionPasswordChanged = "ActionPasswordChanged";
         public const string ActionPasswordReset = "ActionPasswordReset";
+        public const string ActionPasswordResetByEmail = "ActionPasswordResetByEmail";
 
         // What happened, in one line. {0} and on are the names and counts.
         public const string SummaryUserCreated = "SummaryUserCreated";
@@ -50,6 +51,7 @@ namespace OkrManagement.Business.Constants
         public const string SummaryCompanyObjectivesCarriedOver = "SummaryCompanyObjectivesCarriedOver";
         public const string SummaryPasswordChanged = "SummaryPasswordChanged";
         public const string SummaryPasswordReset = "SummaryPasswordReset";
+        public const string SummaryPasswordResetByEmail = "SummaryPasswordResetByEmail";
 
         // What lands in someone's notification box.
         public const string NotificationSuggestionReceived = "NotificationSuggestionReceived";

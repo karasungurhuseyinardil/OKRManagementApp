@@ -64,6 +64,12 @@ namespace OkrManagement.Business.Constants
         public const string PasswordReset = "PasswordReset";
         public const string PasswordResetFailed = "PasswordResetFailed";
         public const string MustChangePasswordFirst = "MustChangePasswordFirst";
+        public const string PasswordResetRequested = "PasswordResetRequested";
+        public const string PasswordResetLinkInvalid = "PasswordResetLinkInvalid";
+        public const string PasswordResetCompleted = "PasswordResetCompleted";
+        public const string PasswordResetEmailSubject = "PasswordResetEmailSubject";
+        public const string PasswordResetEmailBody = "PasswordResetEmailBody";
+        public const string TooManyRequests = "TooManyRequests";
 
         public const string DepartmentAdded = "DepartmentAdded";
         public const string DepartmentsListed = "DepartmentsListed";

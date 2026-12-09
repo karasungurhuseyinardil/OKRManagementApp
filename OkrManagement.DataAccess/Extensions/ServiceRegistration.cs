@@ -55,6 +55,7 @@ namespace OkrManagement.DataAccess.Extensions
             services.AddScoped<IReportDal, EfReportDal>();
             services.AddScoped<IDashboardDal, EfDashboardDal>();
             services.AddScoped<IRefreshTokenDal, EfRefreshTokenDal>();
+            services.AddScoped<IPasswordResetTokenDal, EfPasswordResetTokenDal>();
         }
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
@@ -11,11 +12,37 @@ namespace OkrManagement.Api.Controllers
     [ApiController]
     public class AuthController : BaseController
     {
-        private readonly IAuthenticationService _authenticationService;
+        /// <summary>Rate limit policy for the two anonymous password reset endpoints.</summary>
+        public const string PasswordResetRateLimit = "password-reset";
 
-        public AuthController(IAuthenticationService authenticationService)
+        private readonly IAuthenticationService _authenticationService;
+        private readonly IPasswordResetService _passwordResetService;
+
+        public AuthController(IAuthenticationService authenticationService, IPasswordResetService passwordResetService)
         {
             _authenticationService = authenticationService;
+            _passwordResetService = passwordResetService;
+        }
+
+        /// <summary>
+        /// E-mails a single-use reset link. Answers the same whether or not the
+        /// address is registered.
+        /// </summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(PasswordResetRateLimit)]
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordViewModel model)
+        {
+            return HandleResult(await _passwordResetService.RequestAsync(model));
+        }
+
+        /// <summary>Sets a new password with the token from the e-mailed link.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(PasswordResetRateLimit)]
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordViewModel model)
+        {
+            return HandleResult(await _passwordResetService.ResetAsync(model));
         }
 
         [AllowAnonymous]

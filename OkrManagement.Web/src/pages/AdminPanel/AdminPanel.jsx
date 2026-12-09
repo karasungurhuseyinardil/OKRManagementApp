@@ -73,7 +73,8 @@ const AUDIT_ACTIONS = [
     'PeriodClosed',
     'PeriodReopened',
     'PasswordChanged',
-    'PasswordReset'
+    'PasswordReset',
+    'PasswordResetByEmail'
 ];
 
 // Mock role data

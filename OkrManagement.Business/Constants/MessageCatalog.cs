@@ -41,6 +41,22 @@ namespace OkrManagement.Business.Constants
             [Messages.PasswordReset] = new("Geçici şifre oluşturuldu. Kullanıcı ilk girişte yeni şifre belirlemek zorundadır.", "A temporary password was created. The user has to choose a new one at the next sign-in."),
             [Messages.PasswordResetFailed] = new("Şifre sıfırlanırken bir hata oluştu.", "Something went wrong while resetting the password."),
             [Messages.MustChangePasswordFirst] = new("Devam etmeden önce şifrenizi değiştirmeniz gerekiyor.", "You have to change your password before you can continue."),
+            [Messages.PasswordResetRequested] = new(
+                "Bu e-posta adresi kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu kontrol edin.",
+                "If this e-mail address is registered, a password reset link is on its way. Check your inbox."),
+            [Messages.PasswordResetLinkInvalid] = new(
+                "Bu bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin.",
+                "This link is not valid or has expired. Ask for a new one."),
+            [Messages.PasswordResetCompleted] = new(
+                "Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.",
+                "Your password is changed. You can sign in with the new one."),
+            [Messages.PasswordResetEmailSubject] = new("OKR Management şifre sıfırlama", "OKR Management password reset"),
+            [Messages.PasswordResetEmailBody] = new(
+                "Merhaba {0},\n\nOKR Management hesabınız için şifre sıfırlama isteği aldık. Yeni şifrenizi belirlemek için bu bağlantıyı açın:\n\n{1}\n\nBağlantı {2} dakika geçerlidir ve yalnızca bir kez kullanılabilir. Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz; şifreniz değişmez.",
+                "Hello {0},\n\nWe received a request to reset the password of your OKR Management account. Open this link to choose a new one:\n\n{1}\n\nThe link works for {2} minutes and only once. If you did not ask for this, you can ignore this e-mail; your password stays as it is."),
+            [Messages.TooManyRequests] = new(
+                "Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.",
+                "Too many requests. Wait a little and try again."),
 
             // Notifications
             [Messages.NotificationsListed] = new("Bildirimler başarılı bir şekilde listelendi.", "Notifications listed."),
@@ -248,6 +264,7 @@ namespace OkrManagement.Business.Constants
             [AuditMessages.ActionPeriodReopened] = new("Dönem yeniden açıldı", "Period reopened"),
             [AuditMessages.ActionPasswordChanged] = new("Şifre değiştirildi", "Password changed"),
             [AuditMessages.ActionPasswordReset] = new("Şifre sıfırlandı", "Password reset"),
+            [AuditMessages.ActionPasswordResetByEmail] = new("Şifre e-postayla sıfırlandı", "Password reset by e-mail"),
 
             // What happened, in one line
             [AuditMessages.SummaryUserCreated] = new("Kullanıcı oluşturuldu: {0} ({1})", "User created: {0} ({1})"),
@@ -274,6 +291,7 @@ namespace OkrManagement.Business.Constants
                 "{0} company objective(s) carried over to {1}."),
             [AuditMessages.SummaryPasswordChanged] = new("Şifre değiştirildi: {0}", "Password changed: {0}"),
             [AuditMessages.SummaryPasswordReset] = new("Şifre sıfırlandı: {0}", "Password reset: {0}"),
+            [AuditMessages.SummaryPasswordResetByEmail] = new("Şifre e-postadaki bağlantıyla sıfırlandı: {0}", "Password reset with the e-mailed link: {0}"),
 
             // What lands in the notification box
             [AuditMessages.NotificationSuggestionReceived] = new(
@@ -335,6 +353,9 @@ namespace OkrManagement.Business.Constants
             [ValidationMessages.NewPasswordMustDiffer] = new(
                 "Yeni şifre mevcut şifreden farklı olmalıdır.",
                 "The new password has to differ from the current one."),
+            [ValidationMessages.ResetTokenRequired] = new(
+                "Sıfırlama bağlantısı eksik.",
+                "The reset link is missing."),
             [ValidationMessages.NewPasswordRequired] = new(
                 "Yeni şifre boş girilemez.",
                 "The new password cannot be empty."),

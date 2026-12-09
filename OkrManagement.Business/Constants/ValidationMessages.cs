@@ -28,6 +28,7 @@ namespace OkrManagement.Business.Constants
         public const string PeriodNameMaxLength = "PeriodNameMaxLength";
         public const string PeriodNameRequired = "PeriodNameRequired";
         public const string PeriodsMustDiffer = "PeriodsMustDiffer";
+        public const string ResetTokenRequired = "ResetTokenRequired";
         public const string ProgressRange = "ProgressRange";
         public const string ReceiverIdsPositive = "ReceiverIdsPositive";
         public const string ReceiversRequired = "ReceiversRequired";

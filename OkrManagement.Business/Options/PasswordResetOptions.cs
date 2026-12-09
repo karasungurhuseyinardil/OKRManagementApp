@@ -1,0 +1,25 @@
+namespace OkrManagement.Business.Options
+{
+    /// <summary>The <c>PasswordReset</c> configuration section.</summary>
+    public sealed class PasswordResetOptions
+    {
+        public const string SectionName = "PasswordReset";
+
+        /// <summary>
+        /// The web page that takes the token, e.g.
+        /// <c>https://okr-web.onrender.com/reset-password</c>. The link in the
+        /// e-mail is this with <c>?token=...</c> appended. Without it no e-mail
+        /// can point anywhere, so none is sent.
+        /// </summary>
+        public string ResetUrl { get; set; } = string.Empty;
+
+        /// <summary>How long a link works. Short: whoever holds it can set the password.</summary>
+        public int TokenMinutes { get; set; } = 30;
+
+        /// <summary>
+        /// A second request for the same account within this many seconds sends
+        /// nothing, so the form cannot be used to flood someone's inbox.
+        /// </summary>
+        public int ResendCooldownSeconds { get; set; } = 60;
+    }
+}

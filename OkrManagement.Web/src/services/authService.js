@@ -168,6 +168,40 @@ class AuthService {
   }
 
   /**
+   * Asks for a reset link by e-mail. The API answers the same whether or not
+   * the address is registered.
+   * @param {string} email
+   * @returns {Promise<{success: boolean, message: string|null}>}
+   */
+  async requestPasswordReset(email) {
+    return this.postAnonymous('/Auth/forgot-password', { email });
+  }
+
+  /**
+   * Sets a new password with the token from the e-mailed link.
+   * @param {string} token
+   * @param {string} newPassword
+   * @returns {Promise<{success: boolean, message: string|null}>}
+   */
+  async resetPassword(token, newPassword) {
+    return this.postAnonymous('/Auth/reset-password', { token, newPassword });
+  }
+
+  async postAnonymous(path, body) {
+    try {
+      const response = await authHttp.post(path, body);
+      return { success: true, message: response.data?.message ?? null };
+    } catch (error) {
+      const data = error.response?.data;
+      const validationMessage = data?.errors
+        ? Object.values(data.errors).flat().join(' ')
+        : null;
+
+      return { success: false, message: validationMessage || data?.message || null };
+    }
+  }
+
+  /**
    * Logout user - clear all stored authentication data
    */
   logout() {

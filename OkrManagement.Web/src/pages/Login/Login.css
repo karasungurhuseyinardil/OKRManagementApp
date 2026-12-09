@@ -239,6 +239,43 @@
     padding-left: calc(var(--space-4) + 24px + var(--space-2));
 }
 
+.login-forgot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: calc(-1 * var(--space-3));
+}
+
+.login-link {
+    color: var(--primary-400);
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+.login-link:hover {
+    text-decoration: underline;
+}
+
+.login-success {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: var(--radius-md);
+    color: var(--success-400);
+    font-size: 0.9rem;
+}
+
+.login-single {
+    justify-content: center;
+}
+
+.login-single .login-form-container {
+    max-width: 460px;
+    width: 100%;
+}
+
 .login-btn {
     margin-top: var(--space-2);
     height: 52px;

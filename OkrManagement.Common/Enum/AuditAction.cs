@@ -30,6 +30,7 @@
         PeriodReopened = 34,
 
         PasswordChanged = 40,
-        PasswordReset = 41
+        PasswordReset = 41,
+        PasswordResetByEmail = 42
     }
 }

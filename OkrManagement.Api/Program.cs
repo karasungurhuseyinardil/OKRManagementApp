@@ -14,6 +14,9 @@ using OkrManagement.Common.Security;
 using OkrManagement.DataAccess.Concrete.Context;
 using OkrManagement.DataAccess.Extensions;
 using OkrManagement.DataAccess.Seed;
+using OkrManagement.Api.Controllers;
+using OkrManagement.Api.Services.Email;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +57,33 @@ foreach (var module in AppPermissions.AllModules)
 
 builder.Services.AddBusinessServices();
 builder.Services.Configure<DashboardOptions>(builder.Configuration.GetSection(DashboardOptions.SectionName));
+builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection(PasswordResetOptions.SectionName));
+builder.Services.AddEmail(builder.Configuration);
+
+// The password reset endpoints are anonymous and send e-mail, so they are
+// limited per client address. The service also refuses a second e-mail to the
+// same account within a minute, whatever address asks.
+var passwordResetPermits = builder.Configuration.GetValue("PasswordReset:RequestsPerWindow", 10);
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(AuthController.PasswordResetRateLimit, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = passwordResetPermits,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0
+            }));
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var localizer = context.HttpContext.RequestServices.GetRequiredService<IMessageLocalizer>();
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = localizer.Render(Messages.TooManyRequests) }, cancellationToken);
+    };
+});
 builder.Services.AddDataAccessServices(builder.Configuration);
 builder.Services.AddCurrentUser();
 builder.Services.AddHostedService<DueKeyResultNotifier>();
@@ -168,6 +198,7 @@ app.UseMiddleware<LanguageMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // After authorization, so it reads a principal that has already been checked.
 app.UseMiddleware<MustChangePasswordMiddleware>();

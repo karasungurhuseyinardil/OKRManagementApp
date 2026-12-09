@@ -37,6 +37,7 @@ services:
       Cors__AllowedOrigins__0: http://localhost:5173
       Cors__AllowedOrigins__1: http://127.0.0.1:5173
       Seed__Password: ${SEED_PASSWORD:?SEED_PASSWORD must be set}
+      PasswordReset__ResetUrl: http://localhost:5173/reset-password
 
 volumes:
   db-data:
