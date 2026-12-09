@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Written by tools/demo-data/generate.py; added only when Seed:DemoData is on. -->
+    <EmbeddedResource Include="Seed\DemoData\demo-data.json" LogicalName="OkrManagement.DataAccess.Seed.DemoData.demo-data.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OkrManagement.Common\OkrManagement.Common.csproj" />
     <ProjectReference Include="..\OkrManagement.Entity\OkrManagement.Entity.csproj" />
     <ProjectReference Include="..\OkrManagement.ViewModel\OkrManagement.ViewModel.csproj" />

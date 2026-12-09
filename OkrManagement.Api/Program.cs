@@ -179,6 +179,24 @@ using (var scope = app.Services.CreateScope())
         logger.LogError(ex, "Database migration or seeding failed. The API will start but data access will not work.");
     }
 
+    // Four fictional demo companies with their people and OKRs, for trying the
+    // app out. Off unless Seed:DemoData is true; adds only what is not there yet.
+    if (app.Configuration.GetValue<bool>("Seed:DemoData"))
+    {
+        try
+        {
+            var added = await DemoDataSeeder.SeedAsync(context, app.Configuration["Seed:DemoPassword"]);
+            if (added.Count > 0)
+            {
+                logger.LogInformation("Added demo companies: {Companies}.", string.Join(", ", added));
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Adding the demo companies failed. Nothing of the company that failed was kept.");
+        }
+    }
+
     // Progress typed in by hand - seed data, rows older than the rollup - can
     // disagree with the key results it is shown as derived from. Every write keeps
     // it right from then on; this settles what was already there.
