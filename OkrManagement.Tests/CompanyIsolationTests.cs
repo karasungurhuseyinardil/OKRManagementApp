@@ -143,6 +143,25 @@ public class CompanyIsolationTests : ApiTestBase
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
 
+    [Fact]
+    public async Task Switching_a_company_off_keeps_its_name()
+    {
+        var (companyId, _) = await CreateCompanyWithUserAsync("Isolated Co G", "Sales");
+
+        using var admin = await CreateAdminClientAsync();
+        var update = await admin.PutAsJsonAsync($"/api/Company/{companyId}", new { isActive = false });
+        update.EnsureSuccessStatusCode();
+
+        var list = await ReadAsync<JsonElement>(await admin.GetAsync("/api/Company"));
+        var companies = list.ValueKind == JsonValueKind.Array ? list : list.GetProperty("data");
+        var company = companies
+            .EnumerateArray()
+            .Single(c => c.GetProperty("id").GetInt32() == companyId);
+
+        Assert.Equal("Isolated Co G", company.GetProperty("name").GetString());
+        Assert.False(company.GetProperty("isActive").GetBoolean());
+    }
+
     /// <summary>
     /// A new company with one department and one manager in it, made by the
     /// administrator working inside that company.

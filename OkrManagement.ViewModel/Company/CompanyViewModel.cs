@@ -11,7 +11,8 @@ namespace OkrManagement.ViewModel.Company
 
     public class SaveCompanyViewModel
     {
-        public string Name { get; set; } = string.Empty;
+        /// <summary>Required on create; on update, left out to keep the current name.</summary>
+        public string? Name { get; set; }
 
         /// <summary>Only on update; a new company always starts active.</summary>
         public bool? IsActive { get; set; }

@@ -67,11 +67,15 @@ namespace OkrManagement.Business.Concrete
                 return new ErrorResult(Messages.CompanyNotFound, (int)HttpStatusCode.NotFound);
             }
 
-            var name = model.Name?.Trim() ?? string.Empty;
-            var error = await CheckNameAsync(name, exceptId: id);
-            if (error is not null)
+            // Only what is given changes: switching a company on or off sends no name.
+            var name = model.Name is null ? company.Name : model.Name.Trim();
+            if (model.Name is not null)
             {
-                return new ErrorResult(error, (int)HttpStatusCode.BadRequest);
+                var error = await CheckNameAsync(name, exceptId: id);
+                if (error is not null)
+                {
+                    return new ErrorResult(error, (int)HttpStatusCode.BadRequest);
+                }
             }
 
             // The company everything predating companies lives in holds the
