@@ -28,9 +28,18 @@ içerir. Web ve mobil istemciler aynı API'yi kullanır.
 - **Bildirimler:** öneriler ve vadesi yaklaşan key result'lar için
 - **Denetim kaydı:** kritik işlemlerin kayıt altına alınması
 - **Yetkilendirme:** roller ve `Modül.Aksiyon` biçiminde granüler izinler
+- **Çoklu şirket:** her şirket yalnızca kendi kullanıcılarını, departmanlarını
+  ve OKR'larını görür; yönetici tüm şirketleri ya da seçtiği birini görür
+  (`X-Company-Id`). Roller ve dönemler ortaktır, yalnızca yönetici değiştirir
+- **Departman yöneticisi:** departmanın hedeflerini belirleyen kişi atanır
+- **Excel ile kullanıcı aktarma:** şablon indirilir, doldurulan dosya önce
+  denetlenir, sonra hepsi birden ya da hiçbiri eklenir
+- **Davetler:** yeni kullanıcılara şifre belirleme bağlantısı gider; davetler
+  veritabanında tutulur, günlük e-posta kotası içinde gönderilir, başarısız
+  olanlar yeniden denenir ve yönetici tekrar gönderebilir
 - **Şifre sıfırlama:** e-postayla gönderilen tek kullanımlık bağlantı ile
-- **Mobil uygulama:** webdeki tüm ekranlar (CSV dışa aktarma hariç) iOS ve
-  Android'de
+- **Mobil uygulama:** webdeki tüm ekranlar (CSV dışa aktarma ve Excel ile
+  kullanıcı aktarma hariç) iOS ve Android'de
 - **Çoklu dil:** Türkçe ve İngilizce (arayüz ve API mesajları)
 
 ## Mimari
