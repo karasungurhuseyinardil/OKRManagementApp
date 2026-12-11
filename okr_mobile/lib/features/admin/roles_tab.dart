@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/access.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -45,8 +46,8 @@ class RolesTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final canEdit = session.can('Roles.Edit');
-    final canDelete = session.can('Roles.Delete');
+    final canEdit = canChangeShared(session, 'Roles.Edit');
+    final canDelete = canChangeShared(session, 'Roles.Delete');
 
     Future<void> delete(Role role) async {
       final sure = await confirmAction(context, title: l10n.deleteConfirmTitle, body: role.name, action: l10n.delete);
@@ -56,7 +57,7 @@ class RolesTab extends ConsumerWidget {
     }
 
     return Scaffold(
-      floatingActionButton: session.can('Roles.Add')
+      floatingActionButton: canChangeShared(session, 'Roles.Add')
           ? FloatingActionButton(tooltip: l10n.addRole, onPressed: () => _edit(context, ref), child: const Icon(Icons.add))
           : null,
       body: asyncList(

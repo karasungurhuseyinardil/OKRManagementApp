@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_exception.dart';
 import '../api/auth_interceptor.dart';
+import '../company_scope.dart';
 import '../config.dart';
 import '../language.dart';
 import 'session.dart';
@@ -44,13 +45,18 @@ final authDioProvider = Provider<Dio>((ref) {
 });
 
 /// For everything else: signed, and refreshed on 401.
+///
+/// Rebuilt when an administrator picks another company, so every repository
+/// and list built on it starts over in the new company.
 final apiDioProvider = Provider<Dio>((ref) {
+  final company = ref.watch(companyScopeProvider);
   final dio = Dio(BaseOptions(baseUrl: apiBaseUrl(), connectTimeout: const Duration(seconds: 10)));
   dio.interceptors.add(AuthInterceptor(
     dio,
     accessToken: () => ref.read(authProvider.notifier).accessToken,
     refresh: () => ref.read(authProvider.notifier).refresh(),
     language: () => ref.read(languageProvider),
+    companyId: () => company,
   ));
   return dio;
 });
@@ -72,6 +78,9 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> _restore() async {
+    // The first requests must already carry the administrator's company.
+    await ref.read(companyScopeProvider.notifier).loaded;
+
     StoredTokens? stored;
     try {
       stored = await _store.read();
@@ -171,6 +180,8 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> _endSession(SignOutReason reason) async {
     await _forget();
+    // The next person to sign in starts in their own company, or in all.
+    await ref.read(companyScopeProvider.notifier).set(null);
     state = SignedOut(reason);
   }
 

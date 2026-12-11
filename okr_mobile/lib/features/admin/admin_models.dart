@@ -106,6 +106,35 @@ class Department {
       Department(id: asInt(json['id']), name: asText(json['name']));
 }
 
+/// A company using the system; its people and OKRs are invisible to the others.
+class Company {
+  const Company({
+    required this.id,
+    required this.name,
+    required this.isActive,
+    required this.userCount,
+    required this.departmentCount,
+  });
+
+  /// Created by the first migration; it holds the administrator account and
+  /// cannot be switched off.
+  static const defaultId = 1;
+
+  final int id;
+  final String name;
+  final bool isActive;
+  final int userCount;
+  final int departmentCount;
+
+  factory Company.fromJson(Map<String, dynamic> json) => Company(
+        id: asInt(json['id']),
+        name: asText(json['name']),
+        isActive: asBool(json['isActive']),
+        userCount: asInt(json['userCount']),
+        departmentCount: asInt(json['departmentCount']),
+      );
+}
+
 class AuditEntry {
   const AuditEntry({required this.id, required this.actor, required this.summary, required this.date});
 

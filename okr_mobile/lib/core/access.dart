@@ -20,3 +20,7 @@ bool canSeeAdmin(Session session) => adminViewPermissions.any(session.can);
 /// Giving someone a role other than the plain user role takes the same
 /// permission as assigning one: Users.Delete, or the admin role.
 bool canGrantRoles(Session session) => session.can('Users.Delete');
+
+/// Roles and periods are shared by every company, so only the administrator
+/// may change them; anyone else with the permission still sees them.
+bool canChangeShared(Session session, String permission) => session.isAdmin && session.can(permission);

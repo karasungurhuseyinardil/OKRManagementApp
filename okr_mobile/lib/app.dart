@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'core/access.dart';
 import 'core/auth/auth_controller.dart';
 import 'core/auth/session.dart';
+import 'core/company_scope.dart';
 import 'core/language.dart';
 import 'core/theme.dart';
 import 'features/admin/admin_screen.dart';
@@ -54,6 +55,10 @@ String? redirectFor(AuthState auth, String location) {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // Another company means other people, objectives and lists: start the
+  // navigation over rather than keep pages that belong to the old one.
+  ref.watch(companyScopeProvider);
+
   final auth = ValueNotifier<AuthState>(ref.read(authProvider));
   ref.listen(authProvider, (_, next) => auth.value = next);
   ref.onDispose(auth.dispose);

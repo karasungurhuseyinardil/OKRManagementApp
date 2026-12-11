@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'audit_tab.dart';
+import 'companies_tab.dart';
 import 'departments_tab.dart';
 import 'periods_tab.dart';
 import 'roles_tab.dart';
@@ -27,6 +28,7 @@ class AdminScreen extends ConsumerWidget {
         (l10n.adminDepartments, Icons.apartment, DepartmentsTab(session: session)),
       if (session.can('Periods.View')) (l10n.adminPeriods, Icons.date_range_outlined, PeriodsTab(session: session)),
       if (session.can('AuditLogs.View')) (l10n.adminAuditLog, Icons.history, const AuditTab()),
+      if (session.isAdmin) (l10n.adminCompanies, Icons.business_outlined, const CompaniesTab()),
     ];
 
     return DefaultTabController(

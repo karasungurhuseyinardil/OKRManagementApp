@@ -151,6 +151,21 @@ class AdminRepository {
 
   Future<String?> deletePeriod(int id) => _send(() => _dio.delete<dynamic>('Period/$id'));
 
+  // Companies
+
+  Future<List<Company>> companies() => _call(() async {
+        final response = await _dio.get<dynamic>('Company');
+        final list = asList(unwrap(response.data)).map(Company.fromJson).toList();
+        list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        return list;
+      });
+
+  Future<String?> createCompany(String name) => _send(() => _dio.post<dynamic>('Company', data: {'name': name}));
+
+  /// Only what is given changes.
+  Future<String?> updateCompany(int id, {String? name, bool? isActive}) =>
+      _send(() => _dio.put<dynamic>('Company/$id', data: {'name': ?name, 'isActive': ?isActive}));
+
   // Audit log
 
   Future<PageOf<AuditEntry>> auditLog({String? search, int page = 1}) => _call(() async {
@@ -169,3 +184,6 @@ final rolesProvider = FutureProvider.autoDispose<List<Role>>((ref) => ref.watch(
 
 final departmentsProvider =
     FutureProvider.autoDispose<List<Department>>((ref) => ref.watch(adminRepositoryProvider).departments());
+
+final companiesProvider =
+    FutureProvider.autoDispose<List<Company>>((ref) => ref.watch(adminRepositoryProvider).companies());

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/access.dart';
 import '../../core/auth/session.dart';
 import '../../core/format.dart';
 import '../../core/language.dart';
@@ -20,8 +21,8 @@ class PeriodsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final language = ref.watch(languageProvider);
-    final canEdit = session.can('Periods.Edit');
-    final canDelete = session.can('Periods.Delete');
+    final canEdit = canChangeShared(session, 'Periods.Edit');
+    final canDelete = canChangeShared(session, 'Periods.Delete');
     final repository = ref.read(adminRepositoryProvider);
 
     Future<void> run(Future<String?> Function() action) async {
@@ -47,7 +48,7 @@ class PeriodsTab extends ConsumerWidget {
     }
 
     return Scaffold(
-      floatingActionButton: session.can('Periods.Add')
+      floatingActionButton: canChangeShared(session, 'Periods.Add')
           ? FloatingActionButton(tooltip: l10n.addPeriod, onPressed: edit, child: const Icon(Icons.add))
           : null,
       body: asyncList(

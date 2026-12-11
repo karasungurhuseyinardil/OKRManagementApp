@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okr_mobile/core/api/auth_interceptor.dart';
+import 'package:okr_mobile/core/company_scope.dart';
 
 import 'support.dart';
 
@@ -102,5 +103,30 @@ void main() {
       throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'status', 403)),
     );
     expect(refreshCalls, 0);
+  });
+
+  group('company scope', () {
+    Future<RequestOptions> send(int? company) async {
+      final scoped = Dio(BaseOptions(baseUrl: 'http://api.test/api/'));
+      final fake = FakeAdapter((options) => json(200, {'ok': true}));
+      scoped.httpClientAdapter = fake;
+      scoped.interceptors.add(AuthInterceptor(
+        scoped,
+        accessToken: () => 'new',
+        language: () => 'tr',
+        refresh: () async => false,
+        companyId: () => company,
+      ));
+      await scoped.get<dynamic>('User/all');
+      return fake.requests.single;
+    }
+
+    test('names the picked company', () async {
+      expect((await send(7)).headers[companyHeader], '7');
+    });
+
+    test('says nothing when every company is shown', () async {
+      expect((await send(null)).headers.containsKey(companyHeader), isFalse);
+    });
   });
 }

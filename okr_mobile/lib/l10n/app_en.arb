@@ -394,7 +394,7 @@
   },
   "departmentsEmpty": "No departments.",
   "addDepartment": "New department",
-  "editDepartment": "Rename department",
+  "editDepartment": "Edit department",
   "addPeriod": "New period",
   "editPeriod": "Edit period",
   "startDate": "Start",
@@ -416,5 +416,30 @@
   "sendResetLink": "Send link",
   "resetLinkSent": "If an account uses this address, a reset link is on its way.",
   "resetLinkHint": "Open the link in the e-mail on this phone or a computer, choose a new password, then sign in here.",
-  "backToSignIn": "Back to sign in"
+  "backToSignIn": "Back to sign in",
+  "adminCompanies": "Companies",
+  "companiesEmpty": "No companies.",
+  "companiesHint": "Each company sees only its own people, departments and OKRs. Switching one off stops its users signing in.",
+  "addCompany": "New company",
+  "renameCompany": "Rename company",
+  "companyCounts": "{users} users · {departments} departments",
+  "@companyCounts": {
+    "placeholders": {
+      "users": {
+        "type": "int"
+      },
+      "departments": {
+        "type": "int"
+      }
+    }
+  },
+  "company": "Company",
+  "allCompanies": "All companies",
+  "chooseCompany": "Show which company?",
+  "departmentManager": "Department manager",
+  "departmentManagerNone": "No manager",
+  "departmentManagerHint": "The manager sets the department's objectives. They also need the Manager role.",
+  "invitePending": "Invite pending",
+  "inviteFailed": "Invite failed",
+  "sendInvite": "Send invitation"
 }

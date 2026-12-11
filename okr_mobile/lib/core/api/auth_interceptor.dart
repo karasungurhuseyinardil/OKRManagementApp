@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../company_scope.dart';
+
 /// Signs every request and, when the API answers 401, trades the refresh
 /// token for a new pair once and replays the request.
 ///
@@ -12,6 +14,7 @@ class AuthInterceptor extends Interceptor {
     required this.accessToken,
     required this.refresh,
     required this.language,
+    this.companyId,
   });
 
   final Dio _dio;
@@ -25,6 +28,9 @@ class AuthInterceptor extends Interceptor {
   /// The API words its messages in this language.
   final String Function() language;
 
+  /// The company an administrator narrowed the view to, or null for all.
+  final int? Function()? companyId;
+
   static const _retriedKey = 'auth_retried';
 
   Future<bool>? _refreshing;
@@ -35,6 +41,10 @@ class AuthInterceptor extends Interceptor {
     final token = accessToken();
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
+    }
+    final company = companyId?.call();
+    if (company != null) {
+      options.headers[companyHeader] = '$company';
     }
     handler.next(options);
   }
