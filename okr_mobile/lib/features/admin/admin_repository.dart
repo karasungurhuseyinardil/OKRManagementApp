@@ -119,6 +119,11 @@ class AdminRepository {
         () => id == null ? _dio.post<dynamic>('Department', data: data) : _dio.put<dynamic>('Department/$id', data: data));
   }
 
+  /// Names who runs the department, or with null, that nobody does. The answer
+  /// says when the person still lacks the Manager role.
+  Future<String?> setDepartmentManager(int id, int? userId) =>
+      _send(() => _dio.put<dynamic>('Department/$id/manager', data: {'userId': userId}));
+
   Future<String?> deleteDepartment(int id) => _send(() => _dio.delete<dynamic>('Department/$id'));
 
   // Periods

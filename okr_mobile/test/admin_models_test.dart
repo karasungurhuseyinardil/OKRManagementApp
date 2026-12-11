@@ -81,4 +81,12 @@ void main() {
     expect(detail.objectives.single.owner, 'Ada');
     expect(detail.objectives.single.keyResultCount, 2);
   });
+
+  test('a department carries who runs it, or nobody', () {
+    final run = Department.fromJson({'id': 2, 'name': 'R&D', 'departmentManagerId': 4, 'departmentManagerName': 'Ada'});
+    final unrun = Department.fromJson({'id': 3, 'name': 'Sales', 'departmentManagerId': null});
+
+    expect((run.managerId, run.managerName), (4, 'Ada'));
+    expect((unrun.managerId, unrun.managerName), (null, null));
+  });
 }

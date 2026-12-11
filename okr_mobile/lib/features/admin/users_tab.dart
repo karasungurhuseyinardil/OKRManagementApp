@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import 'admin_models.dart';
 import 'admin_repository.dart';
 import 'paged_search_list.dart';
+import 'user_picker.dart';
 
 /// The plain user role, which anyone allowed to add users may hand out.
 const _userRoleId = 3;
@@ -202,10 +203,10 @@ class _UserFormState extends ConsumerState<_UserForm> {
   }
 
   Future<void> _pickManager() async {
-    final picked = await showDialog<({int id, String name})>(
-      context: context,
-      builder: (_) => _ManagerPicker(excludeId: widget.user?.id),
-    );
+    final l10n = AppLocalizations.of(context);
+    // Someone cannot report to themselves; the API checks loops too.
+    final picked = await UserPicker.show(context,
+        title: l10n.chooseManager, clearLabel: l10n.noManager, excludeId: widget.user?.id);
     if (picked != null) setState(() => _manager = picked.id == 0 ? null : picked);
   }
 
@@ -350,51 +351,6 @@ class _UserFormState extends ConsumerState<_UserForm> {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Finds a manager by name. Returns id 0 for "no manager".
-class _ManagerPicker extends ConsumerWidget {
-  const _ManagerPicker({this.excludeId});
-
-  final int? excludeId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final size = MediaQuery.sizeOf(context);
-
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 48),
-      child: SizedBox(
-        width: size.width,
-        height: size.height * 0.7,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-            child: Row(children: [
-              Expanded(child: Text(l10n.chooseManager, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-              TextButton(onPressed: () => Navigator.pop(context, (id: 0, name: '')), child: Text(l10n.noManager)),
-            ]),
-          ),
-          Expanded(
-            child: PagedSearchList<AdminUser>(
-              load: (search, page) => ref.read(adminRepositoryProvider).users(search: search, page: page),
-              empty: EmptyView(icon: Icons.person_search, text: l10n.usersEmpty),
-              item: (user) => Card(
-                child: ListTile(
-                  // Someone cannot report to themselves; the API checks loops too.
-                  enabled: user.id != excludeId,
-                  title: Text(user.name),
-                  subtitle: Text(user.departmentName, style: const TextStyle(color: AppColors.textTertiary)),
-                  onTap: () => Navigator.pop(context, (id: user.id, name: user.name)),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ),
     );
   }
 }

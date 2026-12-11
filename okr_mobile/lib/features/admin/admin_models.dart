@@ -97,13 +97,25 @@ const permissionModules = <String, List<String>>{
 };
 
 class Department {
-  const Department({required this.id, required this.name});
+  const Department({required this.id, required this.name, this.managerId, this.managerName});
 
   final int id;
   final String name;
 
-  factory Department.fromJson(Map<String, dynamic> json) =>
-      Department(id: asInt(json['id']), name: asText(json['name']));
+  /// Who runs the department and sets its objectives; null when nobody does.
+  final int? managerId;
+  final String? managerName;
+
+  factory Department.fromJson(Map<String, dynamic> json) {
+    final managerId = asIntOrNull(json['departmentManagerId']);
+    final managerName = asText(json['departmentManagerName']);
+    return Department(
+      id: asInt(json['id']),
+      name: asText(json['name']),
+      managerId: managerId,
+      managerName: managerId == null ? null : (managerName.isEmpty ? '#$managerId' : managerName),
+    );
+  }
 }
 
 /// A company using the system; its people and OKRs are invisible to the others.
