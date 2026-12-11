@@ -89,6 +89,11 @@ class _UsersTabState extends ConsumerState<UsersTab> {
     }
   }
 
+  Future<void> _invite(AdminUser user) async {
+    final done = await runAction(context, () => ref.read(adminRepositoryProvider).inviteUser(user.id));
+    if (done) _list.reload();
+  }
+
   Future<void> _delete(AdminUser user) async {
     final l10n = AppLocalizations.of(context);
     final sure = await confirmAction(context, title: l10n.deleteConfirmTitle, body: user.name, action: l10n.delete);
@@ -133,13 +138,22 @@ class _UsersTabState extends ConsumerState<UsersTab> {
                     Text(user.email, style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
                     const SizedBox(height: 4),
                     Text(
-                      [user.departmentName, l10n.managerOf(user.managerName ?? l10n.noManager)].join(' · '),
+                      [
+                        // An administrator's list spans every company.
+                        if (_session.isAdmin && user.companyName.isNotEmpty) user.companyName,
+                        user.departmentName,
+                        l10n.managerOf(user.managerName ?? l10n.noManager),
+                      ].join(' · '),
                       style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                     ),
                     const SizedBox(height: 6),
                     Wrap(spacing: 6, runSpacing: 4, children: [
                       for (final role in user.roles) Tag(text: role),
                       if (!user.isActive) Tag(text: l10n.inactive, color: AppColors.danger),
+                      if (user.inviteStatus == InviteStatus.pending)
+                        Tag(text: l10n.invitePending, icon: Icons.schedule_send_outlined, color: AppColors.warning),
+                      if (user.inviteStatus == InviteStatus.failed)
+                        Tag(text: l10n.inviteFailed, icon: Icons.error_outline, color: AppColors.danger),
                     ]),
                   ]),
                 ),
@@ -149,6 +163,7 @@ class _UsersTabState extends ConsumerState<UsersTab> {
                       'edit' => _edit(user),
                       'active' => _toggleActive(user),
                       'reset' => _resetPassword(user),
+                      'invite' => _invite(user),
                       _ => _delete(user),
                     },
                     itemBuilder: (_) => [
@@ -156,6 +171,7 @@ class _UsersTabState extends ConsumerState<UsersTab> {
                       if (canEdit && !self)
                         PopupMenuItem(value: 'active', child: Text(user.isActive ? l10n.deactivate : l10n.activate)),
                       if (canEdit) PopupMenuItem(value: 'reset', child: Text(l10n.resetPassword)),
+                      if (canEdit && user.isActive) PopupMenuItem(value: 'invite', child: Text(l10n.sendInvite)),
                       if (canDelete && !self && !user.isAdmin)
                         PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
                     ],

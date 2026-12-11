@@ -88,6 +88,10 @@ class AdminRepository {
         return asText(unwrap(response.data));
       });
 
+  /// E-mails the user a fresh link to choose their password; sent in the
+  /// background within the day's mail allowance.
+  Future<String?> inviteUser(int id) => _send(() => _dio.post<dynamic>('User/$id/invite'));
+
   Future<String?> deleteUser(int id) => _send(() => _dio.delete<dynamic>('User/$id'));
 
   // Roles

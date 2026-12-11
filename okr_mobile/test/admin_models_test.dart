@@ -89,4 +89,15 @@ void main() {
     expect((run.managerId, run.managerName), (4, 'Ada'));
     expect((unrun.managerId, unrun.managerName), (null, null));
   });
+
+  test('a user carries their company and where their invitation stands', () {
+    AdminUser user(Object? status) =>
+        AdminUser.fromJson({'id': 1, 'companyName': 'Acme', 'inviteStatus': status, 'role': <String>[]});
+
+    expect(user('pending').companyName, 'Acme');
+    expect(
+      [for (final status in ['pending', 'sent', 'failed', null, 'unknown']) user(status).inviteStatus],
+      [InviteStatus.pending, InviteStatus.sent, InviteStatus.failed, InviteStatus.none, InviteStatus.none],
+    );
+  });
 }

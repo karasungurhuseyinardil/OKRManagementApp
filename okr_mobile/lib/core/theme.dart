@@ -9,6 +9,7 @@ abstract final class AppColors {
   static const primary = Color(0xFF6366F1);
   static const primaryStrong = Color(0xFF4F46E5);
   static const danger = Color(0xFFFB7185);
+  static const warning = Color(0xFFFBBF24);
 
   static const textPrimary = Color(0xF2FFFFFF);
   static const textSecondary = Color(0xB3FFFFFF);

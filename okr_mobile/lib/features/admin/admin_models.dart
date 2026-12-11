@@ -18,6 +18,26 @@ class PageOf<T> {
   }
 }
 
+/// Where the e-mail inviting a user to choose their password stands.
+enum InviteStatus {
+  /// Never invited, or invited before invitations were kept.
+  none,
+
+  /// Waiting for the day's mail allowance or a retry.
+  pending,
+  sent,
+
+  /// Gave up after several tries; an admin can send it again.
+  failed;
+
+  static InviteStatus from(Object? value) => switch (value) {
+        'pending' => pending,
+        'sent' => sent,
+        'failed' => failed,
+        _ => none,
+      };
+}
+
 class AdminUser {
   const AdminUser({
     required this.id,
@@ -30,6 +50,8 @@ class AdminUser {
     required this.managerName,
     required this.isActive,
     required this.roles,
+    this.companyName = '',
+    this.inviteStatus = InviteStatus.none,
   });
 
   final int id;
@@ -44,6 +66,10 @@ class AdminUser {
   final String? managerName;
   final bool isActive;
   final List<String> roles;
+
+  /// Only told apart in an administrator's list of every company.
+  final String companyName;
+  final InviteStatus inviteStatus;
 
   String get name => '$firstName $lastName'.trim();
 
@@ -62,6 +88,8 @@ class AdminUser {
       managerName: managerId == null ? null : asText(json['managerName']),
       isActive: asBool(json['isActive']),
       roles: (json['role'] is List ? json['role'] as List : const []).map((r) => r.toString()).toList(),
+      companyName: asText(json['companyName']),
+      inviteStatus: InviteStatus.from(json['inviteStatus']),
     );
   }
 }
