@@ -641,6 +641,7 @@ namespace OkrManagement.Business.Concrete
             await _invites.QueueAsync(rows.Select(r => r.Created!.Id).ToList(), _language.Language);
 
             await _unitOfWork.CommitTransactionAsync();
+            _invites.WakeSender();
 
             foreach (var (department, row) in headed)
             {

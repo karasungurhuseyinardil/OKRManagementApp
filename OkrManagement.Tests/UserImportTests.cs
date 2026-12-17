@@ -3,7 +3,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OkrManagement.Business.Abstract;
+using OkrManagement.DataAccess.Concrete.Context;
 
 namespace OkrManagement.Tests;
 
@@ -20,7 +25,7 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
         _factory = factory;
     }
 
-    private static byte[] Workbook(params object?[][] rows)
+    internal static byte[] Workbook(params object?[][] rows)
     {
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add("Kullanıcılar");
@@ -45,7 +50,7 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
         return stream.ToArray();
     }
 
-    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, byte[] file, bool dryRun = false)
+    internal static async Task<HttpResponseMessage> UploadAsync(HttpClient client, byte[] file, bool dryRun = false)
     {
         using var content = new MultipartFormDataContent();
         var part = new ByteArrayContent(file);
@@ -239,5 +244,55 @@ public class UserImportTests : ApiTestBase, IClassFixture<MailCapturingApiFactor
         var response = await UploadAsync(admin, "this is not excel"u8.ToArray());
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+    }
+}
+
+/// <summary>
+/// Stands in for the sender's signal and notes, each time the sender would be
+/// woken, how many invitations another connection can see at that moment.
+/// </summary>
+public class WatchedSignalApiFactory : MailCapturingApiFactory
+{
+    public List<int> VisibleWhenWoken { get; } = [];
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IInviteSignal>();
+            services.AddSingleton<IInviteSignal>(provider =>
+                new WatchedSignal(provider.GetRequiredService<IServiceScopeFactory>(), VisibleWhenWoken));
+        });
+    }
+
+    private sealed class WatchedSignal(IServiceScopeFactory scopes, List<int> visible) : IInviteSignal
+    {
+        public void Notify()
+        {
+            using var scope = scopes.CreateScope();
+            visible.Add(scope.ServiceProvider.GetRequiredService<OkrManagementContext>().UserInvites.Count());
+        }
+
+        // The sender looks once at start-up and then sleeps, so it changes nothing here.
+        public Task WaitAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.Delay(Timeout.Infinite, cancellationToken);
+    }
+}
+
+public class ImportSignalTests(WatchedSignalApiFactory factory) : ApiTestBase(factory), IClassFixture<WatchedSignalApiFactory>
+{
+    [Fact]
+    public async Task The_sender_is_woken_only_once_the_invitations_are_committed()
+    {
+        using var admin = await CreateAdminClientAsync();
+
+        var response = await UserImportTests.UploadAsync(admin, UserImportTests.Workbook(
+            ["Bir", "Kişi", "one@signal.test", "", "", "", ""],
+            ["İki", "Kişi", "two@signal.test", "", "", "", ""]));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // Woken earlier, it would find nothing due and go back to sleep for minutes.
+        Assert.Equal([2], factory.VisibleWhenWoken);
     }
 }

@@ -56,11 +56,10 @@ namespace OkrManagement.Business.Concrete
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;
 
-        public async Task QueueAsync(IReadOnlyCollection<int> userIds, string language)
-        {
-            await _inviteDal.QueueAsync(userIds, language, Now);
-            _signal.Notify();
-        }
+        public Task QueueAsync(IReadOnlyCollection<int> userIds, string language) =>
+            _inviteDal.QueueAsync(userIds, language, Now);
+
+        public void WakeSender() => _signal.Notify();
 
         public async Task<IResult> ResendAsync(int userId)
         {
@@ -79,6 +78,7 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await QueueAsync([user.Id], _language.Language);
+                WakeSender();
                 return new SuccessResult(Messages.InviteQueued, [user.EmailAddress]);
             }
             catch (Exception ex)
