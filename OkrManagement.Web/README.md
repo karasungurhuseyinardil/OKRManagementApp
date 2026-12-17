@@ -16,41 +16,34 @@ npm run lint
 
 Backend'in `http://localhost:5180` adresinde çalışıyor olması gerekir.
 
+API adresi derleme sırasında `VITE_API_BASE_URL` ile değiştirilir
+(örneğin `https://okr-api.onrender.com/api`).
+
 ## Yapı
 
 ```
 src/
 ├── components/
-│   ├── Auth/ProtectedRoute.jsx   # oturum gerektiren rotalar
-│   ├── Layout/                   # MainLayout, Sidebar
-│   └── OKR/                      # OKRCard, ProgressBar, StatsCard
-├── pages/                        # Dashboard, CompanyOKRs, TeamOKRs,
-│                                 # UserOKRs, OrganizationTree, AdminPanel, Login
-├── services/                     # her API kaynağı için bir servis
-│   ├── axiosInstance.js          # base URL, token enjeksiyonu, 401 yakalama
-│   └── authService.js            # login, token saklama, claim okuma
-├── context/AuthContext.jsx       # oturum durumu, hasRole / hasPermission
-└── config/api.js                 # API adresi ve demo veri
+│   ├── Auth/       # oturum gerektiren rotalar
+│   ├── Feedback/   # uygulama içi mesajlar ve form doğrulama
+│   ├── Insights/   # trend, sağlık, hizalama ve kırılım grafikleri
+│   ├── Layout/     # ana düzen, menü, şirket / dönem / dil seçiciler, bildirimler
+│   └── OKR/        # OKR kartı, ilerleme çubuğu, key result düzenleme
+├── pages/          # her ekran için bir klasör
+├── services/       # her API kaynağı için bir servis; axiosInstance token,
+│                   # dil ve şirket başlıklarını ekler, 401'de token yeniler
+├── context/        # oturum, dönem, dil ve mesaj durumu
+├── i18n/           # Türkçe ve İngilizce metinler
+└── config/         # API adresi, izinler, şirket kapsamı
 ```
 
 ## Yetkilendirme
 
-`AuthContext` token içindeki claim'leri okur:
+`AuthProvider` token içindeki claim'leri okur:
 
-- `hasRole('Admin')` — rol kontrolü
-- `hasPermission('Users.Edit')` — granüler izin kontrolü
+- `hasRole('Admin')`: rol kontrolü
+- `hasPermission('Users.Edit')`: granüler izin kontrolü
 
-İzin listesi backend'deki
-[`AppPolicies.cs`](../OkrManagement.Common/Security/AppPolicies.cs) ile
-uyumlu kalmalıdır.
-
-## Bilinen teknik borç
-
-- `pages/AdminPanel/AdminPanel.jsx` tek dosyada 1400+ satır; sekme ve modal
-  bileşenlerine bölünmeli.
-- Her sayfa kendi `loading` / `error` durumunu elle yönetiyor; ortak bir
-  `useApi` hook'una toplanmalı.
-- API adresi `config/api.js` içinde sabit; `import.meta.env.VITE_API_URL`
-  ile ortam değişkenine taşınmalı.
-- `MOCK_MODE` demo verisi (açık parolalar dahil) üretim bundle'ına giriyor;
-  ayrı bir modüle alınıp dinamik import edilmeli.
+Arayüz yalnızca yetkisiz işlemleri gizler; asıl kontrol API'dedir. İzin listesi
+[`AppPolicies.cs`](../OkrManagement.Common/Security/AppPolicies.cs) ile uyumlu
+kalmalıdır.

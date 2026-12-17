@@ -1,7 +1,7 @@
 # okr_mobile
 
 Flutter client for the OKR Management API. Setup, API address and the
-session rules are in the main README, under "3. Mobil (Flutter)".
+test commands are in the main [README](../README.md).
 
 ```bash
 flutter pub get

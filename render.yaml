@@ -1,7 +1,7 @@
 # Render Blueprint: the API (Docker) and the web client (static site).
 # The database is Supabase PostgreSQL, so it is not declared here.
 # Render asks for every `sync: false` value when the Blueprint is first applied.
-# See "Yayına alma" in README.md.
+# See "Canlı ortam" in README.md.
 
 services:
   - type: web
