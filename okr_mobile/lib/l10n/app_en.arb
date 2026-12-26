@@ -174,15 +174,7 @@
   "derivedHint": "Progress comes from the people who took this on.",
   "updateProgress": "Update progress",
   "noteLabel": "What changed? (optional)",
-  "progressUpdatedDefault": "Progress updated from {from} to {to}.",
-  "@progressUpdatedDefault": {
-    "placeholders": {
-      "from": {},
-      "to": {}
-    }
-  },
   "progressSaved": "Progress saved.",
-  "progressSavedNoHistory": "Progress saved, but the history entry could not be recorded.",
   "historyTitle": "History",
   "historyEmpty": "No check-ins yet.",
   "suggestionsEmpty": "No pending suggestions.",

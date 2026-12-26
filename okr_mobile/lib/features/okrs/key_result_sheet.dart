@@ -53,12 +53,7 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
-    final language = ref.read(languageProvider);
     final to = _value.round();
-    final from = _saved;
-    final note = _note.text.trim().isEmpty
-        ? l10n.progressUpdatedDefault(formatPercent(from, language), formatPercent(to, language))
-        : _note.text.trim();
 
     setState(() {
       _busy = true;
@@ -66,9 +61,9 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
     });
 
     try {
-      final recorded = await ref
+      await ref
           .read(okrRepositoryProvider)
-          .updateProgress(keyResultId: widget.keyResult.id, from: from, to: to, note: note);
+          .checkIn(keyResultId: widget.keyResult.id, progress: to, note: _note.text.trim());
 
       // Everything that shows this number reads it again.
       ref.invalidate(objectivesProvider(widget.objectiveKey));
@@ -80,7 +75,7 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
         _saved = to;
         _note.clear();
       });
-      showMessage(context, recorded ? l10n.progressSaved : l10n.progressSavedNoHistory);
+      showMessage(context, l10n.progressSaved);
     } catch (error) {
       if (mounted) setState(() => _error = apiErrorText(l10n, error));
     } finally {

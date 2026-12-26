@@ -18,35 +18,21 @@ Dio dioWith(FakeAdapter adapter) => Dio(BaseOptions(baseUrl: 'http://api.test/ap
 
 void main() {
   group('progress update', () {
-    test('moves the key result, then records the move', () async {
+    test('sends the progress and the note in one call', () async {
       final adapter = FakeAdapter((_) => json(200, {'message': 'ok'}));
-      final saved = await OkrRepository(dioWith(adapter))
-          .updateProgress(keyResultId: 10, from: 40, to: 55, note: 'Shipped the beta');
+      await OkrRepository(dioWith(adapter)).checkIn(keyResultId: 10, progress: 0, note: 'Shipped the beta');
 
-      expect(saved, isTrue);
-      expect(adapter.requests.map((r) => '${r.method} ${r.path}'),
-          ['PUT KeyResult/10', 'POST KeyResultTransaction/create']);
-      expect(adapter.requests.first.data, {'progress': 55});
-      expect(adapter.requests.last.data,
-          {'keyResultId': 10, 'content': 'Shipped the beta', 'startingRate': 40, 'endingRate': 55});
+      expect(adapter.requests.map((r) => '${r.method} ${r.path}'), ['POST KeyResult/10/check-in']);
+      expect(adapter.requests.single.data, {'progress': 0, 'note': 'Shipped the beta'});
     });
 
-    test('a failed history entry does not undo the update', () async {
-      final adapter = FakeAdapter((r) => r.method == 'PUT' ? json(200, {}) : json(400, {'message': 'no'}));
-      final saved = await OkrRepository(dioWith(adapter))
-          .updateProgress(keyResultId: 10, from: 40, to: 0, note: 'x');
-
-      expect(saved, isFalse);
-    });
-
-    test('a refused update stops before the history and keeps the API sentence', () async {
+    test('a refused check-in keeps the API sentence', () async {
       final adapter = FakeAdapter((_) => json(400, {'message': 'Dönem kapatıldı.'}));
 
       await expectLater(
-        OkrRepository(dioWith(adapter)).updateProgress(keyResultId: 10, from: 40, to: 50, note: 'x'),
+        OkrRepository(dioWith(adapter)).checkIn(keyResultId: 10, progress: 50),
         throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Dönem kapatıldı.')),
       );
-      expect(adapter.requests, hasLength(1));
     });
   });
 

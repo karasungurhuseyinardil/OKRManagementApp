@@ -47,10 +47,9 @@ class FakeOkrRepository extends OkrRepository {
   Future<List<CheckIn>> history(int keyResultId) async => const [];
 
   @override
-  Future<bool> updateProgress({required int keyResultId, required int from, required int to, required String note}) async {
-    updates.add({'keyResultId': keyResultId, 'from': from, 'to': to, 'note': note});
-    progress = to;
-    return true;
+  Future<void> checkIn({required int keyResultId, required int progress, String note = ''}) async {
+    updates.add({'keyResultId': keyResultId, 'progress': progress, 'note': note});
+    this.progress = progress;
   }
 }
 
@@ -95,9 +94,9 @@ void main() {
 
     expect(repository.updates.single, {
       'keyResultId': 10,
-      'from': 40,
-      'to': 55,
-      'note': 'Progress updated from 40% to 55%.',
+      'progress': 55,
+      // Empty: the API words the entry from the figure it holds.
+      'note': '',
     });
     expect(find.text('Progress saved.'), findsOneWidget);
 
