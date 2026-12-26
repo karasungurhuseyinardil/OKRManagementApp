@@ -45,9 +45,11 @@ public class InviteQueueTests : ApiTestBase, IClassFixture<MailCapturingApiFacto
         await admin.PostAsync($"/api/User/{RegularUserId}/invite", null);
 
         // The first try fails and is put off for a couple of minutes ...
-        Assert.True(await WaitForAsync(async () => (await InviteAsync(RegularUserId))?.Attempts == 1));
+        // The attempt is counted before the e-mail goes out; the error is what marks its end.
+        Assert.True(await WaitForAsync(async () => (await InviteAsync(RegularUserId))?.LastError is not null));
         var failed = await InviteAsync(RegularUserId);
-        Assert.Null(failed!.SentDate);
+        Assert.Equal(1, failed!.Attempts);
+        Assert.Null(failed.SentDate);
         Assert.True(failed.NextAttemptDate > DateTime.UtcNow);
         Assert.Equal("pending", await StatusAsync(admin, "user@example.com"));
 
