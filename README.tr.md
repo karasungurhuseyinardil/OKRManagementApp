@@ -1,9 +1,21 @@
 # OKR Management
 
+[English](README.md)
+
 Kurumsal OKR (Objectives and Key Results) yönetim sistemi. Şirket hedeflerinden
 departman ve bireysel hedeflere inen bir hiyerarşi, key result takibi, ilerleme
 geçmişi, öneri akışı, bildirimler, raporlama ve rol/izin tabanlı yetkilendirme
 içerir. Web ve mobil istemciler aynı API'yi kullanır.
+
+**Canlı demo:** https://okr-web.onrender.com adresinde şifresiz demo girişi var:
+"Yönetici olarak" ya da "Çalışan olarak". Ücretsiz sunucu boşta uyuduğu için ilk
+açılış yaklaşık bir dakika sürebilir; demo düğmeleri sunucu uyanınca görünür.
+
+![Gösterge paneli](docs/screenshots/dashboard-charts.png)
+
+| OKR'larım | Şirket OKR'ları | Organizasyon |
+|---|---|---|
+| ![OKR'larım](docs/screenshots/my-okrs.png) | ![Şirket OKR'ları](docs/screenshots/company-okrs.png) | ![Organizasyon ağacı](docs/screenshots/organization.png) |
 
 ## Teknolojiler
 
@@ -17,6 +29,9 @@ içerir. Web ve mobil istemciler aynı API'yi kullanır.
 ## Özellikler
 
 - **Hedef hiyerarşisi:** şirket → departman → bireysel hedefler ve key result'lar
+- **Ölçülebilir key result'lar:** başlangıç, hedef ve güncel değer kendi biriminde
+  tutulur (48 saatten 24 saate), ilerleme değerden hesaplanır; isteyen yüzdeyle
+  takip eder
 - **Otomatik ilerleme hesabı:** key result ilerlemesi ağırlıklı olarak hedeflere
   ve şirket hedeflerine yansır
 - **Dönemler:** çeyrek bazlı dönemler, dönem kapatma ve tamamlanmamış hedeflerin
@@ -27,7 +42,9 @@ içerir. Web ve mobil istemciler aynı API'yi kullanır.
 - **Raporlama:** dönem sonu özeti ve CSV dışa aktarma
 - **Bildirimler:** öneriler ve vadesi yaklaşan key result'lar için
 - **Denetim kaydı:** kritik işlemlerin kayıt altına alınması
-- **Yetkilendirme:** roller ve `Modül.Aksiyon` biçiminde granüler izinler
+- **Yetkilendirme:** roller ve `Modül.Aksiyon` biçiminde granüler izinler; yönetici
+  yalnızca kendi ekibinin (raporlama hattında altındakiler ve yönettiği departman)
+  OKR'larını görür ve düzenler
 - **Çoklu şirket:** her şirket yalnızca kendi kullanıcılarını, departmanlarını
   ve OKR'larını görür; yönetici tüm şirketleri ya da seçtiği birini görür
   (`X-Company-Id`). Roller ve dönemler ortaktır, yalnızca yönetici değiştirir
@@ -89,11 +106,10 @@ OKRManagementApp/
 
 ## Yerelde çalıştırma
 
-Gereksinimler: .NET 9 SDK, Node.js 18+, Flutter (yalnızca mobil için).
+Gereksinimler: .NET 9 SDK, Node.js 22+, Flutter (yalnızca mobil için).
 
 ```bash
 # API (JWT anahtarı ve başlangıç hesaplarının şifresi user-secrets ile tanımlanır)
-dotnet user-secrets init --project OkrManagement.Api
 dotnet user-secrets set "JWTAuth:SecretKey" "<en-az-32-karakter>" --project OkrManagement.Api
 dotnet user-secrets set "Seed:Password" "<sifre>" --project OkrManagement.Api
 dotnet run --project OkrManagement.Api
@@ -102,6 +118,8 @@ dotnet run --project OkrManagement.Api
 # ve OKR'ları; kişiler ve görevleri docs/demo-data.md içinde.
 dotnet user-secrets set "Seed:DemoData" "true" --project OkrManagement.Api
 dotnet user-secrets set "Seed:DemoPassword" "<sifre>" --project OkrManagement.Api
+# Giriş ekranında şifresiz demo girişi
+dotnet user-secrets set "Demo:LoginEnabled" "true" --project OkrManagement.Api
 
 # Web
 cd OkrManagement.Web
@@ -119,9 +137,12 @@ flutter run
 ## Testler
 
 ```bash
-dotnet test OkrManagement.sln      # API integration testleri
-cd okr_mobile && flutter test      # mobil testler
+dotnet test OkrManagement.sln          # API integration testleri
+cd OkrManagement.Web && npm test       # web testleri
+cd okr_mobile && flutter test          # mobil testler
 ```
+
+CI, API testlerini SQLite ve PostgreSQL üzerinde ayrı ayrı çalıştırır.
 
 ## Canlı ortam
 
@@ -143,3 +164,13 @@ Mobil uygulamayı canlı API'ye bağlamak için:
 ```bash
 cd okr_mobile && flutter run --dart-define=API_BASE_URL=https://okr-api.onrender.com/api/
 ```
+
+## Demo verisi
+
+Demo şirketlerindeki kişiler, hedefler ve rakamlar kurgudur. Şirket adları yalnızca
+örnek tanıdık gelsin diye kullanılmıştır; projenin bu şirketlerle bir bağı yoktur ve
+onlar tarafından desteklenmez. Adlar ve markalar sahiplerine aittir.
+
+## Lisans
+
+[MIT](LICENSE)
