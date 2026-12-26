@@ -63,7 +63,7 @@ const TrendChart = ({ points = [] }) => {
 
             <div className="trend-chart-plot">
                 <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
+                    <LineChart data={points} margin={{ top: 8, right: 28, bottom: 0, left: -12 }}>
                         <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
                         <XAxis
                             dataKey="date"
