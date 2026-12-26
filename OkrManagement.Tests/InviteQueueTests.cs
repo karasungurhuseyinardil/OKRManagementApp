@@ -146,9 +146,10 @@ public class MailAllowanceTests : ApiTestBase, IClassFixture<MailAllowanceApiFac
         OkrManagement.Entity.Concrete.UserInvite? waiting = null;
         Assert.True(await InviteQueueTests.WaitForAsync(async () =>
         {
-            waiting = await context.UserInvites.AsNoTracking()
-                .Where(i => i.SentDate == null)
-                .SingleOrDefaultAsync();
+            // An e-mail is out a moment before its invitation is marked as sent,
+            // so for that moment more than one is still open.
+            var open = await context.UserInvites.AsNoTracking().Where(i => i.SentDate == null).ToListAsync();
+            waiting = open.Count == 1 ? open[0] : null;
             return waiting is not null && waiting.NextAttemptDate > DateTime.UtcNow.AddHours(23);
         }));
 
