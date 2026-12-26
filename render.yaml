@@ -1,7 +1,7 @@
 # Render Blueprint: the API (Docker) and the web client (static site).
 # The database is Supabase PostgreSQL, so it is not declared here.
 # Render asks for every `sync: false` value when the Blueprint is first applied.
-# See "Canlı ortam" in README.md.
+# See "Deployment" in README.md.
 
 services:
   - type: web
@@ -48,6 +48,9 @@ services:
       # The password every demo account signs in with.
       - key: Seed__DemoPassword
         sync: false
+      # Lets visitors into two fixed demo accounts without a password.
+      - key: Demo__LoginEnabled
+        value: "true"
       # "Forgot password" e-mails. The free plan blocks SMTP ports, so use an
       # HTTPS API: Brevo (https://brevo.com, a verified sender address is enough)
       # or Resend (needs a verified domain). Leave Email__Provider empty to send nothing.

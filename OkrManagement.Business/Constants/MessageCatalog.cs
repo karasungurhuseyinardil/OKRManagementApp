@@ -235,6 +235,10 @@ namespace OkrManagement.Business.Constants
                 "Bu Key Result yüzdeyle takip ediliyor; değer yerine ilerlemeyi girin.",
                 "This key result is tracked as a percentage; enter its progress instead of a value."),
 
+            [Messages.DemoUnavailable] = new(
+                "Demo hesapları bu kurulumda açık değil.",
+                "The demo accounts are not available here."),
+
             // Objectives
             [Messages.ObjectiveAddedRole] = new(
                 "Bu hedefi ekleyebilmeniz için departman yöneticisi olmanız gerekiyor.",

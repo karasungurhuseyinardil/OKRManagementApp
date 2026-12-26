@@ -113,7 +113,11 @@ export const translations = {
             footer: 'Secure authentication powered by JWT',
             unexpectedError: 'An unexpected error occurred. Please try again.',
             failed: 'Could not sign you in. Check your e-mail and password.',
-            forgotPassword: 'Forgot your password?'
+            forgotPassword: 'Forgot your password?',
+            demoTitle: 'Or look around with a demo account',
+            demoManager: 'As a manager',
+            demoMember: 'As a team member',
+            demoNote: 'Demo people and figures are made up. The project is not affiliated with the companies named.'
         },
         passwordReset: {
             forgotTitle: 'Forgot your password?',
@@ -821,7 +825,11 @@ export const translations = {
             footer: 'Kimlik doğrulama JWT ile yapılır',
             unexpectedError: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
             failed: 'Giriş yapılamadı. E-posta adresinizi ve şifrenizi kontrol edin.',
-            forgotPassword: 'Şifrenizi mi unuttunuz?'
+            forgotPassword: 'Şifrenizi mi unuttunuz?',
+            demoTitle: 'Ya da demo hesabıyla gezin',
+            demoManager: 'Yönetici olarak',
+            demoMember: 'Çalışan olarak',
+            demoNote: 'Demodaki kişiler ve rakamlar kurgudur. Projenin adı geçen şirketlerle bağı yoktur.'
         },
         passwordReset: {
             forgotTitle: 'Şifrenizi mi unuttunuz?',

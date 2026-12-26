@@ -180,6 +180,7 @@ namespace OkrManagement.Business.Constants
         public const string KeyResultNotFound = "KeyResultNotFound";
         public const string KeyResultProgressDerived = "KeyResultProgressDerived";
         public const string KeyResultProgressMoved = "KeyResultProgressMoved";
+        public const string DemoUnavailable = "DemoUnavailable";
         public const string KeyResultMeasureChanged = "KeyResultMeasureChanged";
         public const string KeyResultNeedsValue = "KeyResultNeedsValue";
         public const string KeyResultNotMeasured = "KeyResultNotMeasured";

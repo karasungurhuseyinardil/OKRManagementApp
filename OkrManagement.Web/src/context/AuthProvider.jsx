@@ -55,8 +55,8 @@ export const AuthProvider = ({ children }) => {
      * @param {string} password - User password
      * @returns {Promise<{success: boolean, message: string}>}
      */
-    const login = useCallback(async (email, password) => {
-        const result = await authService.login(email, password);
+    const signIn = useCallback(async (request) => {
+        const result = await request;
 
         if (result.success) {
             const userData = authService.getUserData();
@@ -67,6 +67,11 @@ export const AuthProvider = ({ children }) => {
 
         return result;
     }, []);
+
+    const login = useCallback(
+        (email, password) => signIn(authService.login(email, password)), [signIn]);
+
+    const demoLogin = useCallback((account) => signIn(authService.demoLogin(account)), [signIn]);
 
     /**
      * Logout handler
@@ -150,6 +155,7 @@ export const AuthProvider = ({ children }) => {
         isLoading,
         signedOut,
         login,
+        demoLogin,
         logout,
         getUserId,
         getUserRoles,

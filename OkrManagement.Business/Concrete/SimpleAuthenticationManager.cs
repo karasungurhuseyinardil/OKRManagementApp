@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -9,6 +10,7 @@ using OkrManagement.Business.Options;
 using OkrManagement.Common.Enum;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Abstractions;
+using OkrManagement.Core.Localization;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
@@ -32,6 +34,8 @@ namespace OkrManagement.Business.Concrete
         private readonly ILogger<SimpleAuthenticationManager> _logger;
         private readonly ICompanyDal _companyDal;
         private readonly ILoginAttemptLimiter _attempts;
+        private readonly DemoOptions _demo;
+        private readonly ILanguageContext _language;
 
         public SimpleAuthenticationManager(
             IUserService userService,
@@ -45,8 +49,12 @@ namespace OkrManagement.Business.Concrete
             IAuditLogService auditLog,
             ILogger<SimpleAuthenticationManager> logger,
             ICompanyDal companyDal,
-            ILoginAttemptLimiter attempts)
+            ILoginAttemptLimiter attempts,
+            IOptions<DemoOptions> demo,
+            ILanguageContext language)
         {
+            _demo = demo.Value;
+            _language = language;
             _attempts = attempts;
             _companyDal = companyDal;
             _userService = userService;
@@ -105,6 +113,35 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "Login failed unexpectedly for {Email}.", user.Email);
                 return new ErrorResult(Messages.UnexpectedError, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        public async Task<bool> IsDemoAvailableAsync() =>
+            _demo.LoginEnabled && await DemoUserAsync(DemoOptions.Manager) is not null;
+
+        public async Task<IResult> DemoLoginAsync(DemoLoginViewModel model)
+        {
+            try
+            {
+                var user = _demo.LoginEnabled ? await DemoUserAsync(model.Account) : null;
+
+                return user is null
+                    ? new ErrorResult(Messages.DemoUnavailable, (int)HttpStatusCode.NotFound)
+                    : await GenerateTokenForUser(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Signing in to the demo account {Account} failed.", model.Account);
+                return new ErrorResult(Messages.UnexpectedError, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        private async Task<User?> DemoUserAsync(string? account)
+        {
+            var email = DemoOptions.EmailOf(account, _language.Language);
+
+            return email is null
+                ? null
+                : await _userDal.GetAsync(u => u.EmailAddress == email && u.IsActive);
         }
 
         private async Task<IResult> GenerateTokenForUser(User userInDb)

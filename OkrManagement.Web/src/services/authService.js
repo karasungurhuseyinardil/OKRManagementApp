@@ -54,9 +54,34 @@ class AuthService {
     // ==========================================
     // REAL API MODE
     // ==========================================
+    return this.signInWith(() => authHttp.post('/Auth/login', { email, password }));
+  }
+
+  /**
+   * Whether this server lets visitors into its demo accounts. Any trouble
+   * finding out counts as no: the ordinary form is there either way.
+   */
+  async isDemoAvailable() {
+    if (MOCK_MODE) return false;
+
     try {
-      const response = await authHttp.post('/Auth/login', { email, password });
-      
+      const response = await authHttp.get('/Auth/demo');
+      return response.data?.available === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Signs in to a demo account: 'manager' or 'member'. */
+  async demoLogin(account) {
+    return this.signInWith(() => authHttp.post('/Auth/demo-login', { account }));
+  }
+
+  /** Sends a sign-in request and keeps the session it answers with. */
+  async signInWith(send) {
+    try {
+      const response = await send();
+
       const { token, refreshToken, message } = response.data;
 
       if (token) {

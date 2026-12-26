@@ -15,6 +15,9 @@ namespace OkrManagement.Api.Controllers
         /// <summary>Rate limit policy for the two anonymous password reset endpoints.</summary>
         public const string PasswordResetRateLimit = "password-reset";
 
+        /// <summary>Rate limit policy for signing in to a demo account.</summary>
+        public const string DemoLoginRateLimit = "demo-login";
+
         private readonly IAuthenticationService _authenticationService;
         private readonly IPasswordResetService _passwordResetService;
 
@@ -50,6 +53,23 @@ namespace OkrManagement.Api.Controllers
         public async Task<IActionResult> Login([FromBody] UserLoginViewModel userLogin)
         {
             return HandleTokens(await _authenticationService.Login(userLogin));
+        }
+
+        /// <summary>Whether the login page should offer the demo accounts.</summary>
+        [AllowAnonymous]
+        [HttpGet("demo")]
+        public async Task<IActionResult> Demo()
+        {
+            return Ok(new { available = await _authenticationService.IsDemoAvailableAsync() });
+        }
+
+        /// <summary>Signs in to a demo account without a password, where that is switched on.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(DemoLoginRateLimit)]
+        [HttpPost("demo-login")]
+        public async Task<IActionResult> DemoLogin([FromBody] DemoLoginViewModel model)
+        {
+            return HandleTokens(await _authenticationService.DemoLoginAsync(model));
         }
 
         /// <summary>

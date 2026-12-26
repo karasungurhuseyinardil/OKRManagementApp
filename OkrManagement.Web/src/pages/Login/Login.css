@@ -282,6 +282,29 @@
 }
 
 /* Footer */
+.login-demo {
+    margin-top: var(--space-6);
+    text-align: center;
+}
+
+.login-demo-title {
+    margin-bottom: var(--space-3);
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.login-demo-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+}
+
+.login-demo-note {
+    margin-top: var(--space-3);
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+}
+
 .login-footer {
     margin-top: var(--space-6);
     padding-top: var(--space-4);

@@ -4,11 +4,12 @@
  * Modern login page with glassmorphism design
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useI18n } from '../../context/useI18n';
-import { Target, Mail, Lock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
+import { Target, Mail, Lock, ArrowRight, AlertCircle, Sparkles, Users, User } from 'lucide-react';
+import { authService } from '../../services';
 import LanguagePicker from '../../components/Layout/LanguagePicker';
 import { findInvalidField } from '../../components/Feedback/formValidity';
 import './Login.css';
@@ -21,13 +22,21 @@ const Login = () => {
     const [error, setError] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const { login } = useAuth();
+    const [demoAvailable, setDemoAvailable] = useState(false);
+
+    const { login, demoLogin } = useAuth();
     const { t } = useI18n();
     const navigate = useNavigate();
     const location = useLocation();
 
     // Get the page they were trying to visit
     const from = location.state?.from?.pathname || '/dashboard';
+
+    useEffect(() => {
+        let current = true;
+        authService.isDemoAvailable().then((available) => current && setDemoAvailable(available));
+        return () => { current = false; };
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -38,11 +47,15 @@ const Login = () => {
             return;
         }
 
+        await signIn(() => login(email, password));
+    };
+
+    const signIn = async (request) => {
         setError(null);
         setIsLoading(true);
 
         try {
-            const result = await login(email, password);
+            const result = await request();
 
             if (result.success) {
                 // Redirect to the page they were trying to visit
@@ -183,6 +196,33 @@ const Login = () => {
                                 )}
                             </button>
                         </form>
+
+                        {demoAvailable && (
+                            <div className="login-demo">
+                                <p className="login-demo-title">{t('login.demoTitle')}</p>
+                                <div className="login-demo-buttons">
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary"
+                                        onClick={() => signIn(() => demoLogin('manager'))}
+                                        disabled={isLoading}
+                                    >
+                                        <Users size={16} />
+                                        {t('login.demoManager')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary"
+                                        onClick={() => signIn(() => demoLogin('member'))}
+                                        disabled={isLoading}
+                                    >
+                                        <User size={16} />
+                                        {t('login.demoMember')}
+                                    </button>
+                                </div>
+                                <p className="login-demo-note">{t('login.demoNote')}</p>
+                            </div>
+                        )}
 
                         <div className="login-footer">
                             <p className="text-muted">{t('login.footer')}</p>

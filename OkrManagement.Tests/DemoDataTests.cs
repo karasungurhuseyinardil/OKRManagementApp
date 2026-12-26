@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -18,6 +20,7 @@ public class DemoDataApiFactory : OkrApiFactory
         base.ConfigureWebHost(builder);
         builder.UseSetting("Seed:DemoData", "true");
         builder.UseSetting("Seed:DemoPassword", DemoPassword);
+        builder.UseSetting("Demo:LoginEnabled", "true");
     }
 }
 
@@ -97,6 +100,66 @@ public class DemoDataTests : IClassFixture<DemoDataApiFactory>
 
         Assert.True(users.Count >= 50);
         Assert.All(users, email => Assert.EndsWith("@danone-demo.test", email));
+    }
+
+    [Theory]
+    [InlineData("manager", "tr", "@logo-demo.test", true)]
+    [InlineData("member", "tr", "@logo-demo.test", false)]
+    [InlineData("manager", "en", "@henkel-demo.test", true)]
+    [InlineData("member", "en", "@henkel-demo.test", false)]
+    public async Task A_visitor_signs_in_to_a_demo_account_without_a_password(
+        string account, string language, string domain, bool leads)
+    {
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        var offer = await client.GetFromJsonAsync<JsonElement>("/api/Auth/demo");
+        Assert.True(offer.GetProperty("available").GetBoolean());
+
+        var response = await client.PostAsJsonAsync("/api/Auth/demo-login", new { account });
+        response.EnsureSuccessStatusCode();
+        var token = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+        var claims = new JwtSecurityTokenHandler().ReadJwtToken(token).Claims.ToList();
+
+        Assert.Contains(claims, c => c.Value.EndsWith(domain));
+        Assert.Equal(leads, claims.Any(c => c.Value == "TeamOKRs.Edit"));
+        Assert.DoesNotContain(claims, c => c.Value is "Admin" or "Users.Edit" or "Users.Add");
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        var company = await client.GetAsync("/api/CompanyObjective");
+        company.EnsureSuccessStatusCode();
+    }
+
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("admin@example.com")]
+    [InlineData("duygu.korkmaz@logo-demo.test")]
+    [InlineData(null)]
+    public async Task No_other_account_opens_that_way(string? account)
+    {
+        using var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/Auth/demo-login", new { account });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Without_the_switch_there_is_no_demo_login()
+    {
+        using var plain = new OkrApiFactory();
+        using (var scope = plain.Services.CreateScope())
+        {
+            await DemoDataSeeder.SeedAsync(
+                scope.ServiceProvider.GetRequiredService<OkrManagementContext>(), DemoDataApiFactory.DemoPassword);
+        }
+
+        using var client = plain.CreateClient();
+        var offer = await client.GetFromJsonAsync<JsonElement>("/api/Auth/demo");
+        var response = await client.PostAsJsonAsync("/api/Auth/demo-login", new { account = "manager" });
+
+        Assert.False(offer.GetProperty("available").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]
