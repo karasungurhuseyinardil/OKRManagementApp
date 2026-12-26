@@ -12,6 +12,7 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # üretim derlemesi -> dist/
 npm run lint
+npm test         # Vitest
 ```
 
 Backend'in `http://localhost:5180` adresinde çalışıyor olması gerekir.

@@ -83,8 +83,10 @@ axiosInstance.interceptors.response.use(
 
       // While one refresh is in flight, every other 401 waits for it instead of
       // starting its own: the API rotates the token, so a second refresh with
-      // the same one would look like a stolen token and kill the session.
-      refreshPromise ??= authService.refreshSession().finally(() => {
+      // the same one would look like a stolen token and kill the session. The
+      // token that was refused goes along, so another tab's newer one is used.
+      const rejectedToken = original.headers?.Authorization?.replace('Bearer ', '') ?? null;
+      refreshPromise ??= authService.refreshSession(rejectedToken).finally(() => {
         refreshPromise = null;
       });
 

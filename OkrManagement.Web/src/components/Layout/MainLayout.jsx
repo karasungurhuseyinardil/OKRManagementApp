@@ -4,7 +4,9 @@
  * Provides consistent layout structure with sidebar
  */
 
-import { Outlet } from 'react-router-dom';
+import { Suspense } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import ErrorBoundary from '../Feedback/ErrorBoundary';
 import Sidebar from './Sidebar';
 import PeriodPicker from './PeriodPicker';
 import CompanyPicker from './CompanyPicker';
@@ -13,6 +15,8 @@ import NotificationBell from './NotificationBell';
 import './MainLayout.css';
 
 const MainLayout = () => {
+    const { pathname } = useLocation();
+
     return (
         <div className="main-layout">
             <Sidebar />
@@ -24,7 +28,12 @@ const MainLayout = () => {
                     <NotificationBell />
                 </div>
                 <div className="content-wrapper">
-                    <Outlet />
+                    {/* Keyed by page: going elsewhere leaves a broken page behind. */}
+                    <ErrorBoundary key={pathname}>
+                        <Suspense fallback={<div className="loader-container"><div className="loader" /></div>}>
+                            <Outlet />
+                        </Suspense>
+                    </ErrorBoundary>
                 </div>
             </main>
         </div>

@@ -18,6 +18,11 @@ export const DEFAULT_LANGUAGE = 'en';
 
 export const translations = {
     en: {
+        errorBoundary: {
+            title: 'This page could not be shown',
+            text: 'Something went wrong, or a new version was published. Reloading usually fixes it.',
+            reload: 'Reload'
+        },
         common: {
             save: 'Save',
             saving: 'Saving...',
@@ -259,7 +264,6 @@ export const translations = {
             addKeyResultTitle: 'Add Key Result',
             keyResultTitlePlaceholder: 'Enter key result title',
             keyResultWeightHint: 'How much this key result counts towards the objective. Leave it at 1 for an equal share.',
-            progressUpdated: 'Progress updated from {from}% to {to}%.',
             confirmDeleteObjective: 'Delete this objective?',
             confirmDeleteKeyResult: 'Delete "{title}"?',
             confirmDeleteAssigned: 'The people it was assigned to keep their objectives; they just stop feeding it.',
@@ -718,6 +722,11 @@ export const translations = {
         }
     },
     tr: {
+        errorBoundary: {
+            title: 'Bu sayfa gösterilemedi',
+            text: 'Bir hata oluştu ya da yeni bir sürüm yayınlandı. Yeniden yüklemek genellikle çözer.',
+            reload: 'Yeniden yükle'
+        },
         common: {
             save: 'Kaydet',
             saving: 'Kaydediliyor...',
@@ -954,7 +963,6 @@ export const translations = {
             addKeyResultTitle: 'Key result ekle',
             keyResultTitlePlaceholder: 'Key result başlığını girin',
             keyResultWeightHint: 'Bu key result’ın hedef içindeki payı. Eşit pay için 1 bırakın.',
-            progressUpdated: 'İlerleme %{from} değerinden %{to} değerine güncellendi.',
             confirmDeleteObjective: 'Bu hedef silinsin mi?',
             confirmDeleteKeyResult: '"{title}" silinsin mi?',
             confirmDeleteAssigned: 'Kabul eden kişiler hedeflerini korur; yalnızca bu key result’ı beslemeyi bırakırlar.',

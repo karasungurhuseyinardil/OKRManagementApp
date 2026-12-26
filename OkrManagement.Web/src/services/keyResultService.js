@@ -38,13 +38,14 @@ export const keyResultService = {
   },
 
   /**
-   * Update progress for a key result
+   * Move the progress. The API writes the history entry in the same step, from
+   * the figure it holds, and words it itself when there is no note.
    */
-  async updateProgress(id, progress) {
+  async checkIn(id, progress, note) {
     if (MOCK_MODE) {
       return { message: 'Key Result ilerlemesi başarılı bir şekilde güncellendi.' };
     }
-    const response = await axiosInstance.put(`/KeyResult/${id}`, { progress });
+    const response = await axiosInstance.post(`/KeyResult/${id}/check-in`, { progress, note });
     return response.data;
   },
 

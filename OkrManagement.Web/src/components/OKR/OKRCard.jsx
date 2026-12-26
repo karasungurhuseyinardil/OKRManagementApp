@@ -2,7 +2,8 @@
  * OKR Card Component
  * 
  * Displays an individual OKR objective with its key results
- * Supports inline progress editing
+ * Supports inline progress editing. A save handler that returns false has
+ * failed and reported it; the editor then stays open.
  */
 
 import { useState } from 'react';
@@ -77,10 +78,10 @@ const OKRCard = ({
 
     const getStatusBadge = (statusId) => {
         const statuses = {
-            1: { label: t('okrCard.statusInProgress'), class: 'badge-success' },
-            2: { label: t('okrCard.statusCompleted'), class: 'badge-warning' },
+            1: { label: t('okrCard.statusInProgress'), class: 'badge-primary' },
+            2: { label: t('okrCard.statusCompleted'), class: 'badge-success' },
             3: { label: t('okrCard.statusCancelled'), class: 'badge-danger' },
-            default: { label: t('okrCard.statusNotStarted'), class: 'badge-primary' }
+            default: { label: t('okrCard.statusNotStarted'), class: 'badge-warning' }
         };
         return statuses[statusId] || statuses.default;
     };
@@ -94,7 +95,8 @@ const OKRCard = ({
         if (onProgressUpdate) {
             setSaving(true);
             try {
-                await onProgressUpdate(objective.id, tempProgress);
+                // The page has said what went wrong; keep what was typed.
+                if (await onProgressUpdate(objective.id, tempProgress) === false) return;
                 setEditingProgress(false);
             } catch (err) {
                 console.error('Error updating progress:', err);
@@ -120,7 +122,7 @@ const OKRCard = ({
         if (onKeyResultProgressUpdate) {
             setSaving(true);
             try {
-                await onKeyResultProgressUpdate(kr.id, tempKRProgress, kr.progress || 0);
+                if (await onKeyResultProgressUpdate(kr.id, tempKRProgress) === false) return;
                 setEditingKRProgress(null);
                 // The check-in the caller just recorded is not in the cached history.
                 setHistoryByKrId((prev) => {
@@ -186,7 +188,7 @@ const OKRCard = ({
         if (onKeyResultWeightUpdate) {
             setSaving(true);
             try {
-                await onKeyResultWeightUpdate(krId, tempKRWeight);
+                if (await onKeyResultWeightUpdate(krId, tempKRWeight) === false) return;
                 setEditingKRWeight(null);
             } catch (err) {
                 console.error('Error updating key result weight:', err);
@@ -214,7 +216,7 @@ const OKRCard = ({
         if (onWeightUpdate) {
             setSaving(true);
             try {
-                await onWeightUpdate(objective.id, tempWeight);
+                if (await onWeightUpdate(objective.id, tempWeight) === false) return;
                 setEditingWeight(false);
             } catch (err) {
                 console.error('Error updating weight:', err);

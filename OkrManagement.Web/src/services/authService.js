@@ -246,10 +246,26 @@ class AuthService {
    * Trades the stored refresh token for a new pair. The old one is spent by the
    * API, so the new pair has to replace it here.
    *
+   * Every tab shares the stored pair, and the API ends all sessions when a spent
+   * token comes back. So only one tab refreshes at a time, and one that waited
+   * takes the token the other tab got.
+   *
+   * @param {string|null} rejectedToken - the access token the API refused
    * @returns {Promise<string|null>} the new access token, or null when the
    *   session cannot be renewed and the user has to sign in again.
    */
-  async refreshSession() {
+  async refreshSession(rejectedToken = this.getToken()) {
+    const renew = async () => {
+      const current = this.getToken();
+      return current && current !== rejectedToken ? current : this.exchangeRefreshToken();
+    };
+
+    // Missing outside https and in old browsers; there it works as one tab did.
+    return navigator.locks ? navigator.locks.request('okr-session-refresh', renew) : renew();
+  }
+
+  /** The exchange itself. Call refreshSession, which keeps tabs apart. */
+  async exchangeRefreshToken() {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
       return null;

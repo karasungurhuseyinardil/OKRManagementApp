@@ -14,7 +14,6 @@ import {
     userService,
     okrObjectiveService,
     keyResultService,
-    keyResultTransactionService,
     suggestionService
 } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
@@ -144,25 +143,13 @@ const TeamOKRs = () => {
         } catch (err) {
             console.error('Error updating progress:', err);
             notifyError('teamOkrs.progressFailed');
+            return false;
         }
     };
 
-    const handleKeyResultProgressUpdate = async (keyResultId, newProgress, previousProgress = 0) => {
+    const handleKeyResultProgressUpdate = async (keyResultId, newProgress) => {
         try {
-            await keyResultService.updateProgress(keyResultId, newProgress);
-
-            // Progress moves are the check-in history; record one so the panel has
-            // something to show. A failure here must not fail the progress update.
-            try {
-                await keyResultTransactionService.create({
-                    keyResultId,
-                    content: `Progress updated from ${previousProgress}% to ${newProgress}%.`,
-                    startingRate: previousProgress,
-                    endingRate: newProgress
-                });
-            } catch (historyErr) {
-                console.error('Error recording key result check-in:', historyErr);
-            }
+            await keyResultService.checkIn(keyResultId, newProgress);
 
             if (selectedUserId) {
                 await fetchUserOkrs(selectedUserId, true);
@@ -170,6 +157,7 @@ const TeamOKRs = () => {
         } catch (err) {
             console.error('Error updating key result progress:', err);
             notifyError('teamOkrs.keyResultProgressFailed');
+            return false;
         }
     };
 
@@ -229,6 +217,7 @@ const TeamOKRs = () => {
         } catch (err) {
             console.error('Error updating key result weight:', err);
             notifyError('teamOkrs.keyResultWeightFailed');
+            return false;
         }
     };
 

@@ -10,7 +10,7 @@ import { useFeedback } from '../../context/useFeedback';
 import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
 import { usePeriod } from '../../context/usePeriod';
-import { okrObjectiveService, keyResultService, keyResultTransactionService, companyObjectiveService } from '../../services';
+import { okrObjectiveService, keyResultService, companyObjectiveService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import KeyResultEditModal from '../../components/OKR/KeyResultEditModal';
 import ProgressBar from '../../components/OKR/ProgressBar';
@@ -238,30 +238,19 @@ const UserOKRs = () => {
         } catch (err) {
             console.error('Error updating progress:', err);
             notifyError('myOkrs.progressFailed');
+            return false;
         }
     };
 
-    const handleKeyResultProgressUpdate = async (keyResultId, newProgress, previousProgress = 0) => {
+    const handleKeyResultProgressUpdate = async (keyResultId, newProgress) => {
         try {
-            await keyResultService.updateProgress(keyResultId, newProgress);
-
-            // Progress moves are the check-in history; record one so the panel has
-            // something to show. A failure here must not fail the progress update.
-            try {
-                await keyResultTransactionService.create({
-                    keyResultId,
-                    content: t('myOkrs.progressUpdated', { from: previousProgress, to: newProgress }),
-                    startingRate: previousProgress,
-                    endingRate: newProgress
-                });
-            } catch (historyErr) {
-                console.error('Error recording key result check-in:', historyErr);
-            }
+            await keyResultService.checkIn(keyResultId, newProgress);
 
             await refreshObjectives();
         } catch (err) {
             console.error('Error updating key result progress:', err);
             notifyError('myOkrs.keyResultProgressFailed');
+            return false;
         }
     };
 
@@ -272,6 +261,7 @@ const UserOKRs = () => {
         } catch (err) {
             console.error('Error updating key result weight:', err);
             notifyError('myOkrs.keyResultWeightFailed');
+            return false;
         }
     };
 
@@ -282,6 +272,7 @@ const UserOKRs = () => {
         } catch (err) {
             console.error('Error updating weight:', err);
             notifyError('myOkrs.weightFailed');
+            return false;
         }
     };
 
