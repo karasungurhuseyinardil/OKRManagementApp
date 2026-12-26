@@ -18,6 +18,7 @@ import {
 } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import KeyResultEditModal from '../../components/OKR/KeyResultEditModal';
+import { apiErrorMessage } from '../../services/apiError';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     Users,
@@ -147,16 +148,16 @@ const TeamOKRs = () => {
         }
     };
 
-    const handleKeyResultProgressUpdate = async (keyResultId, newProgress) => {
+    const handleKeyResultProgressUpdate = async (keyResultId, update) => {
         try {
-            await keyResultService.checkIn(keyResultId, newProgress);
+            await keyResultService.checkIn(keyResultId, update);
 
             if (selectedUserId) {
                 await fetchUserOkrs(selectedUserId, true);
             }
         } catch (err) {
             console.error('Error updating key result progress:', err);
-            notifyError('teamOkrs.keyResultProgressFailed');
+            notifyError(apiErrorMessage(err) || 'teamOkrs.keyResultProgressFailed');
             return false;
         }
     };

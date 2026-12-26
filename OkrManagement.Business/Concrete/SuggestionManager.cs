@@ -27,6 +27,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IUserDal _userDal;
         private readonly IProgressRollupService _progressRollup;
         private readonly ILogger<SuggestionManager> _logger;
+        private readonly ITeamAccessService _teamAccess;
 
         // What My OKRs offers for a new objective. Zero would leave the accepted
         // work out of its owner's average entirely.
@@ -34,8 +35,10 @@ namespace OkrManagement.Business.Concrete
 
         public SuggestionManager(ISuggestionDal suggestionDal, IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal, IOkrObjectiveUserDal objectiveUserDal, IUnitOfWork unitOfWork, IKeyResultOkrObjectiveDal keyResultOkrObjectiveDal, ICurrentUserService currentUser,
             IPeriodService periodService, INotificationService notificationService, IUserDal userDal,
-            IProgressRollupService progressRollup, ILogger<SuggestionManager> logger)
+            IProgressRollupService progressRollup, ILogger<SuggestionManager> logger,
+            ITeamAccessService teamAccess)
         {
+            _teamAccess = teamAccess;
             _userDal = userDal;
             _progressRollup = progressRollup;
             _suggestionDal = suggestionDal;
@@ -152,8 +155,9 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.SuggestionReceiversMissing, (int)HttpStatusCode.BadRequest);
                 }
 
-                // Only the receiver decides on their own suggestion.
-                if (!IsReceiver(receiverId) && !_currentUser.CanEditOthersOkrs())
+                // The receiver decides on their own suggestion. Whoever leads them
+                // with TeamOKRs.Edit may too, so a stuck one can be unblocked.
+                if (!await _teamAccess.CanEditOkrsOfAsync(receiverId))
                 {
                     await _unitOfWork.RollbackTransactionAsync();
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
@@ -262,7 +266,7 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.SuggestionNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                if (!IsReceiver(suggestion.ReceiverId) && !_currentUser.CanEditOthersOkrs())
+                if (!await _teamAccess.CanEditOkrsOfAsync(suggestion.ReceiverId is int receiver ? [receiver] : []))
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
@@ -302,7 +306,8 @@ namespace OkrManagement.Business.Concrete
         // Beklenen Okr'da göstermek için
         public async Task<IDataResult<List<SuggestionDetailsViewModel>>> GetSuggestionDetailsAsync(int receiverId)
         {
-            if (!IsReceiver(receiverId) && !_currentUser.CanViewOthersOkrs())
+            // An inbox is private to its owner and to whoever leads them.
+            if (!await _teamAccess.CanViewOkrsOfAsync(receiverId))
             {
                 return new ErrorDataResult<List<SuggestionDetailsViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -320,13 +325,5 @@ namespace OkrManagement.Business.Concrete
                 return new ErrorDataResult<List<SuggestionDetailsViewModel>>(Messages.SuggestionError, (int)HttpStatusCode.InternalServerError);
             }
         }
-
-        /// <summary>
-        /// A suggestion is private to the user it was sent to. Reading someone
-        /// else's inbox asks for TeamOKRs.View and deciding on their behalf for
-        /// TeamOKRs.Edit, so a stuck suggestion can still be unblocked.
-        /// </summary>
-        private bool IsReceiver(int? receiverId) =>
-            receiverId is int id && id == _currentUser.UserId;
     }
 }

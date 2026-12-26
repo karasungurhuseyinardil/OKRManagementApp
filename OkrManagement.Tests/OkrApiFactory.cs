@@ -23,6 +23,16 @@ public class OkrApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public static readonly string SeedPassword = $"seed-{Guid.NewGuid():N}";
 
+    static OkrApiFactory()
+    {
+        // Starting a host blocks the test's thread until its database is ready,
+        // and the work it waits for needs threads of the same pool. The pool grows
+        // by about one a second, so without room to begin with every fixture waits
+        // on the others.
+        ThreadPool.GetMinThreads(out _, out var completionPorts);
+        ThreadPool.SetMinThreads(200, completionPorts);
+    }
+
     private readonly string _databaseName = $"okr_tests_{Guid.NewGuid():N}";
     private readonly string? _postgres = Environment.GetEnvironmentVariable(PostgresVariable);
 
@@ -47,6 +57,10 @@ public class OkrApiFactory : WebApplicationFactory<Program>
         {
             builder.UseSetting("ConnectionStrings:OkrManagementContext", $"Data Source={SqlitePath}");
         }
+
+        // Many of these start at once, each creating its own database; a busy
+        // machine can need longer for that than a real start is given.
+        builder.UseSetting("Database:StartupWaitSeconds", "60");
 
         // Only ever signs tokens for this process.
         builder.UseSetting("JWTAuth:SecretKey", "integration-tests-signing-key-0123456789");

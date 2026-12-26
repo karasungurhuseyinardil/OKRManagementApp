@@ -57,6 +57,10 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                                     CreatedDate = kr.CreatedDate,
                                     Progress = kr.Progress,
                                     Weight = kr.Weight,
+                                    StartValue = kr.StartValue,
+                                    TargetValue = kr.TargetValue,
+                                    CurrentValue = kr.CurrentValue,
+                                    Unit = kr.Unit,
                                     IsProgressDerived = kr.KeyResultOkrObjectives
                                         .Any(a => a.IsActive && a.Objective.IsActive && a.Objective.StatusId != 3) // 3: cancelled
                                 })

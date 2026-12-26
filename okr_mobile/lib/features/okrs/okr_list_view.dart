@@ -221,6 +221,14 @@ class _KeyResultTile extends StatelessWidget {
                   const SizedBox(height: 6),
                   ProgressTrack(value: keyResult.progress),
                   const SizedBox(height: 4),
+                  // While others hold it, its progress is theirs and the value stands still.
+                  if (keyResult.isMeasured && !keyResult.isProgressDerived)
+                    Text(
+                      '${formatMeasure(keyResult.currentValue ?? 0, keyResult.unit, language)}'
+                      ' / ${formatMeasure(keyResult.targetValue!, keyResult.unit, language)}',
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
                   Row(children: [
                     if (target != null)
                       Text(l10n.dueOn(formatShortDate(target, language)),

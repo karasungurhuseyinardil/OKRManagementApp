@@ -21,11 +21,14 @@ namespace OkrManagement.Business.Concrete
         private readonly IMapper _mapper;
         private readonly ICurrentUserService _currentUser;
         private readonly ILogger<KeyResultTransactionManager> _logger;
+        private readonly ITeamAccessService _teamAccess;
 
         public KeyResultTransactionManager(IKeyResultTransactionDal keyResultTransactionDal, IKeyResultDal keyResultDal,
             IOkrObjectiveDal objectiveDal, IPeriodService periodService, IMapper mapper,
-            ICurrentUserService currentUser, ILogger<KeyResultTransactionManager> logger)
+            ICurrentUserService currentUser, ILogger<KeyResultTransactionManager> logger,
+            ITeamAccessService teamAccess)
         {
+            _teamAccess = teamAccess;
             _keyResultTransactionDal = keyResultTransactionDal;
             _keyResultDal = keyResultDal;
             _objectiveDal = objectiveDal;
@@ -45,7 +48,7 @@ namespace OkrManagement.Business.Concrete
 
             // Writing a check-in is changing the key result's record, so reading
             // other people's (TeamOKRs.View) is not enough.
-            if (keyResult.OwnerId != _currentUser.UserId && !_currentUser.CanEditOthersOkrs())
+            if (!await _teamAccess.CanEditOkrsOfAsync(keyResult.OwnerId))
             {
                 return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -83,7 +86,9 @@ namespace OkrManagement.Business.Concrete
                 return new ErrorDataResult<List<KeyResultTransactionViewModel>>(Messages.KeyResultNotFound, (int)HttpStatusCode.NotFound);
             }
 
-            if (!IsOwnerOrElevated(keyResult))
+            // History belongs to the key result's owner; whoever leads them with
+            // TeamOKRs.View may read it too.
+            if (!await _teamAccess.CanViewOkrsOfAsync(keyResult.OwnerId))
             {
                 return new ErrorDataResult<List<KeyResultTransactionViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -103,12 +108,5 @@ namespace OkrManagement.Business.Concrete
                     Messages.KeyResultTransactionsFailedListed, (int)HttpStatusCode.InternalServerError);
             }
         }
-
-        /// <summary>
-        /// History belongs to the key result's owner; anyone allowed to see other
-        /// people's objectives may read it too.
-        /// </summary>
-        private bool IsOwnerOrElevated(KeyResult keyResult) =>
-            keyResult.OwnerId == _currentUser.UserId || _currentUser.CanViewOthersOkrs();
     }
 }

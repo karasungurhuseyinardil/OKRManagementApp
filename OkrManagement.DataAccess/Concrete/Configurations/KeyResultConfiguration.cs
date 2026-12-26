@@ -10,6 +10,10 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         {
             builder.Property(k => k.Title).IsRequired().HasMaxLength(300);
             builder.Property(k => k.Weight).HasDefaultValue(1);
+            builder.Property(k => k.StartValue).HasPrecision(16, 4);
+            builder.Property(k => k.TargetValue).HasPrecision(16, 4);
+            builder.Property(k => k.CurrentValue).HasPrecision(16, 4);
+            builder.Property(k => k.Unit).HasMaxLength(20);
 
             builder.HasOne(k => k.Owner)
                 .WithMany()
@@ -44,6 +48,7 @@ namespace OkrManagement.DataAccess.Concrete.Configurations
         public void Configure(EntityTypeBuilder<KeyResultTransaction> builder)
         {
             builder.Property(t => t.Content).IsRequired().HasMaxLength(1000);
+            builder.Property(t => t.Value).HasPrecision(16, 4);
 
             builder.HasOne(t => t.KeyResult)
                 .WithMany(k => k.KeyResultTransactions)

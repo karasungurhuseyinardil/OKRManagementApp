@@ -41,19 +41,24 @@ class KeyResultSheet extends ConsumerStatefulWidget {
 class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
   late int _saved = widget.keyResult.progress;
   late double _value = _saved.toDouble();
+  late num _savedMeasure = widget.keyResult.currentValue ?? widget.keyResult.startValue ?? 0;
+  late final _measure = TextEditingController(text: editableNumber(_savedMeasure, ref.read(languageProvider)));
   final _note = TextEditingController();
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
+    _measure.dispose();
     _note.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
-    final to = _value.round();
+    final keyResult = widget.keyResult;
+    final measure = keyResult.isMeasured ? parseNumber(_measure.text) : null;
+    final to = measure == null ? _value.round() : keyResult.progressAt(measure);
 
     setState(() {
       _busy = true;
@@ -61,9 +66,12 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
     });
 
     try {
-      await ref
-          .read(okrRepositoryProvider)
-          .checkIn(keyResultId: widget.keyResult.id, progress: to, note: _note.text.trim());
+      await ref.read(okrRepositoryProvider).checkIn(
+            keyResultId: keyResult.id,
+            progress: keyResult.isMeasured ? null : to,
+            value: measure,
+            note: _note.text.trim(),
+          );
 
       // Everything that shows this number reads it again.
       ref.invalidate(objectivesProvider(widget.objectiveKey));
@@ -73,6 +81,7 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
       if (!mounted) return;
       setState(() {
         _saved = to;
+        if (measure != null) _savedMeasure = measure;
         _note.clear();
       });
       showMessage(context, l10n.progressSaved);
@@ -89,7 +98,10 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
     final language = ref.watch(languageProvider);
     final keyResult = widget.keyResult;
     final history = ref.watch(historyProvider(keyResult.id));
-    final changed = _value.round() != _saved;
+    final measured = keyResult.isMeasured;
+    final measure = parseNumber(_measure.text);
+    final changed = measured ? measure != null && measure != _savedMeasure : _value.round() != _saved;
+    final progress = measured && widget.editable && changed ? keyResult.progressAt(measure!) : (measured ? _saved : _value.round());
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -110,11 +122,21 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
             ],
             const SizedBox(height: 20),
             Row(children: [
-              Expanded(child: ProgressTrack(value: _value.round(), height: 10)),
+              Expanded(child: ProgressTrack(value: progress, height: 10)),
               const SizedBox(width: 12),
-              Text(formatPercent(_value.round(), language),
+              Text(formatPercent(progress, language),
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
             ]),
+            if (measured) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.measureRange(
+                  formatMeasure(keyResult.startValue ?? 0, keyResult.unit, language),
+                  formatMeasure(keyResult.targetValue!, keyResult.unit, language),
+                ),
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+            ],
             if (keyResult.isProgressDerived) ...[
               const SizedBox(height: 12),
               Row(children: [
@@ -126,23 +148,37 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
             if (widget.editable) ...[
               const SizedBox(height: 16),
               Text(l10n.updateProgress, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Slider(
-                value: _value,
-                max: 100,
-                divisions: 100,
-                label: formatPercent(_value.round(), language),
-                onChanged: _busy ? null : (value) => setState(() => _value = value),
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final step in const [-10, -5, 5, 10])
-                    ActionChip(
-                      label: Text(step > 0 ? '+$step' : '$step'),
-                      onPressed: _busy ? null : () => setState(() => _value = (_value + step).clamp(0, 100)),
-                    ),
-                ],
-              ),
+              if (measured)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: TextField(
+                    key: const Key('measure-value'),
+                    controller: _measure,
+                    enabled: !_busy,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                    decoration: InputDecoration(labelText: l10n.currentValue, suffixText: keyResult.unit),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                )
+              else ...[
+                Slider(
+                  value: _value,
+                  max: 100,
+                  divisions: 100,
+                  label: formatPercent(_value.round(), language),
+                  onChanged: _busy ? null : (value) => setState(() => _value = value),
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final step in const [-10, -5, 5, 10])
+                      ActionChip(
+                        label: Text(step > 0 ? '+$step' : '$step'),
+                        onPressed: _busy ? null : () => setState(() => _value = (_value + step).clamp(0, 100)),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: _note,
@@ -170,7 +206,7 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
               AsyncData(:final value) when value.isEmpty => [
                   Text(l10n.historyEmpty, style: const TextStyle(color: AppColors.textTertiary)),
                 ],
-              AsyncData(:final value) => [for (final entry in value) _CheckInRow(entry: entry, language: language)],
+              AsyncData(:final value) => [for (final entry in value) _CheckInRow(entry: entry, unit: keyResult.unit, language: language)],
               AsyncError(:final error) => [
                   Text(apiErrorText(l10n, error), style: const TextStyle(color: AppColors.textTertiary)),
                 ],
@@ -184,9 +220,10 @@ class _KeyResultSheetState extends ConsumerState<KeyResultSheet> {
 }
 
 class _CheckInRow extends StatelessWidget {
-  const _CheckInRow({required this.entry, required this.language});
+  const _CheckInRow({required this.entry, required this.unit, required this.language});
 
   final CheckIn entry;
+  final String? unit;
   final String language;
 
   @override
@@ -206,7 +243,8 @@ class _CheckInRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${formatPercent(entry.startingRate, language)} → ${formatPercent(entry.endingRate, language)}',
+                  '${formatPercent(entry.startingRate, language)} → ${formatPercent(entry.endingRate, language)}'
+                  '${entry.value == null ? '' : ' (${formatMeasure(entry.value!, unit, language)})'}',
                   style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
                 ),
                 if (entry.content.isNotEmpty)

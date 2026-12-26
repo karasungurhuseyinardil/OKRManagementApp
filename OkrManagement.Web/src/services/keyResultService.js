@@ -38,14 +38,15 @@ export const keyResultService = {
   },
 
   /**
-   * Move the progress. The API writes the history entry in the same step, from
+   * Move the progress: { progress } as a percentage, or { value } for a measured
+   * key result, whose progress follows from it. The API writes the history entry in the same step, from
    * the figure it holds, and words it itself when there is no note.
    */
-  async checkIn(id, progress, note) {
+  async checkIn(id, update, note) {
     if (MOCK_MODE) {
       return { message: 'Key Result ilerlemesi başarılı bir şekilde güncellendi.' };
     }
-    const response = await axiosInstance.post(`/KeyResult/${id}/check-in`, { progress, note });
+    const response = await axiosInstance.post(`/KeyResult/${id}/check-in`, { ...update, note });
     return response.data;
   },
 

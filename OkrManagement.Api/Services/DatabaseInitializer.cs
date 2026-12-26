@@ -116,6 +116,12 @@ namespace OkrManagement.Api.Services
                     {
                         _logger.LogInformation("Added demo companies: {Companies}.", string.Join(", ", added));
                     }
+
+                    var measured = await DemoDataSeeder.MeasureExistingAsync(context);
+                    if (measured > 0)
+                    {
+                        _logger.LogInformation("Gave {Count} demo key results their measured values.", measured);
+                    }
                 }
                 catch (Exception ex)
                 {

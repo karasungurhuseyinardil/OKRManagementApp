@@ -231,6 +231,10 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("CurrentValue")
+                        .HasPrecision(16, 4)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
@@ -243,12 +247,24 @@ namespace OkrManagement.DataAccess.Migrations
                     b.Property<int?>("Progress")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("StartValue")
+                        .HasPrecision(16, 4)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("TargetDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("TargetValue")
+                        .HasPrecision(16, 4)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedDate")
@@ -319,6 +335,10 @@ namespace OkrManagement.DataAccess.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(16, 4)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

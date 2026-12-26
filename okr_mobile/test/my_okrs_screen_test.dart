@@ -16,11 +16,12 @@ class _SignedInAuth extends AuthController {
 }
 
 class FakeOkrRepository extends OkrRepository {
-  FakeOkrRepository({this.closed = false, this.derived = false}) : super(Dio());
+  FakeOkrRepository({this.closed = false, this.derived = false, this.measured = false}) : super(Dio());
 
   final bool closed;
   final bool derived;
-  final updates = <Map<String, Object>>[];
+  final bool measured;
+  final updates = <Map<String, Object?>>[];
   int progress = 40;
 
   @override
@@ -38,7 +39,14 @@ class FakeOkrRepository extends OkrRepository {
           'progress': progress,
           'statusId': 1,
           'keyResults': [
-            {'id': 10, 'title': 'Three projects', 'progress': progress, 'weight': 1, 'isProgressDerived': derived},
+            {
+              'id': 10,
+              'title': 'Three projects',
+              'progress': progress,
+              'weight': 1,
+              'isProgressDerived': derived,
+              if (measured) ...{'startValue': 0, 'targetValue': 50, 'currentValue': 20, 'unit': 'projects'},
+            },
           ],
         }),
       ];
@@ -47,9 +55,9 @@ class FakeOkrRepository extends OkrRepository {
   Future<List<CheckIn>> history(int keyResultId) async => const [];
 
   @override
-  Future<void> checkIn({required int keyResultId, required int progress, String note = ''}) async {
-    updates.add({'keyResultId': keyResultId, 'progress': progress, 'note': note});
-    this.progress = progress;
+  Future<void> checkIn({required int keyResultId, int? progress, num? value, String note = ''}) async {
+    updates.add({'keyResultId': keyResultId, 'progress': ?progress, 'value': ?value, 'note': note});
+    this.progress = progress ?? this.progress;
   }
 }
 
@@ -104,6 +112,32 @@ void main() {
     Navigator.of(tester.element(find.text('Update progress'))).pop();
     await tester.pumpAndSettle();
     expect(find.text('55%'), findsWidgets);
+  });
+
+  testWidgets('a measured key result asks for its value and shows what it would mean', (tester) async {
+    final repository = FakeOkrRepository(measured: true);
+    await pump(tester, repository);
+
+    expect(find.text('20 projects / 50 projects'), findsOneWidget);
+    await tester.tap(find.text('Three projects'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Slider), findsNothing);
+    final save = find.widgetWithText(FilledButton, 'Save');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    await tester.enterText(find.byKey(const Key('measure-value')), 'soon');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    await tester.enterText(find.byKey(const Key('measure-value')), '30,5');
+    await tester.pumpAndSettle();
+    expect(find.text('61%'), findsOneWidget);
+
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(repository.updates.single, {'keyResultId': 10, 'value': 30.5, 'note': ''});
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
   });
 
   testWidgets('a closed period offers no progress entry', (tester) async {

@@ -53,8 +53,9 @@ public class CompanyIsolationTests : ApiTestBase
         var companyObjectives = await ListAsync(outsider, "/api/CompanyObjective");
         Assert.Empty(companyObjectives);
 
-        var objectives = await ListAsync(outsider, $"/api/OkrObjective/{RegularUserId}");
-        Assert.Empty(objectives);
+        // Nobody in another company is on their team.
+        var objectives = await outsider.GetAsync($"/api/OkrObjective/{RegularUserId}");
+        Assert.Equal(HttpStatusCode.Forbidden, objectives.StatusCode);
     }
 
     [Fact]

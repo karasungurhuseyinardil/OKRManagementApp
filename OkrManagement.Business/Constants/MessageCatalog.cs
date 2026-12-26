@@ -225,6 +225,16 @@ namespace OkrManagement.Business.Constants
                 "This key result's progress comes from the objectives of the people who took it on, so it cannot be set by hand."),
             [Messages.KeyResultProgressMoved] = new("İlerleme %{0} değerinden %{1} değerine güncellendi.", "Progress updated from {0}% to {1}%."),
 
+            [Messages.KeyResultMeasureChanged] = new(
+                "Ölçüm değiştirildi; ilerleme %{0} değerinden %{1} değerine yeniden hesaplandı.",
+                "The measure was changed; progress was recalculated from {0}% to {1}%."),
+            [Messages.KeyResultNeedsValue] = new(
+                "Bu Key Result ölçülen bir değerle takip ediliyor; yüzde yerine güncel değeri girin.",
+                "This key result is measured; enter its current value instead of a percentage."),
+            [Messages.KeyResultNotMeasured] = new(
+                "Bu Key Result yüzdeyle takip ediliyor; değer yerine ilerlemeyi girin.",
+                "This key result is tracked as a percentage; enter its progress instead of a value."),
+
             // Objectives
             [Messages.ObjectiveAddedRole] = new(
                 "Bu hedefi ekleyebilmeniz için departman yöneticisi olmanız gerekiyor.",
@@ -454,6 +464,18 @@ namespace OkrManagement.Business.Constants
             [ValidationMessages.PeriodsMustDiffer] = new(
                 "Kaynak ve hedef dönem aynı olamaz.",
                 "The source and the target period cannot be the same."),
+            [ValidationMessages.MeasureTargetEqualsStart] = new(
+                "Hedef değer başlangıç değerinden farklı olmalıdır.",
+                "The target value has to differ from the starting value."),
+            [ValidationMessages.MeasureTargetRequired] = new(
+                "Ölçülen bir Key Result için hedef değer girilmelidir.",
+                "A measured key result needs a target value."),
+            [ValidationMessages.MeasureValueRange] = new(
+                "Değer en fazla 12 tam ve 4 ondalık basamak içerebilir.",
+                "A value may have up to 12 digits before the decimal point and 4 after it."),
+            [ValidationMessages.UnitMaxLength] = new(
+                "Birim en fazla 20 karakter olabilir.",
+                "The unit can be at most 20 characters."),
             [ValidationMessages.ProgressRange] = new(
                 "İlerleme 0 ile 100 arasında olmalıdır.",
                 "Progress has to be between 0 and 100."),

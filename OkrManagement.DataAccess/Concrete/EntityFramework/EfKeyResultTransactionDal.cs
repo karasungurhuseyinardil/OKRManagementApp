@@ -29,6 +29,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
                     Content = t.Content,
                     StartingRate = t.StartingRate,
                     EndingRate = t.EndingRate,
+                    Value = t.Value,
                     UpdatedByUserFullName = t.UpdatedByUser == null
                         ? string.Empty
                         : t.UpdatedByUser.FirstName + " " + t.UpdatedByUser.LastName,

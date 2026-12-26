@@ -4,6 +4,7 @@ using System.Net;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
 using OkrManagement.Common.Enum;
+using OkrManagement.Common.Measures;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
@@ -30,11 +31,14 @@ namespace OkrManagement.Business.Concrete
         private readonly IKeyResultOkrObjectiveDal _assignmentDal;
         private readonly ILogger<OkrObjectiveManager> _logger;
         private readonly IUserDal _userDal;
+        private readonly ITeamAccessService _teamAccess;
 
         public OkrObjectiveManager(IOkrObjectiveDal objectiveDal, IMapper mapper, ICompanyObjectiveOkrObjectiveDal companyObjective_OkrObjectiveDal, ICompanyObjectiveDal companyObjectiveDal, IDepartmentService departmentService, IOkrObjectiveUserDal okrObjectiveUserDal, IKeyResultDal keyResultDal, IUnitOfWork unitOfWork, ICurrentUserService currentUser,
             IPeriodService periodService, IProgressRollupService progressRollup,
-            IAuditLogService auditLog, IKeyResultOkrObjectiveDal assignmentDal, ILogger<OkrObjectiveManager> logger, IUserDal userDal)
+            IAuditLogService auditLog, IKeyResultOkrObjectiveDal assignmentDal, ILogger<OkrObjectiveManager> logger, IUserDal userDal,
+            ITeamAccessService teamAccess)
         {
+            _teamAccess = teamAccess;
             _userDal = userDal;
             _assignmentDal = assignmentDal;
             _objectiveDal = objectiveDal;
@@ -188,10 +192,7 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                var objectiveUser = await _okrObjectiveUserDal
-                    .GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == _currentUser.UserId);
-
-                if (objectiveUser == null && !_currentUser.CanDeleteOthersOkrs())
+                if (!await _teamAccess.CanDeleteOkrsOfAsync(await OwnerIdsAsync(id)))
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
@@ -378,8 +379,14 @@ namespace OkrManagement.Business.Concrete
 
                     foreach (var keyResult in keyResults)
                     {
+                        var startValue = CarriedStartValue(keyResult);
+
                         await _keyResultDal.AddAsync(new KeyResult
                         {
+                            StartValue = startValue,
+                            CurrentValue = startValue,
+                            TargetValue = keyResult.TargetValue,
+                            Unit = keyResult.Unit,
                             Title = keyResult.Title,
                             Weight = keyResult.Weight,
                             OwnerId = userId,
@@ -450,11 +457,35 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
+        /// <summary>
+        /// The new cycle picks a measured key result up where the last one left it.
+        /// One that had reached its target starts over from its first value, since
+        /// there would be nothing left to measure otherwise.
+        /// </summary>
+        private static decimal? CarriedStartValue(KeyResult keyResult)
+        {
+            if (keyResult.StartValue is not decimal start ||
+                keyResult.TargetValue is not decimal target ||
+                keyResult.CurrentValue is not decimal current)
+            {
+                return null;
+            }
+
+            return KeyResultMeasure.ProgressOf(start, target, current) >= 100 ? start : current;
+        }
+
+        /// <summary>Ownership lives in the OkrObjectiveUser link table.</summary>
+        private async Task<List<int>> OwnerIdsAsync(int objectiveId) =>
+            (await _okrObjectiveUserDal.GetAllAsync(ou => ou.OkrObjectiveId == objectiveId && ou.IsActive))
+                .Select(ou => ou.UserId)
+                .OfType<int>()
+                .ToList();
+
         public async Task<IDataResult<List<OkrObjectiveViewModel>>> GetOkrObjectivesByUserIdAsync(int userId, int? periodId = null)
         {
-            // Personal objectives are visible to their owner; admins and managers
-            // see everyone's, which is what the team and organization views need.
-            if (userId != _currentUser.UserId && !_currentUser.CanViewOthersOkrs())
+            // Personal objectives are visible to their owner and to whoever leads
+            // them; an Admin sees everyone's.
+            if (!await _teamAccess.CanViewOkrsOfAsync(userId))
             {
                 return new ErrorDataResult<List<OkrObjectiveViewModel>>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -487,15 +518,6 @@ namespace OkrManagement.Business.Concrete
 
         public async Task<IResult> UpdateDepartmentOkrObjectiveAsync(UpdateDepartmentOkrObjectiveViewModel objectiveViewModel, int id)
         {
-            // Department objectives belong to the department's manager; elevated
-            // callers may edit them too. Checked here as well as at the endpoint,
-            // so the rule holds for any caller of this service.
-            if (!_currentUser.CanEditOthersOkrs() &&
-                !await _departmentService.IsUserDepartmentManagerAsync(_currentUser.UserId))
-            {
-                return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
-            }
-
             try
             {
                 await _unitOfWork.BeginTransactionAsync();
@@ -506,6 +528,14 @@ namespace OkrManagement.Business.Concrete
                 {
                     await _unitOfWork.RollbackTransactionAsync();
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                // A department objective belongs to the manager who filed it, and
+                // managing some other department is no claim on it.
+                if (!await _teamAccess.CanEditOkrsOfAsync(await OwnerIdsAsync(id)))
+                {
+                    await _unitOfWork.RollbackTransactionAsync();
+                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }
 
                 if (await _periodService.IsPeriodClosedAsync(existingObjective.PeriodId))
@@ -599,13 +629,7 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.ObjectiveNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                // Ownership lives in the OkrObjectiveUser link table; holding
-                // TeamOKRs.Edit is what lets someone change an objective they do
-                // not personally own.
-                var objectiveUser = await _okrObjectiveUserDal
-                    .GetAsync(ou => ou.OkrObjectiveId == id && ou.UserId == _currentUser.UserId);
-
-                if (objectiveUser == null && !_currentUser.CanEditOthersOkrs())
+                if (!await _teamAccess.CanEditOkrsOfAsync(await OwnerIdsAsync(id)))
                 {
                     return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
                 }

@@ -173,6 +173,14 @@
   "noKeyResults": "No key results yet.",
   "derivedHint": "Progress comes from the people who took this on.",
   "updateProgress": "Update progress",
+  "currentValue": "Current value",
+  "measureRange": "From {start} to {target}",
+  "@measureRange": {
+    "placeholders": {
+      "start": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  },
   "noteLabel": "What changed? (optional)",
   "progressSaved": "Progress saved.",
   "historyTitle": "History",

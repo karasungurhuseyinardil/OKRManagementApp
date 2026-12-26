@@ -33,7 +33,11 @@ namespace OkrManagement.Business.Constants
         public const string PeriodNameRequired = "PeriodNameRequired";
         public const string PeriodsMustDiffer = "PeriodsMustDiffer";
         public const string ResetTokenRequired = "ResetTokenRequired";
+        public const string MeasureTargetEqualsStart = "MeasureTargetEqualsStart";
+        public const string MeasureTargetRequired = "MeasureTargetRequired";
+        public const string MeasureValueRange = "MeasureValueRange";
         public const string ProgressRange = "ProgressRange";
+        public const string UnitMaxLength = "UnitMaxLength";
         public const string ReceiverIdsPositive = "ReceiverIdsPositive";
         public const string ReceiversRequired = "ReceiversRequired";
         public const string RoleIdPositive = "RoleIdPositive";

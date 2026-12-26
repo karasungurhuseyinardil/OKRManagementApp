@@ -1,13 +1,16 @@
 /**
  * Key Result Edit Modal
  *
- * Changes a key result's title and target date - what the card cannot edit in
- * place. Progress and weight stay inline on the card.
+ * Changes a key result's title, target date and how it is measured - what the
+ * card cannot edit in place. Progress and weight stay inline on the card.
  */
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { keyResultService } from '../../services';
+import { apiErrorMessage } from '../../services/apiError';
+import MeasureFields from './MeasureFields';
+import { measureChanges, toMeasureForm } from './measure';
 import { useFeedback } from '../../context/useFeedback';
 import { useFormGuard } from '../../context/useFormGuard';
 import { useI18n } from '../../context/useI18n';
@@ -17,6 +20,7 @@ const toDateInput = (value) => (value ? value.slice(0, 10) : '');
 const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
     const [title, setTitle] = useState(keyResult.title);
     const [targetDate, setTargetDate] = useState(toDateInput(keyResult.targetDate));
+    const [measure, setMeasure] = useState(() => toMeasureForm(keyResult));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
     const { notifyError } = useFeedback();
@@ -28,7 +32,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
 
         // The update is partial: only what changed is sent, so an old target
         // date that is already past does not get re-validated on a rename.
-        const changes = {};
+        const changes = measureChanges(keyResult, measure);
         if (title.trim() && title.trim() !== keyResult.title) {
             changes.title = title.trim();
         }
@@ -49,11 +53,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
             await onSaved();
         } catch (err) {
             console.error('Error updating key result:', err);
-            const data = err.response?.data;
-            const message =
-                data?.message ||
-                Object.values(data?.errors ?? {}).flat()[0] ||
-                t('keyResult.saveFailed');
+            const message = apiErrorMessage(err) || t('keyResult.saveFailed');
 
             // Shown where it happened, and kept in the notification box.
             setError(message);
@@ -94,6 +94,7 @@ const KeyResultEditModal = ({ keyResult, onClose, onSaved }) => {
                                 required
                             />
                         </div>
+                        <MeasureFields value={measure} onChange={setMeasure} />
                         {error && <p className="form-hint">{error}</p>}
                     </div>
                     <div className="modal-footer">

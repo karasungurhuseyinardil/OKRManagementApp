@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okr_mobile/core/api/api_exception.dart';
 import 'package:okr_mobile/core/auth/auth_controller.dart';
+import 'package:okr_mobile/core/format.dart';
 import 'package:okr_mobile/features/inbox/inbox_providers.dart';
 import 'package:okr_mobile/features/okrs/okr_models.dart';
 import 'package:okr_mobile/features/okrs/okr_providers.dart';
@@ -26,6 +27,13 @@ void main() {
       expect(adapter.requests.single.data, {'progress': 0, 'note': 'Shipped the beta'});
     });
 
+    test('a measured key result sends its value instead', () async {
+      final adapter = FakeAdapter((_) => json(200, {'message': 'ok'}));
+      await OkrRepository(dioWith(adapter)).checkIn(keyResultId: 10, value: 30.5);
+
+      expect(adapter.requests.single.data, {'value': 30.5, 'note': ''});
+    });
+
     test('a refused check-in keeps the API sentence', () async {
       final adapter = FakeAdapter((_) => json(400, {'message': 'Dönem kapatıldı.'}));
 
@@ -34,6 +42,24 @@ void main() {
         throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Dönem kapatıldı.')),
       );
     });
+  });
+
+  test('a measured key result knows what a value would mean', () {
+    final down = KeyResult.fromJson(
+        {'id': 1, 'title': 'Faster', 'progress': 0, 'startValue': 48, 'targetValue': 24.0, 'currentValue': 48, 'unit': 'hours'});
+
+    expect(down.isMeasured, isTrue);
+    expect([60, 48, 36, 24.05, 24, 10].map(down.progressAt), [0, 0, 50, 99, 100, 100]);
+    expect(KeyResult.fromJson({'id': 2, 'title': 'Plain', 'progress': 5}).isMeasured, isFalse);
+  });
+
+  test('numbers are read and written the way the language does', () {
+    expect(['30,5', '30.5', '1.250,5', '-3', '', 'abc'].map(parseNumber), [30.5, 30.5, 1250.5, -3, null, null]);
+    expect(editableNumber(30.5, 'tr'), '30,5');
+    expect(editableNumber(48.0, 'en'), '48');
+    expect(formatMeasure(1250.5, 'gün', 'tr'), '1.250,5 gün');
+    expect(formatMeasure(68, '%', 'tr'), '%68');
+    expect(formatMeasure(68, '%', 'en'), '68%');
   });
 
   test('objectives parse the API shape, key results included', () async {

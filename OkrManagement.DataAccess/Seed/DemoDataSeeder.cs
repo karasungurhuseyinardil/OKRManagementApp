@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OkrManagement.Common.Enum;
+using OkrManagement.Common.Measures;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities;
 using OkrManagement.DataAccess.Concrete.Context;
@@ -16,8 +17,9 @@ namespace OkrManagement.DataAccess.Seed
     /// tools/demo-data/generate.py writes; docs/demo-data.md lists the people.
     ///
     /// Only adds: a company whose name is already taken, or any of whose
-    /// e-mail addresses is, is left out, and nothing existing is changed.
-    /// Running it again therefore does nothing.
+    /// e-mail addresses is, is left out. Running it again therefore does nothing,
+    /// except that demo key results stored before key results could be measured
+    /// are given their values (see <see cref="MeasureExistingAsync"/>).
     /// </summary>
     public static class DemoDataSeeder
     {
@@ -82,6 +84,62 @@ namespace OkrManagement.DataAccess.Seed
             }
 
             return added;
+        }
+
+        /// <summary>
+        /// Gives the key results of demo companies added by an earlier version the
+        /// start, target and unit the file has for them. Progress stays what it
+        /// was; the current value is read back from it.
+        /// </summary>
+        /// <returns>How many key results were filled in.</returns>
+        public static async Task<int> MeasureExistingAsync(OkrManagementContext context)
+        {
+            var filled = 0;
+
+            foreach (var company in Load().Companies)
+            {
+                var emails = company.People.ToDictionary(p => p.Key, p => p.Email);
+
+                // The numbers are part of the title, so owner and title name one
+                // measure even where a key result returns in another period.
+                var measures = company.Periods.Values
+                    .SelectMany(p => p.Objectives)
+                    .SelectMany(o => o.KeyResults.Select(kr => (Key: (emails[o.OwnerKey], kr.Title), KeyResult: kr)))
+                    .GroupBy(x => x.Key)
+                    .ToDictionary(g => g.Key, g => g.First().KeyResult);
+
+                var addresses = emails.Values.ToList();
+                var plain = await context.KeyResults
+                    .IgnoreQueryFilters()
+                    .Include(kr => kr.Owner)
+                    .Where(kr => kr.TargetValue == null && addresses.Contains(kr.Owner.EmailAddress))
+                    .ToListAsync();
+
+                foreach (var keyResult in plain)
+                {
+                    if (!measures.TryGetValue((keyResult.Owner.EmailAddress, keyResult.Title), out var source))
+                    {
+                        continue;
+                    }
+
+                    var progress = keyResult.Progress ?? 0;
+                    SetMeasure(keyResult, source, source.ValueShowing(progress));
+                    filled++;
+                }
+
+                await context.SaveChangesAsync();
+                context.ChangeTracker.Clear();
+            }
+
+            return filled;
+        }
+
+        private static void SetMeasure(KeyResult keyResult, DemoKeyResult source, decimal current)
+        {
+            keyResult.StartValue = source.Base;
+            keyResult.TargetValue = source.Goal;
+            keyResult.CurrentValue = current;
+            keyResult.Unit = source.Unit;
         }
 
         private static DemoData Load()
@@ -258,7 +316,9 @@ namespace OkrManagement.DataAccess.Seed
                 var leaf = new Dictionary<string, int>();
                 foreach (var keyResult in content.Objectives.SelectMany(o => o.KeyResults))
                 {
-                    leaf[keyResult.Key] = LeafProgress(keyResult.Profile, name, elapsed);
+                    // Counted in whole units, so progress is what the value makes it.
+                    leaf[keyResult.Key] = keyResult.ProgressOf(
+                        keyResult.ValueNear(LeafProgress(keyResult.Profile, name, elapsed)));
                 }
                 var rollup = new Rollup(content.Objectives, leaf);
 
@@ -353,6 +413,7 @@ namespace OkrManagement.DataAccess.Seed
                             CreatedDate = created,
                             UpdatedDate = created
                         };
+                        SetMeasure(keyResult, source, source.ValueShowing(progress));
                         keyResults[source.Key] = keyResult;
                         _context.KeyResults.Add(keyResult);
 
@@ -403,7 +464,9 @@ namespace OkrManagement.DataAccess.Seed
 
                 for (var i = 0; i < rates.Count; i++)
                 {
-                    var rate = Math.Max(rates[i], previous);
+                    var isLast = i == rates.Count - 1;
+                    var value = isLast ? keyResult.CurrentValue!.Value : source.ValueNear(rates[i]);
+                    var rate = isLast ? progress : Math.Clamp(source.ProgressOf(value), previous, progress);
                     date = from.AddDays(span * (i + 1) / (rates.Count + 0.5)).AddHours(_random.Next(8, 18));
                     if (date > to)
                     {
@@ -413,7 +476,8 @@ namespace OkrManagement.DataAccess.Seed
                     _context.KeyResultTransactions.Add(new KeyResultTransaction
                     {
                         KeyResultId = keyResult.Id,
-                        Content = Note(source, rate),
+                        Content = Note(source, value),
+                        Value = value,
                         StartingRate = previous,
                         EndingRate = rate,
                         UpdatedByUserId = ownerId,
@@ -425,9 +489,8 @@ namespace OkrManagement.DataAccess.Seed
                 return date;
             }
 
-            private static string Note(DemoKeyResult source, int rate)
+            private static string Note(DemoKeyResult source, decimal value)
             {
-                var value = source.Base + ((source.Goal - source.Base) * rate / 100.0);
                 // The API runs with invariant globalization, so no tr-TR culture:
                 // invariant groups with ',' and a '.' point, which Turkish swaps.
                 var text = Math.Round(value, source.Decimals)
@@ -571,7 +634,59 @@ namespace OkrManagement.DataAccess.Seed
             string? ParentKrKey, bool Cancelled, List<DemoKeyResult> KeyResults);
 
         private sealed record DemoKeyResult(
-            string Key, string Title, int Weight, string? Profile, string Note, double Base, double Goal,
-            int Decimals, string Lang);
+            string Key, string Title, int Weight, string? Profile, string Note, decimal Base, decimal Goal,
+            int Decimals, string Lang)
+        {
+            /// <summary>What the note writes around its value: "Güncel değer: {v} gün (…" counts "gün".</summary>
+            public string? Unit
+            {
+                get
+                {
+                    var from = Note.IndexOf(": ", StringComparison.Ordinal) + 2;
+                    var to = Note.IndexOf(" (", StringComparison.Ordinal);
+                    var unit = Note[from..to].Replace("{v}", string.Empty).Trim();
+
+                    return unit.Length == 0 ? null : unit;
+                }
+            }
+
+            public int ProgressOf(decimal value) => KeyResultMeasure.ProgressOf(Base, Goal, value);
+
+            /// <summary>
+            /// The value closest to a progress, in the steps this measure is counted
+            /// in. Only a finished one lands on the goal.
+            /// </summary>
+            public decimal ValueNear(int progress)
+            {
+                var value = KeyResultMeasure.ValueAt(Base, Goal, progress, Decimals);
+                if (progress >= 100 || value != Goal)
+                {
+                    return value;
+                }
+
+                var step = 1m;
+                for (var i = 0; i < Decimals; i++)
+                {
+                    step /= 10;
+                }
+
+                return Goal > Base ? Goal - step : Goal + step;
+            }
+
+            /// <summary>A value that reads as exactly this progress, with as few decimals as that takes.</summary>
+            public decimal ValueShowing(int progress)
+            {
+                for (var decimals = Decimals; decimals < KeyResultMeasure.Decimals; decimals++)
+                {
+                    var value = KeyResultMeasure.ValueAt(Base, Goal, progress, decimals);
+                    if (ProgressOf(value) == progress)
+                    {
+                        return value;
+                    }
+                }
+
+                return KeyResultMeasure.ValueAt(Base, Goal, progress);
+            }
+        }
     }
 }

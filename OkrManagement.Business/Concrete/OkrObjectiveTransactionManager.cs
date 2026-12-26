@@ -23,11 +23,14 @@ namespace OkrManagement.Business.Concrete
         private readonly IProgressRollupService _progressRollup;
         private readonly IMapper _mapper;
         private readonly ILogger<OkrObjectiveTransactionManager> _logger;
+        private readonly ITeamAccessService _teamAccess;
 
         public OkrObjectiveTransactionManager(IOkrObjectiveTransactionDal okrObjectiveTransactionDal, IOkrObjectiveDal okrObjectiveDal,
             IOkrObjectiveUserDal okrObjectiveUserDal, IPeriodService periodService, ICurrentUserService currentUser,
-            IProgressRollupService progressRollup, IMapper mapper, ILogger<OkrObjectiveTransactionManager> logger)
+            IProgressRollupService progressRollup, IMapper mapper, ILogger<OkrObjectiveTransactionManager> logger,
+            ITeamAccessService teamAccess)
         {
+            _teamAccess = teamAccess;
             _progressRollup = progressRollup;
             _okrObjectiveTransactionDal = okrObjectiveTransactionDal;
             _okrObjectiveDal = okrObjectiveDal;
@@ -50,7 +53,7 @@ namespace OkrManagement.Business.Concrete
 
             // Changing an objective's status - cancelling it, marking it done - is
             // editing it, and asks for what editing asks for.
-            if (!await IsOwnerAsync(okrObjective.Id) && !_currentUser.CanEditOthersOkrs())
+            if (!await _teamAccess.CanEditOkrsOfAsync(await OwnerIdsAsync(okrObjective.Id)))
             {
                 return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -100,8 +103,8 @@ namespace OkrManagement.Business.Concrete
         public async Task<IDataResult<OkrObjectiveTViewModel>> GetOkrObjectiveTransactionAsync(int okrObjectiveId)
         {
             // An objective's history names the people who changed it; it is read
-            // by its owner, or by someone allowed to see other people's objectives.
-            if (!await IsOwnerAsync(okrObjectiveId) && !_currentUser.CanViewOthersOkrs())
+            // by its owner, or by whoever leads them with TeamOKRs.View.
+            if (!await _teamAccess.CanViewOkrsOfAsync(await OwnerIdsAsync(okrObjectiveId)))
             {
                 return new ErrorDataResult<OkrObjectiveTViewModel>(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
             }
@@ -124,8 +127,10 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
-        private async Task<bool> IsOwnerAsync(int okrObjectiveId) =>
-            await _okrObjectiveUserDal.GetAsync(ou =>
-                ou.OkrObjectiveId == okrObjectiveId && ou.UserId == _currentUser.UserId && ou.IsActive) is not null;
+        private async Task<List<int>> OwnerIdsAsync(int okrObjectiveId) =>
+            (await _okrObjectiveUserDal.GetAllAsync(ou => ou.OkrObjectiveId == okrObjectiveId && ou.IsActive))
+                .Select(ou => ou.UserId)
+                .OfType<int>()
+                .ToList();
     }
 }

@@ -198,6 +198,9 @@ export const translations = {
             weightLabel: 'Weight: {weight}',
             clickToEditWeight: 'Click to edit weight',
             clickToEditProgress: 'Click to edit progress',
+            clickToEditValue: 'Click to enter the current value',
+            currentValue: 'Current value',
+            measureRange: 'from {start} to {target}',
             averagedFromKeyResults: 'Averaged from the key results below',
             fromKeyResults: 'from key results',
             keyResults: 'Key Results',
@@ -205,7 +208,7 @@ export const translations = {
             shareEditable: 'Click to edit this key result’s share',
             shareStatic: 'Share of the objective',
             progressHistory: 'Progress history',
-            editKeyResult: 'Edit title and target date',
+            editKeyResult: 'Edit key result',
             deleteKeyResult: 'Delete key result',
             averagedFromAssignees: 'Averaged from the objectives of the people it was assigned to',
             fromAssignees: 'from assignees',
@@ -216,7 +219,13 @@ export const translations = {
         },
         keyResult: {
             editTitle: 'Edit Key Result',
-            saveFailed: 'Failed to save the key result. Please try again.'
+            saveFailed: 'Failed to save the key result. Please try again.',
+            measureToggle: 'Measure with a number',
+            measureHint: 'Progress is worked out from the value you enter. Leave it off to track a percentage by hand.',
+            startValue: 'Starting value',
+            targetValue: 'Target value',
+            unit: 'Unit',
+            unitPlaceholder: 'customers, days, %'
         },
         myOkrs: {
             title: 'My OKRs',
@@ -897,6 +906,9 @@ export const translations = {
             weightLabel: 'Ağırlık: {weight}',
             clickToEditWeight: 'Ağırlığı düzenlemek için tıklayın',
             clickToEditProgress: 'İlerlemeyi düzenlemek için tıklayın',
+            clickToEditValue: 'Güncel değeri girmek için tıklayın',
+            currentValue: 'Güncel değer',
+            measureRange: 'başlangıç {start}, hedef {target}',
             averagedFromKeyResults: 'Aşağıdaki key result’ların ortalaması',
             fromKeyResults: 'key result’lardan',
             keyResults: 'Key Result’lar',
@@ -904,7 +916,7 @@ export const translations = {
             shareEditable: 'Bu key result’ın payını düzenlemek için tıklayın',
             shareStatic: 'Hedef içindeki payı',
             progressHistory: 'İlerleme geçmişi',
-            editKeyResult: 'Başlığı ve hedef tarihi düzenle',
+            editKeyResult: 'Key result’ı düzenle',
             deleteKeyResult: 'Key result’ı sil',
             averagedFromAssignees: 'Kabul eden kişilerin hedeflerinin ortalaması',
             fromAssignees: 'kabul edenlerden',
@@ -915,7 +927,13 @@ export const translations = {
         },
         keyResult: {
             editTitle: 'Key Result’ı Düzenle',
-            saveFailed: 'Key result kaydedilemedi. Lütfen tekrar deneyin.'
+            saveFailed: 'Key result kaydedilemedi. Lütfen tekrar deneyin.',
+            measureToggle: 'Sayısal değerle ölç',
+            measureHint: 'İlerleme, girdiğiniz değerden hesaplanır. Yüzdeyi elle takip etmek için kapalı bırakın.',
+            startValue: 'Başlangıç değeri',
+            targetValue: 'Hedef değer',
+            unit: 'Birim',
+            unitPlaceholder: 'müşteri, gün, %'
         },
         myOkrs: {
             title: 'OKR’larım',

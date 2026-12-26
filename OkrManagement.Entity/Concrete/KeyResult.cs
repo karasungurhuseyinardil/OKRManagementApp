@@ -18,6 +18,19 @@ namespace OkrManagement.Entity.Concrete
         public DateTime CreatedDate { get; set; }
         public DateTime UpdatedDate { get; set; }
         public int? Progress { get; set; }
+
+        /// <summary>
+        /// What is being measured: from <see cref="StartValue"/> to
+        /// <see cref="TargetValue"/>, now at <see cref="CurrentValue"/>. All three
+        /// are set together or not at all; without them the key result is tracked
+        /// as a plain percentage.
+        /// </summary>
+        public decimal? StartValue { get; set; }
+        public decimal? TargetValue { get; set; }
+        public decimal? CurrentValue { get; set; }
+
+        /// <summary>What the values count, such as "%", "days" or "customers".</summary>
+        public string? Unit { get; set; }
         public User Owner { get; set; } = null!;
         public OkrObjective OkrObjective { get; set; } = null!;
 

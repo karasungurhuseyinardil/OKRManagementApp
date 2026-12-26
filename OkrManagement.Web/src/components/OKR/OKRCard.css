@@ -163,6 +163,32 @@
     margin-top: var(--space-1);
 }
 
+.kr-measure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-tertiary);
+}
+
+.kr-measure strong {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+.kr-value-input {
+    width: 120px;
+    padding: 2px var(--space-2);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+
 /* Progress history */
 .kr-weight {
     padding: 1px var(--space-2);

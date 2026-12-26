@@ -24,6 +24,26 @@ namespace OkrManagement.Business.Validators.KeyResult
             RuleFor(x => x.Weight)
                 .InclusiveBetween(1, 100).WithMessage(ValidationMessages.WeightRange)
                 .When(x => x.Weight.HasValue);
+
+            RuleFor(x => x.TargetValue)
+                .PrecisionScale(FieldLimits.ValuePrecision, FieldLimits.ValueScale, true)
+                .WithMessage(ValidationMessages.MeasureValueRange);
+
+            RuleFor(x => x.StartValue)
+                .PrecisionScale(FieldLimits.ValuePrecision, FieldLimits.ValueScale, true)
+                .WithMessage(ValidationMessages.MeasureValueRange);
+
+            RuleFor(x => x.Unit)
+                .MaximumLength(FieldLimits.Unit).WithMessage(ValidationMessages.UnitMaxLength);
+
+            RuleFor(x => x.TargetValue)
+                .NotNull().WithMessage(ValidationMessages.MeasureTargetRequired)
+                .When(x => x.StartValue.HasValue || !string.IsNullOrWhiteSpace(x.Unit));
+
+            RuleFor(x => x.TargetValue)
+                .Must((model, target) => target != (model.StartValue ?? 0))
+                .WithMessage(ValidationMessages.MeasureTargetEqualsStart)
+                .When(x => x.TargetValue.HasValue);
         }
     }
 }

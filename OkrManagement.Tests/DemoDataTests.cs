@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using OkrManagement.Common.Measures;
 using OkrManagement.DataAccess.Concrete.Context;
 using OkrManagement.DataAccess.Seed;
 
@@ -118,6 +119,45 @@ public class DemoDataTests : IClassFixture<DemoDataApiFactory>
 
         using var after = plain.Services.CreateScope();
         Assert.Equal(before, await DemoProgressAsync(after.ServiceProvider.GetRequiredService<OkrManagementContext>()));
+    }
+
+    [Fact]
+    public async Task Demo_key_results_are_measured_and_older_ones_are_filled_in()
+    {
+        using var plain = new OkrApiFactory();
+        using var scope = plain.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<OkrManagementContext>();
+        await DemoDataSeeder.SeedAsync(context, DemoDataApiFactory.DemoPassword);
+        context.ChangeTracker.Clear();
+
+        await AssertMeasuresAgreeAsync(context);
+        var before = await DemoProgressAsync(context);
+
+        // As an earlier version left them: a percentage and nothing else.
+        var owners = await context.Users.Where(u => u.CompanyId > 1).Select(u => u.Id).ToListAsync();
+        await context.KeyResults.Where(kr => owners.Contains(kr.OwnerId)).ExecuteUpdateAsync(set => set
+            .SetProperty(kr => kr.StartValue, (decimal?)null)
+            .SetProperty(kr => kr.TargetValue, (decimal?)null)
+            .SetProperty(kr => kr.CurrentValue, (decimal?)null)
+            .SetProperty(kr => kr.Unit, (string?)null));
+
+        var filled = await DemoDataSeeder.MeasureExistingAsync(context);
+
+        Assert.Equal(await context.KeyResults.CountAsync(kr => kr.Owner.CompanyId > 1), filled);
+        await AssertMeasuresAgreeAsync(context);
+        Assert.Equal(before, await DemoProgressAsync(context));
+        Assert.Equal(0, await DemoDataSeeder.MeasureExistingAsync(context));
+    }
+
+    private static async Task AssertMeasuresAgreeAsync(OkrManagementContext context)
+    {
+        var keyResults = await context.KeyResults.AsNoTracking().Where(kr => kr.Owner.CompanyId > 1).ToListAsync();
+
+        Assert.NotEmpty(keyResults);
+        Assert.Contains(keyResults, kr => kr.Unit == "%");
+        Assert.DoesNotContain(keyResults, kr => kr.Unit is { Length: > 20 });
+        Assert.All(keyResults, kr => Assert.Equal(
+            kr.Progress, KeyResultMeasure.ProgressOf(kr.StartValue!.Value, kr.TargetValue!.Value, kr.CurrentValue!.Value)));
     }
 
     /// <summary>Every progress figure of the demo companies, keyed by what it belongs to.</summary>

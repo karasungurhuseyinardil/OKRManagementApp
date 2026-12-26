@@ -248,6 +248,10 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<decimal?>("CurrentValue")
+                        .HasPrecision(16, 4)
+                        .HasColumnType("numeric(16,4)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -260,13 +264,25 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
                     b.Property<int?>("Progress")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("StartValue")
+                        .HasPrecision(16, 4)
+                        .HasColumnType("numeric(16,4)");
+
                     b.Property<DateTime>("TargetDate")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal?>("TargetValue")
+                        .HasPrecision(16, 4)
+                        .HasColumnType("numeric(16,4)");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("UpdatedDate")
                         .HasColumnType("timestamp without time zone");
@@ -341,6 +357,10 @@ namespace OkrManagement.DataAccess.Postgres.Migrations
 
                     b.Property<DateTime>("UpdatedDate")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(16, 4)
+                        .HasColumnType("numeric(16,4)");
 
                     b.HasKey("Id");
 

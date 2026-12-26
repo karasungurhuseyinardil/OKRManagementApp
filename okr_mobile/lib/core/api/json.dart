@@ -6,6 +6,8 @@ int asInt(Object? value) => value is num ? value.toInt() : 0;
 
 int? asIntOrNull(Object? value) => value is num ? value.toInt() : null;
 
+num? asNumOrNull(Object? value) => value is num ? value : null;
+
 String asText(Object? value) => value?.toString() ?? '';
 
 bool asBool(Object? value) => value == true;

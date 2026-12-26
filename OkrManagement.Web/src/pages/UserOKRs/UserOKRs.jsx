@@ -13,6 +13,9 @@ import { usePeriod } from '../../context/usePeriod';
 import { okrObjectiveService, keyResultService, companyObjectiveService } from '../../services';
 import OKRCard from '../../components/OKR/OKRCard';
 import KeyResultEditModal from '../../components/OKR/KeyResultEditModal';
+import { apiErrorMessage } from '../../services/apiError';
+import MeasureFields from '../../components/OKR/MeasureFields';
+import { toMeasureForm, toMeasurePayload } from '../../components/OKR/measure';
 import ProgressBar from '../../components/OKR/ProgressBar';
 import {
     User,
@@ -82,6 +85,7 @@ const UserOKRs = () => {
     const [selectedObjectiveId, setSelectedObjectiveId] = useState(null);
     const [newObjective, setNewObjective] = useState({ title: '', weight: 10, companyObjectiveId: '' });
     const [newKeyResult, setNewKeyResult] = useState({ title: '', targetDate: '', weight: 1 });
+    const [newMeasure, setNewMeasure] = useState(() => toMeasureForm());
     const [submitting, setSubmitting] = useState(false);
 
     // Carrying work into the next cycle
@@ -200,15 +204,17 @@ const UserOKRs = () => {
             const userId = getUserId();
             await keyResultService.create({
                 ...newKeyResult,
+                ...toMeasurePayload(newMeasure),
                 createdByUserId: userId,
                 okrObjectiveId: selectedObjectiveId
             });
             setNewKeyResult({ title: '', targetDate: '', weight: 1 });
+            setNewMeasure(toMeasureForm());
             setIsAddKRModalOpen(false);
             await refreshObjectives();
         } catch (err) {
             console.error('Error creating key result:', err);
-            notifyError('myOkrs.createKeyResultFailed');
+            notifyError(apiErrorMessage(err) || 'myOkrs.createKeyResultFailed');
         } finally {
             setSubmitting(false);
         }
@@ -242,14 +248,14 @@ const UserOKRs = () => {
         }
     };
 
-    const handleKeyResultProgressUpdate = async (keyResultId, newProgress) => {
+    const handleKeyResultProgressUpdate = async (keyResultId, update) => {
         try {
-            await keyResultService.checkIn(keyResultId, newProgress);
+            await keyResultService.checkIn(keyResultId, update);
 
             await refreshObjectives();
         } catch (err) {
             console.error('Error updating key result progress:', err);
-            notifyError('myOkrs.keyResultProgressFailed');
+            notifyError(apiErrorMessage(err) || 'myOkrs.keyResultProgressFailed');
             return false;
         }
     };
@@ -960,6 +966,7 @@ const UserOKRs = () => {
                                     />
                                     <span className="form-hint">{t('myOkrs.keyResultWeightHint')}</span>
                                 </div>
+                                <MeasureFields value={newMeasure} onChange={setNewMeasure} />
                             </div>
                             <div className="modal-footer">
                                 <button

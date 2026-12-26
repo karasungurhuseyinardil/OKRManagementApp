@@ -39,8 +39,10 @@ class OkrRepository {
 
   /// Moves the key result. The API writes the history entry in the same step,
   /// from the figure it holds, and words it itself when [note] is empty.
-  Future<void> checkIn({required int keyResultId, required int progress, String note = ''}) =>
-      _call(() => _dio.post<dynamic>('KeyResult/$keyResultId/check-in', data: {'progress': progress, 'note': note}));
+  /// A measured key result takes its [value], any other its [progress].
+  Future<void> checkIn({required int keyResultId, int? progress, num? value, String note = ''}) =>
+      _call(() => _dio.post<dynamic>('KeyResult/$keyResultId/check-in',
+          data: {'progress': ?progress, 'value': ?value, 'note': note}));
 }
 
 final okrRepositoryProvider = Provider<OkrRepository>((ref) => OkrRepository(ref.watch(apiDioProvider)));

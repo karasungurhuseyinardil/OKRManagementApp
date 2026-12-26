@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Constants;
-using OkrManagement.Business.Extensions;
+using OkrManagement.Business.Utilities;
 using OkrManagement.Business.Options;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Abstractions;
@@ -128,6 +128,7 @@ namespace OkrManagement.Business.Concrete
 
                 var now = DateTime.UtcNow;
                 var people = (await _dashboardDal.GetPeopleAsync()).ToDictionary(p => p.Id);
+                var departments = await _dashboardDal.GetDepartmentsAsync();
                 var objectives = (await _dashboardDal.GetObjectivesAsync(period.Id)).ToDictionary(o => o.Id);
                 var companyObjectives = await _dashboardDal.GetCompanyObjectivesAsync(period.Id);
 
@@ -148,7 +149,7 @@ namespace OkrManagement.Business.Concrete
 
                     for (var j = 0; j < linked.Count; j++)
                     {
-                        if (!CanOpen(linked[j], people))
+                        if (!CanOpen(linked[j], people, departments))
                         {
                             hidden++;
                             continue;
@@ -257,14 +258,14 @@ namespace OkrManagement.Business.Concrete
                         return new ErrorDataResult<Scope>(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
                     }
 
-                    if (rootId != callerId && !canReport && !IsBelow(rootId, callerId, peopleById))
+                    if (rootId != callerId && !canReport && !ReportingLine.IsBelow(rootId, callerId, peopleById))
                     {
                         return Forbidden<Scope>();
                     }
 
                     covered = scopeName == DashboardScope.Me
                         ? [root]
-                        : people.Where(p => p.Id == rootId || IsBelow(p.Id, rootId, peopleById)).ToList();
+                        : people.Where(p => p.Id == rootId || ReportingLine.IsBelow(p.Id, rootId, peopleById)).ToList();
                     break;
                 }
 
@@ -328,43 +329,23 @@ namespace OkrManagement.Business.Concrete
             _currentUser.HasPermission(AppPermissions.For(AppPermissions.Reports, AppPermissions.View));
 
         /// <summary>
-        /// Whether <paramref name="userId"/> sits anywhere below
-        /// <paramref name="managerId"/>. The visited set stops a manager loop
-        /// someone typed into the data.
-        /// </summary>
-        private static bool IsBelow(int userId, int managerId, IReadOnlyDictionary<int, DashboardPerson> people)
-        {
-            var visited = new HashSet<int> { userId };
-            var next = people.TryGetValue(userId, out var person) ? person.ManagerId : null;
-
-            while (next is int id && visited.Add(id))
-            {
-                if (id == managerId)
-                {
-                    return true;
-                }
-
-                next = people.TryGetValue(id, out var above) ? above.ManagerId : null;
-            }
-
-            return false;
-        }
-
-        /// <summary>
         /// An objective in the alignment tree is described to someone who could
-        /// open it anyway: its owner, someone above an owner, or anyone who reads
-        /// reports or other people's OKRs.
+        /// open it anyway: its owner, someone who leads an owner, or anyone who
+        /// reads reports.
         /// </summary>
-        private bool CanOpen(DashboardObjective objective, IReadOnlyDictionary<int, DashboardPerson> people)
+        private bool CanOpen(
+            DashboardObjective objective,
+            IReadOnlyDictionary<int, DashboardPerson> people,
+            IReadOnlyCollection<DashboardDepartment> departments)
         {
-            if (CanReadReports() || _currentUser.CanViewOthersOkrs())
+            if (CanReadReports())
             {
                 return true;
             }
 
             var callerId = _currentUser.UserId;
 
-            return objective.OwnerIds.Any(owner => owner == callerId || IsBelow(owner, callerId, people));
+            return objective.OwnerIds.Any(owner => owner == callerId || ReportingLine.IsInTeamOf(owner, callerId, people, departments));
         }
 
         // ---- Breakdown ---------------------------------------------------------

@@ -24,6 +24,7 @@ import {
     Building2
 } from 'lucide-react';
 import ProgressBar from './ProgressBar';
+import { formatMeasure, isMeasured } from './measure';
 import { keyResultTransactionService } from '../../services';
 import { useI18n } from '../../context/useI18n';
 import { useFeedback } from '../../context/useFeedback';
@@ -53,6 +54,8 @@ const OKRCard = ({
     const [editingWeight, setEditingWeight] = useState(false);
     const [tempProgress, setTempProgress] = useState(objective.progress || 0);
     const [tempKRProgress, setTempKRProgress] = useState(0);
+    // As typed, so that a half-written "-" or "1." is not corrected away.
+    const [tempKRValue, setTempKRValue] = useState('');
     const [tempWeight, setTempWeight] = useState(objective.weight || 0);
     const [saving, setSaving] = useState(false);
 
@@ -115,14 +118,17 @@ const OKRCard = ({
 
     const handleKRProgressEdit = (kr) => {
         setTempKRProgress(kr.progress || 0);
+        setTempKRValue(String(kr.currentValue ?? kr.startValue ?? 0));
         setEditingKRProgress(kr.id);
     };
 
     const handleKRProgressSave = async (kr) => {
+        const update = isMeasured(kr) ? { value: Number(tempKRValue) } : { progress: tempKRProgress };
+
         if (onKeyResultProgressUpdate) {
             setSaving(true);
             try {
-                if (await onKeyResultProgressUpdate(kr.id, tempKRProgress) === false) return;
+                if (await onKeyResultProgressUpdate(kr.id, update) === false) return;
                 setEditingKRProgress(null);
                 // The check-in the caller just recorded is not in the cached history.
                 setHistoryByKrId((prev) => {
@@ -493,22 +499,58 @@ const OKRCard = ({
                                         </button>
                                     )}
                                 </div>
+                                {isMeasured(kr) && (
+                                    <div className="kr-measure">
+                                        {/* While others hold it, its progress is theirs and the value here stands still. */}
+                                        {!kr.isProgressDerived && (
+                                            <strong>{formatMeasure(kr.currentValue, kr.unit, language)}</strong>
+                                        )}
+                                        <span>
+                                            {t('okrCard.measureRange', {
+                                                start: formatMeasure(kr.startValue, kr.unit, language),
+                                                target: formatMeasure(kr.targetValue, kr.unit, language)
+                                            })}
+                                        </span>
+                                    </div>
+                                )}
                                 <div className="kr-progress">
                                     {editingKRProgress === kr.id ? (
                                         <div className="kr-progress-edit">
-                                            <input
-                                                type="range"
-                                                min="0"
-                                                max="100"
-                                                value={tempKRProgress}
-                                                onChange={(e) => setTempKRProgress(parseInt(e.target.value))}
-                                                className="progress-slider-sm"
-                                            />
-                                            <span className="kr-progress-value">{tempKRProgress}%</span>
+                                            {isMeasured(kr) ? (
+                                                <>
+                                                    <input
+                                                        type="number"
+                                                        step="any"
+                                                        className="kr-value-input"
+                                                        aria-label={t('okrCard.currentValue')}
+                                                        value={tempKRValue}
+                                                        onChange={(e) => setTempKRValue(e.target.value)}
+                                                        autoFocus
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' && tempKRValue !== '') handleKRProgressSave(kr);
+                                                            if (e.key === 'Escape') handleKRProgressCancel();
+                                                        }}
+                                                    />
+                                                    {kr.unit && <span className="kr-progress-value">{kr.unit}</span>}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="100"
+                                                        value={tempKRProgress}
+                                                        onChange={(e) => setTempKRProgress(parseInt(e.target.value))}
+                                                        className="progress-slider-sm"
+                                                    />
+                                                    <span className="kr-progress-value">{tempKRProgress}%</span>
+                                                </>
+                                            )}
                                             <button
                                                 className="btn btn-xs btn-success"
                                                 onClick={() => handleKRProgressSave(kr)}
-                                                disabled={saving}
+                                                disabled={saving || (isMeasured(kr) && tempKRValue === '')}
+                                                title={t('common.save')}
                                             >
                                                 <Check size={12} />
                                             </button>
@@ -516,6 +558,7 @@ const OKRCard = ({
                                                 className="btn btn-xs btn-ghost"
                                                 onClick={handleKRProgressCancel}
                                                 disabled={saving}
+                                                title={t('common.cancel')}
                                             >
                                                 <X size={12} />
                                             </button>
@@ -526,7 +569,9 @@ const OKRCard = ({
                                             onClick={() => canEditProgress && onKeyResultProgressUpdate && !kr.isProgressDerived && handleKRProgressEdit(kr)}
                                             title={kr.isProgressDerived
                                                 ? t('okrCard.averagedFromAssignees')
-                                                : canEditProgress && onKeyResultProgressUpdate ? t('okrCard.clickToEditProgress') : ''}
+                                                : canEditProgress && onKeyResultProgressUpdate
+                                                    ? t(isMeasured(kr) ? 'okrCard.clickToEditValue' : 'okrCard.clickToEditProgress')
+                                                    : ''}
                                         >
                                             <ProgressBar
                                                 value={kr.progress || 0}
@@ -560,6 +605,9 @@ const OKRCard = ({
                                                     <li key={entry.id} className="kr-history-item">
                                                         <span className="kr-history-rates">
                                                             {entry.startingRate}% &rarr; {entry.endingRate}%
+                                                            {entry.value !== null && entry.value !== undefined && (
+                                                                <> ({formatMeasure(entry.value, kr.unit, language)})</>
+                                                            )}
                                                         </span>
                                                         <span className="kr-history-content">{entry.content}</span>
                                                         <span className="kr-history-meta">

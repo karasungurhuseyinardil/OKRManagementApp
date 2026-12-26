@@ -57,4 +57,58 @@ describe('OKRCard', () => {
 
         expect(screen.getByText(label).classList.contains(badge)).toBe(true);
     });
+
+    describe('with a measured key result', () => {
+        const keyResult = {
+            id: 9, title: 'Faster replies', weight: 1, progress: 50,
+            startValue: 48, targetValue: 24, currentValue: 36, unit: 'hours'
+        };
+
+        const open = async (props, kr = keyResult) => {
+            renderCard({
+                objective: { id: 5, title: 'Ship it', weight: 10, statusId: 1, keyResults: [kr] },
+                ...props
+            });
+            await userEvent.click(document.querySelector('.expand-btn'));
+        };
+
+        it('shows the value and asks for one instead of a percentage', async () => {
+            const onKeyResultProgressUpdate = vi.fn().mockResolvedValue(undefined);
+            await open({ onKeyResultProgressUpdate });
+
+            expect(screen.getByText('36 hours')).toBeTruthy();
+
+            await userEvent.click(screen.getByTitle('okrCard.clickToEditValue'));
+            const input = screen.getByLabelText('okrCard.currentValue');
+            await userEvent.clear(input);
+            expect(screen.getByTitle('common.save').disabled).toBe(true);
+
+            await userEvent.type(input, '30.5{Enter}');
+            expect(onKeyResultProgressUpdate).toHaveBeenCalledWith(9, { value: 30.5 });
+        });
+
+        it('leaves the value out while its progress comes from other people', async () => {
+            await open({ onKeyResultProgressUpdate: vi.fn() }, { ...keyResult, isProgressDerived: true });
+
+            expect(screen.queryByText('36 hours')).toBeNull();
+            expect(screen.queryByTitle('okrCard.clickToEditValue')).toBeNull();
+        });
+    });
+
+    it('still sends a percentage for a key result without a target', async () => {
+        const onKeyResultProgressUpdate = vi.fn().mockResolvedValue(undefined);
+        renderCard({
+            objective: {
+                id: 5, title: 'Ship it', weight: 10, statusId: 1,
+                keyResults: [{ id: 3, title: 'Plain', weight: 1, progress: 40, targetValue: null }]
+            },
+            onKeyResultProgressUpdate
+        });
+
+        await userEvent.click(document.querySelector('.expand-btn'));
+        await userEvent.click(screen.getByTitle('okrCard.clickToEditProgress'));
+        await userEvent.click(screen.getByTitle('common.save'));
+
+        expect(onKeyResultProgressUpdate).toHaveBeenCalledWith(3, { progress: 40 });
+    });
 });

@@ -47,6 +47,7 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<IKeyResultTransactionService, KeyResultTransactionManager>();
             services.AddScoped<ISuggestionService, SuggestionManager>();
             services.AddScoped<IPeriodService, PeriodManager>();
+            services.AddScoped<ITeamAccessService, TeamAccessManager>();
             services.AddScoped<IProgressRollupService, ProgressRollupService>();
             services.AddScoped<INotificationService, NotificationManager>();
             services.AddScoped<IAuditLogService, AuditLogManager>();

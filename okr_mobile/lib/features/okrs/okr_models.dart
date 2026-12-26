@@ -50,6 +50,10 @@ class KeyResult {
     required this.progress,
     required this.weight,
     required this.isProgressDerived,
+    this.startValue,
+    this.targetValue,
+    this.currentValue,
+    this.unit,
   });
 
   final int id;
@@ -62,6 +66,24 @@ class KeyResult {
   /// progress comes from their objectives and cannot be entered by hand.
   final bool isProgressDerived;
 
+  /// Set when it is measured in a [unit] of its own; without a target it is
+  /// tracked as a plain percentage.
+  final num? startValue;
+  final num? targetValue;
+  final num? currentValue;
+  final String? unit;
+
+  bool get isMeasured => targetValue != null;
+
+  /// The progress [value] would mean, worked out as the API does: 100 only
+  /// once the target is reached. Shown before saving.
+  int progressAt(num value) {
+    final start = startValue ?? 0;
+    final share = (value - start) / ((targetValue ?? 0) - start);
+    if (share.isNaN || share <= 0) return 0;
+    return share >= 1 ? 100 : (share * 100).round().clamp(0, 99);
+  }
+
   factory KeyResult.fromJson(Map<String, dynamic> json) => KeyResult(
         id: asInt(json['id']),
         title: asText(json['title']),
@@ -69,6 +91,10 @@ class KeyResult {
         progress: asInt(json['progress']),
         weight: asInt(json['weight']),
         isProgressDerived: asBool(json['isProgressDerived']),
+        startValue: asNumOrNull(json['startValue']),
+        targetValue: asNumOrNull(json['targetValue']),
+        currentValue: asNumOrNull(json['currentValue']),
+        unit: json['unit'] as String?,
       );
 }
 
@@ -117,6 +143,7 @@ class CheckIn {
     required this.endingRate,
     required this.author,
     required this.date,
+    this.value,
   });
 
   final int id;
@@ -126,6 +153,9 @@ class CheckIn {
   final String author;
   final DateTime date;
 
+  /// The measured value checked in; null on a percentage key result.
+  final num? value;
+
   factory CheckIn.fromJson(Map<String, dynamic> json) => CheckIn(
         id: asInt(json['id']),
         content: asText(json['content']),
@@ -133,5 +163,6 @@ class CheckIn {
         endingRate: asInt(json['endingRate']),
         author: asText(json['updatedByUserFullName']),
         date: asDate(json['updatedDate']),
+        value: asNumOrNull(json['value']),
       );
 }

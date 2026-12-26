@@ -84,6 +84,8 @@
   "noKeyResults": "Henüz key result yok.",
   "derivedHint": "İlerleme, bunu üstlenenlerin hedeflerinden gelir.",
   "updateProgress": "İlerlemeyi güncelle",
+  "currentValue": "Güncel değer",
+  "measureRange": "Başlangıç {start}, hedef {target}",
   "noteLabel": "Ne değişti? (isteğe bağlı)",
   "progressSaved": "İlerleme kaydedildi.",
   "historyTitle": "Geçmiş",

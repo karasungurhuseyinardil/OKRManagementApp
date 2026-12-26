@@ -439,11 +439,11 @@ namespace OkrManagement.DataAccess.Seed
                     
                     // Key Results for OKR 6 (Jane - Kod Kalitesi)
                     new KeyResult { Title = "Code review süresini yarıya indir", OwnerId = 3, OkrObjectiveId = 6, Progress = 40, TargetDate = DateTime.UtcNow.AddDays(30), CreatedDate = DateTime.UtcNow.AddDays(-8), UpdatedDate = DateTime.UtcNow, IsActive = true },
-                    new KeyResult { Title = "Unit test coverage %80'e çıkar", OwnerId = 3, OkrObjectiveId = 6, Progress = 60, TargetDate = DateTime.UtcNow.AddDays(35), CreatedDate = DateTime.UtcNow.AddDays(-8), UpdatedDate = DateTime.UtcNow, IsActive = true },
+                    new KeyResult { Title = "Unit test coverage %80'e çıkar", OwnerId = 3, OkrObjectiveId = 6, Progress = 60, StartValue = 50, TargetValue = 80, CurrentValue = 68, Unit = "%", TargetDate = DateTime.UtcNow.AddDays(35), CreatedDate = DateTime.UtcNow.AddDays(-8), UpdatedDate = DateTime.UtcNow, IsActive = true },
                     
                     // Key Results for OKR 7 (Test User - Test Otomasyonu)
                     new KeyResult { Title = "Selenium test framework kur", OwnerId = 4, OkrObjectiveId = 7, Progress = 50, TargetDate = DateTime.UtcNow.AddDays(15), CreatedDate = DateTime.UtcNow.AddDays(-6), UpdatedDate = DateTime.UtcNow, IsActive = true },
-                    new KeyResult { Title = "50 otomatik test yaz", OwnerId = 4, OkrObjectiveId = 7, Progress = 30, TargetDate = DateTime.UtcNow.AddDays(40), CreatedDate = DateTime.UtcNow.AddDays(-6), UpdatedDate = DateTime.UtcNow, IsActive = true },
+                    new KeyResult { Title = "50 otomatik test yaz", OwnerId = 4, OkrObjectiveId = 7, Progress = 30, StartValue = 0, TargetValue = 50, CurrentValue = 15, Unit = "test", TargetDate = DateTime.UtcNow.AddDays(40), CreatedDate = DateTime.UtcNow.AddDays(-6), UpdatedDate = DateTime.UtcNow, IsActive = true },
                     
                     // Key Results for OKR 8 (Test User - Bug Azaltma)
                     new KeyResult { Title = "Kritik bug sayısını 0'a indir", OwnerId = 4, OkrObjectiveId = 8, Progress = 80, TargetDate = DateTime.UtcNow.AddDays(10), CreatedDate = DateTime.UtcNow.AddDays(-4), UpdatedDate = DateTime.UtcNow, IsActive = true },
