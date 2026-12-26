@@ -10,6 +10,7 @@ using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.KeyResult;
 using OkrManagement.Core.Abstractions;
+using OkrManagement.Core.Localization;
 using System.Security.Claims;
 
 namespace OkrManagement.Business.Concrete
@@ -26,13 +27,20 @@ namespace OkrManagement.Business.Concrete
         private readonly IKeyResultOkrObjectiveDal _assignmentDal;
         private readonly IOkrObjectiveUserDal _objectiveUserDal;
         private readonly ILogger<KeyResultManager> _logger;
+        private readonly IKeyResultTransactionDal _historyDal;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IMessageLocalizer _localizer;
 
         public KeyResultManager(IKeyResultDal keyResultDal, IOkrObjectiveDal objectiveDal,
             IPeriodService periodService, IMapper mapper, ICurrentUserService currentUser,
             IProgressRollupService progressRollup, IAuditLogService auditLog,
             IKeyResultOkrObjectiveDal assignmentDal, IOkrObjectiveUserDal objectiveUserDal,
-            ILogger<KeyResultManager> logger)
+            ILogger<KeyResultManager> logger, IKeyResultTransactionDal historyDal,
+            IUnitOfWork unitOfWork, IMessageLocalizer localizer)
         {
+            _historyDal = historyDal;
+            _unitOfWork = unitOfWork;
+            _localizer = localizer;
             _assignmentDal = assignmentDal;
             _objectiveUserDal = objectiveUserDal;
             _keyResultDal = keyResultDal;
@@ -158,23 +166,14 @@ namespace OkrManagement.Business.Concrete
             try
             {
                 var existingKeyResult = await _keyResultDal.GetAsync(kr => kr.Id == id);
-
-                if (existingKeyResult == null)
+                if (existingKeyResult is null)
                 {
                     return new ErrorResult(Messages.KeyResultNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                // Check ownership
-                var currentUserId = _currentUser.UserId;
-                
-                if (existingKeyResult.OwnerId != currentUserId && !_currentUser.CanEditOthersOkrs())
+                if (await WhyNotEditableAsync(existingKeyResult) is { } refusal)
                 {
-                    return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
-                }
-
-                if (await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, existingKeyResult.OkrObjectiveId))
-                {
-                    return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
+                    return refusal;
                 }
 
                 // Partial update: a progress change does not resend the title.
@@ -214,6 +213,77 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "KeyResultManager.UpdateKeyResultAsync failed.");
                 return new ErrorResult(Messages.KeyResultFailedUpdated, (int)HttpStatusCode.InternalServerError);
             }
+        }
+
+        public async Task<IResult> CheckInAsync(int id, KeyResultCheckInViewModel checkIn)
+        {
+            try
+            {
+                var keyResult = await _keyResultDal.GetAsync(kr => kr.Id == id);
+                if (keyResult is null)
+                {
+                    return new ErrorResult(Messages.KeyResultNotFound, (int)HttpStatusCode.NotFound);
+                }
+
+                if (await WhyNotEditableAsync(keyResult) is { } refusal)
+                {
+                    return refusal;
+                }
+
+                if (await _progressRollup.KeyResultProgressIsDerivedAsync(id))
+                {
+                    return new ErrorResult(Messages.KeyResultProgressDerived, (int)HttpStatusCode.BadRequest);
+                }
+
+                var from = keyResult.Progress ?? 0;
+                var to = checkIn.Progress!.Value;
+                var note = string.IsNullOrWhiteSpace(checkIn.Note)
+                    ? _localizer.Render(Messages.KeyResultProgressMoved, [from, to])
+                    : checkIn.Note.Trim();
+
+                await _unitOfWork.BeginTransactionAsync();
+
+                keyResult.Progress = to;
+                keyResult.UpdatedDate = DateTime.UtcNow;
+                await _keyResultDal.UpdateAsync(keyResult);
+
+                await _historyDal.AddAsync(new KeyResultTransaction
+                {
+                    KeyResultId = id,
+                    Content = note,
+                    StartingRate = from,
+                    EndingRate = to,
+                    UpdatedByUserId = _currentUser.UserId
+                });
+
+                await _progressRollup.RecalculateForObjectiveAsync(keyResult.OkrObjectiveId);
+
+                await _unitOfWork.CommitTransactionAsync();
+
+                return new SuccessResult(Messages.KeyResultSuccessUpdated);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "KeyResultManager.CheckInAsync failed for key result {KeyResultId}.", id);
+                await _unitOfWork.RollbackTransactionAsync();
+                return new ErrorResult(Messages.KeyResultFailedUpdated, (int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        /// <summary>
+        /// Null when the caller may change this key result; otherwise what to tell
+        /// them. Owning it is enough, and so is being allowed to edit others' OKRs.
+        /// </summary>
+        private async Task<IResult?> WhyNotEditableAsync(KeyResult keyResult)
+        {
+            if (keyResult.OwnerId != _currentUser.UserId && !_currentUser.CanEditOthersOkrs())
+            {
+                return new ErrorResult(Messages.NotAuthorized, (int)HttpStatusCode.Forbidden);
+            }
+
+            return await _periodService.IsObjectiveInClosedPeriodAsync(_objectiveDal, keyResult.OkrObjectiveId)
+                ? new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest)
+                : null;
         }
     }
 }

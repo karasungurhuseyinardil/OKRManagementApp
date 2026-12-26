@@ -17,7 +17,14 @@ namespace OkrManagement.Business.Validators.User
 
             RuleFor(x => x.EmailAddress)
                 .EmailAddress().WithMessage(ValidationMessages.EmailInvalid)
+                .MaximumLength(FieldLimits.Email).WithMessage(ValidationMessages.EmailMaxLength)
                 .When(x => !string.IsNullOrWhiteSpace(x.EmailAddress));
+
+            RuleFor(x => x.FirstName)
+                .MaximumLength(FieldLimits.PersonName).WithMessage(ValidationMessages.PersonNameMaxLength);
+
+            RuleFor(x => x.LastName)
+                .MaximumLength(FieldLimits.PersonName).WithMessage(ValidationMessages.PersonNameMaxLength);
         }
     }
 }

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Security.Claims;
@@ -19,10 +18,6 @@ namespace OkrManagement.Business.Concrete
 {
     public class SimpleAuthenticationManager : IAuthenticationService
     {
-        private const int SaltSizeBytes = 16;
-        private const int HashSizeBytes = 32;
-        private const int Pbkdf2Iterations = 10_000;
-
         private static readonly char[] RoleSeparators = [',', ';'];
 
         private readonly IUserService _userService;
@@ -36,6 +31,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IAuditLogService _auditLog;
         private readonly ILogger<SimpleAuthenticationManager> _logger;
         private readonly ICompanyDal _companyDal;
+        private readonly ILoginAttemptLimiter _attempts;
 
         public SimpleAuthenticationManager(
             IUserService userService,
@@ -48,8 +44,10 @@ namespace OkrManagement.Business.Concrete
             ICurrentUserService currentUser,
             IAuditLogService auditLog,
             ILogger<SimpleAuthenticationManager> logger,
-            ICompanyDal companyDal)
+            ICompanyDal companyDal,
+            ILoginAttemptLimiter attempts)
         {
+            _attempts = attempts;
             _companyDal = companyDal;
             _userService = userService;
             _tokenService = tokenService;
@@ -67,18 +65,37 @@ namespace OkrManagement.Business.Concrete
         {
             try
             {
-                var userEntity = await _userDal.GetAsync(u => u.EmailAddress == user.Email);
+                if (!_attempts.TryBegin(user.Email))
+                {
+                    return new ErrorResult(Messages.TooManySignInAttempts, (int)HttpStatusCode.TooManyRequests);
+                }
 
-                // Same response for "no such user" and "wrong password" so the
-                // endpoint cannot be used to enumerate registered e-mail addresses.
-                if (userEntity == null || !VerifyPassword(user.Password, userEntity.PasswordHash))
+                // Phones capitalise the first letter and people paste spaces; the
+                // address is the same one.
+                var email = user.Email.Trim().ToLowerInvariant();
+                var userEntity = await _userDal.GetAsync(u => u.EmailAddress.ToLower() == email);
+
+                // Same response, in the same time, for "no such user" and "wrong
+                // password" so the endpoint cannot be used to enumerate registered
+                // e-mail addresses.
+                if (!PasswordHasher.Verify(user.Password, userEntity?.PasswordHash) || userEntity is null)
                 {
                     return new ErrorResult(Messages.UserAuthenticationFailed, (int)HttpStatusCode.Unauthorized);
                 }
 
+                _attempts.Reset(user.Email);
+
                 if (!userEntity.IsActive)
                 {
                     return new ErrorResult(Messages.AccountInactive, (int)HttpStatusCode.Unauthorized);
+                }
+
+                // Signing in is the only moment the password itself is at hand, so
+                // this is where a hash from an older format is brought up to date.
+                if (PasswordHasher.NeedsRehash(userEntity.PasswordHash))
+                {
+                    userEntity.PasswordHash = PasswordHasher.Hash(user.Password);
+                    await _userDal.UpdateAsync(userEntity);
                 }
 
                 return await GenerateTokenForUser(userEntity);
@@ -264,12 +281,12 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.UserNotFound, (int)HttpStatusCode.NotFound);
                 }
 
-                if (!VerifyPassword(model.CurrentPassword, user.PasswordHash))
+                if (!PasswordHasher.Verify(model.CurrentPassword, user.PasswordHash))
                 {
                     return new ErrorResult(Messages.CurrentPasswordWrong, (int)HttpStatusCode.BadRequest);
                 }
 
-                user.PasswordHash = HashPassword(model.NewPassword);
+                user.PasswordHash = PasswordHasher.Hash(model.NewPassword);
                 user.UpdatedDate = DateTime.UtcNow;
 
                 // Choosing their own password is exactly what a reset was waiting for.
@@ -295,54 +312,6 @@ namespace OkrManagement.Business.Concrete
                 _logger.LogError(ex, "ChangePasswordAsync failed for user {UserId}.", userId);
                 return new ErrorResult(Messages.PasswordChangeFailed, (int)HttpStatusCode.InternalServerError);
             }
-        }
-
-        /// <summary>Hashes a password with PBKDF2-HMAC-SHA256. Format: <c>base64(salt):base64(hash)</c>.</summary>
-        public static string HashPassword(string password)
-        {
-            byte[] salt = RandomNumberGenerator.GetBytes(SaltSizeBytes);
-
-            string hashed = Convert.ToBase64String(KeyDerivation.Pbkdf2(
-                password: password,
-                salt: salt,
-                prf: KeyDerivationPrf.HMACSHA256,
-                iterationCount: Pbkdf2Iterations,
-                numBytesRequested: HashSizeBytes));
-
-            return $"{Convert.ToBase64String(salt)}:{hashed}";
-        }
-
-        /// <summary>Verifies a password against a hash produced by <see cref="HashPassword"/>.</summary>
-        public static bool VerifyPassword(string password, string? storedHash)
-        {
-            if (string.IsNullOrEmpty(storedHash))
-                return false;
-
-            var parts = storedHash.Split(':');
-            if (parts.Length != 2)
-                return false;
-
-            byte[] salt;
-            byte[] expected;
-            try
-            {
-                salt = Convert.FromBase64String(parts[0]);
-                expected = Convert.FromBase64String(parts[1]);
-            }
-            catch (FormatException)
-            {
-                return false;
-            }
-
-            byte[] actual = KeyDerivation.Pbkdf2(
-                password: password,
-                salt: salt,
-                prf: KeyDerivationPrf.HMACSHA256,
-                iterationCount: Pbkdf2Iterations,
-                numBytesRequested: HashSizeBytes);
-
-            // Constant-time comparison: a plain string == leaks timing information.
-            return CryptographicOperations.FixedTimeEquals(actual, expected);
         }
     }
 }

@@ -135,9 +135,16 @@ namespace OkrManagement.Business.Concrete
         /// <summary>
         /// Quotes a field that contains the separator, a quote or a newline, so a
         /// department named "Ar-Ge; Inovasyon" cannot shift every later column.
+        /// One that starts like a formula gets a leading apostrophe, or a name such
+        /// as "=HYPERLINK(...)" would run in the spreadsheet of whoever opens it.
         /// </summary>
         private static string Escape(string value)
         {
+            if (value.Length > 0 && "=+-@\t\r".Contains(value[0]))
+            {
+                value = "'" + value;
+            }
+
             if (!value.Contains(Separator) && !value.Contains('"') && !value.Contains('\n'))
             {
                 return value;

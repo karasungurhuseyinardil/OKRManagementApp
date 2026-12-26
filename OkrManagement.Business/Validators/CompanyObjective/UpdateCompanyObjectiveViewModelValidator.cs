@@ -10,7 +10,9 @@ namespace OkrManagement.Business.Validators.CompanyObjective
         {
             // Title opsiyonel - sadece gönderildiğinde kontrol et
             RuleFor(x => x.Title)
-                .MinimumLength(1).When(x => x.Title != null).WithMessage(ValidationMessages.TitleRequired);
+                .NotEmpty().WithMessage(ValidationMessages.TitleRequired)
+                .MaximumLength(FieldLimits.Title).WithMessage(ValidationMessages.TitleMaxLength)
+                .When(x => x.Title != null);
 
             // Weight opsiyonel - sadece gönderildiğinde kontrol et  
             RuleFor(x => x.Weight)

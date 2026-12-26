@@ -201,17 +201,45 @@ namespace OkrManagement.Business.Concrete
                     return new ErrorResult(Messages.PeriodIsClosed, (int)HttpStatusCode.BadRequest);
                 }
 
+                var links = await _companyObjective_OkrObjectiveDal.GetAllAsync(l => l.ObjectiveId == id && l.IsActive);
+                var keyResults = await _keyResultDal.GetAllAsync(kr => kr.OkrObjectiveId == id && kr.IsActive);
+                var keyResultIds = keyResults.Select(kr => kr.Id).ToList();
+
+                // Two kinds: what this objective fed, having been taken on from
+                // someone's key result, and what others took on from its key results.
+                var assignments = await _assignmentDal.GetAllAsync(a => a.IsActive &&
+                    (a.ObjectiveId == id || (a.KeyResultId != null && keyResultIds.Contains(a.KeyResultId.Value))));
+
+                await _unitOfWork.BeginTransactionAsync();
+
                 await _objectiveDal.DeleteAsync(existingObjective);
+
+                // Its key results go with it: left active, they would still be
+                // announced as due although nobody can open them any more.
+                foreach (var keyResult in keyResults)
+                {
+                    await _keyResultDal.DeleteAsync(keyResult);
+                }
 
                 // A deleted objective stops counting towards its company objective:
                 // the link closes and the figure is worked out without it. Left open,
                 // the company objective would read as derived from nothing.
-                var links = await _companyObjective_OkrObjectiveDal.GetAllAsync(l => l.ObjectiveId == id && l.IsActive);
                 foreach (var link in links)
                 {
                     await _companyObjective_OkrObjectiveDal.DeleteAsync(link);
                 }
 
+                // The people who took a key result on keep their objectives; those
+                // just stop feeding something that is gone.
+                foreach (var assignment in assignments)
+                {
+                    await _assignmentDal.DeleteAsync(assignment);
+                }
+
+                await _unitOfWork.CommitTransactionAsync();
+
+                // From here on the delete stands; a figure that cannot be worked out
+                // now waits for its next write.
                 foreach (var companyObjectiveId in links.Select(l => l.CompanyObjectiveId).Distinct())
                 {
                     try
@@ -220,21 +248,16 @@ namespace OkrManagement.Business.Concrete
                     }
                     catch (Exception ex)
                     {
-                        // The delete stands; the company figure waits for its next write.
                         _logger.LogError(ex, "Rolling up company objective {CompanyObjectiveId} after a delete failed.", companyObjectiveId);
                     }
                 }
 
-                // An objective taken on from someone's key result stops feeding it.
-                // If it was the last one, the key result keeps its value and is
-                // tracked by hand again.
-                var assignments = await _assignmentDal.GetAllAsync(a => a.ObjectiveId == id && a.IsActive);
-                foreach (var assignment in assignments)
-                {
-                    await _assignmentDal.DeleteAsync(assignment);
-                }
-
-                foreach (var keyResultId in assignments.Where(a => a.KeyResultId is not null).Select(a => a.KeyResultId!.Value).Distinct())
+                // If this was the last objective feeding a key result, the key result
+                // keeps its value and is tracked by hand again.
+                foreach (var keyResultId in assignments
+                    .Where(a => a.ObjectiveId == id && a.KeyResultId is not null)
+                    .Select(a => a.KeyResultId!.Value)
+                    .Distinct())
                 {
                     try
                     {
@@ -254,6 +277,7 @@ namespace OkrManagement.Business.Concrete
             catch (Exception ex)
             {
                 _logger.LogError(ex, "OkrObjectiveManager.DeleteObjectiveAsync failed.");
+                await _unitOfWork.RollbackTransactionAsync();
                 return new ErrorResult(Messages.ObjectiveDeletedFailed, (int)HttpStatusCode.InternalServerError);
             }
         }

@@ -10,7 +10,7 @@ namespace OkrManagement.Business.Validators.KeyResult
         {
             RuleFor(x => x.Title)
                 .NotEmpty().WithMessage(ValidationMessages.TitleRequired)
-                .Length(3, 100).WithMessage(ValidationMessages.TitleLengthFrom3);
+                .Length(3, FieldLimits.Title).WithMessage(ValidationMessages.TitleLengthFrom3);
 
             RuleFor(x => x.TargetDate)
                 .GreaterThan(DateTime.UtcNow).WithMessage(ValidationMessages.TargetDateInFuture);

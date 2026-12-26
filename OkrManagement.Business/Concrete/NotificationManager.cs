@@ -192,8 +192,14 @@ namespace OkrManagement.Business.Concrete
         {
             var deadline = DateTime.UtcNow.AddDays(withinDays);
 
+            // Only what its owner can still act on: not under an objective that was
+            // deleted, finished or given up on, nor in a period that is closed.
             var dueSoon = await _keyResultDal.GetAllAsync(kr =>
                 kr.IsActive &&
+                kr.OkrObjective.IsActive &&
+                kr.OkrObjective.StatusId != (int)OkrStatus.Tamamlandi &&
+                kr.OkrObjective.StatusId != (int)OkrStatus.Vazgecildi &&
+                (kr.OkrObjective.Period == null || !kr.OkrObjective.Period.IsClosed) &&
                 kr.TargetDate <= deadline &&
                 kr.TargetDate >= DateTime.UtcNow &&
                 (kr.Progress ?? 0) < 100);

@@ -13,10 +13,13 @@ namespace OkrManagement.Api.Services
 
         private readonly IInviteSignal _signal;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly DatabaseInitializer _database;
         private readonly ILogger<InviteMailer> _logger;
 
-        public InviteMailer(IInviteSignal signal, IServiceScopeFactory scopeFactory, ILogger<InviteMailer> logger)
+        public InviteMailer(IInviteSignal signal, IServiceScopeFactory scopeFactory, DatabaseInitializer database,
+            ILogger<InviteMailer> logger)
         {
+            _database = database;
             _signal = signal;
             _scopeFactory = scopeFactory;
             _logger = logger;
@@ -24,6 +27,8 @@ namespace OkrManagement.Api.Services
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            await _database.WaitUntilReadyAsync(stoppingToken);
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 TimeSpan sleep;
@@ -38,7 +43,7 @@ namespace OkrManagement.Api.Services
                 }
                 catch (Exception ex)
                 {
-                    // The database may not be migrated yet, or briefly unreachable.
+                    // The database may be briefly unreachable.
                     _logger.LogError(ex, "Sending queued invitations failed; trying again shortly.");
                     sleep = AfterError;
                 }

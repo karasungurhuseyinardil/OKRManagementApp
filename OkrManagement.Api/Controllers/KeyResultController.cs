@@ -35,6 +35,13 @@ namespace OkrManagement.Api.Controllers
             return HandleResult(result);
         }
 
+        /// <summary>Records progress together with its history entry.</summary>
+        [HttpPost("{id}/check-in")]
+        public async Task<IActionResult> CheckIn([FromRoute] int id, [FromBody] KeyResultCheckInViewModel checkIn)
+        {
+            return HandleResult(await _keyResultService.CheckInAsync(id, checkIn));
+        }
+
         [HttpPut("{id}")]
         public async Task<IActionResult> KeyResultUpdate(UpdateKeyResultViewModel keyResultViewModel, [FromRoute] int id)
         {

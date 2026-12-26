@@ -104,6 +104,12 @@ namespace OkrManagement.Business.Constants
             [Messages.TooManyRequests] = new(
                 "Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.",
                 "Too many requests. Wait a little and try again."),
+            [Messages.TooManySignInAttempts] = new(
+                "Bu hesap için çok fazla giriş denemesi yapıldı. 15 dakika sonra tekrar deneyin veya şifrenizi sıfırlayın.",
+                "Too many sign-in attempts for this account. Try again in 15 minutes, or reset your password."),
+            [Messages.DatabaseUnavailable] = new(
+                "Sunucu henüz hazır değil. Biraz sonra tekrar deneyin.",
+                "The server is not ready yet. Try again shortly."),
 
             // Notifications
             [Messages.NotificationsListed] = new("Bildirimler başarılı bir şekilde listelendi.", "Notifications listed."),
@@ -214,6 +220,10 @@ namespace OkrManagement.Business.Constants
             [Messages.KeyResultSuccessUpdated] = new("Key Result başarılı bir şekilde güncellendi.", "Key result updated."),
             [Messages.KeyResultFailedUpdated] = new("Key Result güncellenirken bir hatayla karşılaşıldı.", "Something went wrong while updating the key result."),
             [Messages.KeyResultNotFound] = new("Key Result bulunamadı.", "Key result not found."),
+            [Messages.KeyResultProgressDerived] = new(
+                "Bu Key Result'ın ilerlemesi, onu üstlenen kişilerin hedeflerinden hesaplanıyor; elle değiştirilemez.",
+                "This key result's progress comes from the objectives of the people who took it on, so it cannot be set by hand."),
+            [Messages.KeyResultProgressMoved] = new("İlerleme %{0} değerinden %{1} değerine güncellendi.", "Progress updated from {0}% to {1}%."),
 
             // Objectives
             [Messages.ObjectiveAddedRole] = new(
@@ -402,6 +412,18 @@ namespace OkrManagement.Business.Constants
             [ValidationMessages.NameLength] = new(
                 "Ad, 2 ile 100 karakter arasında olmalıdır.",
                 "Name has to be between 2 and 100 characters."),
+            [ValidationMessages.PersonNameRequired] = new(
+                "Ad ve soyad boş olamaz.",
+                "First and last name cannot be empty."),
+            [ValidationMessages.PersonNameMaxLength] = new(
+                "Ad ve soyad en fazla 100'er karakter olabilir.",
+                "First and last name can be at most 100 characters each."),
+            [ValidationMessages.EmailMaxLength] = new(
+                "E-posta adresi en fazla 256 karakter olabilir.",
+                "The e-mail address can be at most 256 characters."),
+            [ValidationMessages.PasswordMinLength] = new(
+                "Şifre en az 8 karakter olmalıdır.",
+                "The password has to be at least 8 characters."),
             [ValidationMessages.NameRequired] = new(
                 "Ad boş olamaz.",
                 "Name cannot be empty."),
@@ -475,11 +497,11 @@ namespace OkrManagement.Business.Constants
                 "Bitiş oranı zorunludur.",
                 "The target rate is required."),
             [ValidationMessages.TitleLengthFrom3] = new(
-                "Başlık 3 ile 100 karakter arasında olmalıdır.",
-                "Title has to be between 3 and 100 characters."),
-            [ValidationMessages.TitleLengthTo100] = new(
-                "Başlık 1 ile 100 karakter arasında olmalıdır.",
-                "Title has to be between 1 and 100 characters."),
+                "Başlık 3 ile 300 karakter arasında olmalıdır.",
+                "Title has to be between 3 and 300 characters."),
+            [ValidationMessages.TitleMaxLength] = new(
+                "Başlık en fazla 300 karakter olabilir.",
+                "The title can be at most 300 characters."),
             [ValidationMessages.TitleRequired] = new(
                 "Başlık boş olamaz.",
                 "Title cannot be empty."),

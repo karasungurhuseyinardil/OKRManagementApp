@@ -12,7 +12,7 @@ namespace OkrManagement.Business.Validators.KeyResult
             // like when it is sent, not that it has to be sent.
             RuleFor(x => x.Title)
                 .NotEmpty().WithMessage(ValidationMessages.TitleRequired)
-                .Length(1, 100).WithMessage(ValidationMessages.TitleLengthTo100)
+                .MaximumLength(FieldLimits.Title).WithMessage(ValidationMessages.TitleMaxLength)
                 .When(x => x.Title is not null);
 
             RuleFor(x => x.TargetDate)

@@ -1,6 +1,5 @@
 using OkrManagement.Business.Options;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using OkrManagement.Api.Extensions;
 using Microsoft.AspNetCore.Mvc;
@@ -11,9 +10,7 @@ using OkrManagement.Api.Services;
 using OkrManagement.Business.Abstract;
 using OkrManagement.Business.Extensions;
 using OkrManagement.Common.Security;
-using OkrManagement.DataAccess.Concrete.Context;
 using OkrManagement.DataAccess.Extensions;
-using OkrManagement.DataAccess.Seed;
 using OkrManagement.Api.Controllers;
 using OkrManagement.Api.Services.Email;
 using System.Threading.RateLimiting;
@@ -101,6 +98,7 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddDataAccessServices(builder.Configuration);
 builder.Services.AddCurrentUser();
+builder.Services.AddSingleton<DatabaseInitializer>();
 builder.Services.AddHostedService<DueKeyResultNotifier>();
 builder.Services.AddHostedService<InviteMailer>();
 
@@ -108,7 +106,7 @@ builder.Services.AddControllers();
 
 // For the host's health probe: up, and able to reach the database.
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<OkrManagementContext>();
+    .AddCheck<DatabaseHealthCheck>("database");
 
 // FluentValidation writes message keys; this is where they become sentences, in
 // the language the request asked for. Shape stays { message, errors } so the
@@ -163,60 +161,12 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Apply pending migrations and seed reference data on startup.
-using (var scope = app.Services.CreateScope())
-{
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-    var context = scope.ServiceProvider.GetRequiredService<OkrManagementContext>();
-
-    try
-    {
-        await context.Database.MigrateAsync();
-        await DatabaseSeeder.SeedAsync(context, password: app.Configuration["Seed:Password"]);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Database migration or seeding failed. The API will start but data access will not work.");
-    }
-
-    // Four fictional demo companies with their people and OKRs, for trying the
-    // app out. Off unless Seed:DemoData is true; adds only what is not there yet.
-    if (app.Configuration.GetValue<bool>("Seed:DemoData"))
-    {
-        try
-        {
-            var added = await DemoDataSeeder.SeedAsync(context, app.Configuration["Seed:DemoPassword"]);
-            if (added.Count > 0)
-            {
-                logger.LogInformation("Added demo companies: {Companies}.", string.Join(", ", added));
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Adding the demo companies failed. Nothing of the company that failed was kept.");
-        }
-    }
-
-    // Progress typed in by hand - seed data, rows older than the rollup - can
-    // disagree with the key results it is shown as derived from. Every write keeps
-    // it right from then on; this settles what was already there.
-    try
-    {
-        var corrected = await scope.ServiceProvider
-            .GetRequiredService<IProgressRollupService>()
-            .RecalculateAllAsync();
-
-        if (corrected > 0)
-        {
-            logger.LogInformation("Recalculated progress on {Count} objectives that disagreed with what they are derived from.", corrected);
-        }
-    }
-    catch (Exception ex)
-    {
-        // The figures stay as they were; the next write to each corrects it.
-        logger.LogError(ex, "Recalculating progress on startup failed.");
-    }
-}
+// Migrate and seed before taking requests, but not for ever: with the database
+// down the port still opens, and the work goes on in the background.
+var databaseStartupWait = TimeSpan.FromSeconds(app.Configuration.GetValue("Database:StartupWaitSeconds", 20));
+await Task.WhenAny(
+    app.Services.GetRequiredService<DatabaseInitializer>().RunAsync(app.Lifetime.ApplicationStopping),
+    Task.Delay(databaseStartupWait));
 
 if (app.Environment.IsDevelopment())
 {
@@ -229,6 +179,22 @@ app.UseCors(CorsPolicyName);
 // Before anything that speaks to a person, so every message downstream - results,
 // validation errors, stored notifications - is worded in the requested language.
 app.UseMiddleware<LanguageMiddleware>();
+
+// Anything a manager did not catch still gets the { message } shape the clients
+// read, and never a stack trace. The middleware logs the exception itself.
+app.UseExceptionHandler(handler => handler.Run(async context =>
+{
+    var localizer = context.RequestServices.GetRequiredService<IMessageLocalizer>();
+    await context.Response.WriteAsJsonAsync(new { message = localizer.Render(Messages.UnexpectedError) });
+}));
+
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(context);
+});
+
+app.UseMiddleware<DatabaseReadyMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();

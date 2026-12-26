@@ -27,6 +27,9 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
             {
                 await _transaction.CommitAsync();
                 _transaction.Dispose();
+
+                // Finished: a rollback after this has nothing left to undo.
+                _transaction = null;
             }
         }
 
@@ -36,6 +39,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
             {
                 await _transaction.RollbackAsync();
                 _transaction.Dispose();
+                _transaction = null;
             }
         }
     }

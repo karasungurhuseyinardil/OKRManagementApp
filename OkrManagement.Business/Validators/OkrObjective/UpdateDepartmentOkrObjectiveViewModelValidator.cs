@@ -10,7 +10,7 @@ namespace OkrManagement.Business.Validators.OkrObjective
         {
             RuleFor(x => x.Title)
                 .NotEmpty().WithMessage(ValidationMessages.TitleRequired)
-                .Length(1, 100).WithMessage(ValidationMessages.TitleLengthTo100);
+                .MaximumLength(FieldLimits.Title).WithMessage(ValidationMessages.TitleMaxLength);
 
             RuleFor(x => x.Weight)
                 .GreaterThan(0).WithMessage(ValidationMessages.WeightPositive);

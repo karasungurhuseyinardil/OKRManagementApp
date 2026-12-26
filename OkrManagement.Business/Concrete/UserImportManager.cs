@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Mail;
-using System.Security.Cryptography;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Logging;
 using OkrManagement.Business.Abstract;
@@ -592,9 +591,8 @@ namespace OkrManagement.Business.Concrete
                     FirstName = row.FirstName,
                     LastName = row.LastName,
                     EmailAddress = row.Email,
-                    // Nobody knows this password; the invitation link replaces it.
-                    PasswordHash = SimpleAuthenticationManager.HashPassword(
-                        Convert.ToBase64String(RandomNumberGenerator.GetBytes(24))),
+                    // Nothing signs in with this; the invitation link sets a password.
+                    PasswordHash = PasswordHasher.Unusable(),
                     DepartmentID = row.DepartmentId,
                     ManagerID = row.ExistingManagerId,
                     StartWorkDate = row.StartDateValue is { } start ? DateTime.SpecifyKind(start, DateTimeKind.Utc) : null,

@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
 using OkrManagement.Common.Enum;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities;
@@ -59,7 +57,7 @@ namespace OkrManagement.DataAccess.Seed
                 throw new InvalidOperationException("The Manager and User roles must exist before demo data is added.");
             }
 
-            var passwordHash = HashPassword(password);
+            var passwordHash = PasswordHasher.Hash(password);
             var added = new List<string>();
 
             for (var index = 0; index < data.Companies.Count; index++)
@@ -137,20 +135,6 @@ namespace OkrManagement.DataAccess.Seed
 
             var emails = company.People.Select(p => p.Email).ToList();
             return !await context.Users.IgnoreQueryFilters().AnyAsync(u => emails.Contains(u.EmailAddress));
-        }
-
-        private static string HashPassword(string password)
-        {
-            byte[] salt = RandomNumberGenerator.GetBytes(16);
-
-            string hashed = Convert.ToBase64String(KeyDerivation.Pbkdf2(
-                password: password,
-                salt: salt,
-                prf: KeyDerivationPrf.HMACSHA256,
-                iterationCount: 10000,
-                numBytesRequested: 32));
-
-            return $"{Convert.ToBase64String(salt)}:{hashed}";
         }
 
         /// <summary>Writes one company and keeps the keys of the file mapped to its rows.</summary>

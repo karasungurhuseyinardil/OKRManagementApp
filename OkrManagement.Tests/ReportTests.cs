@@ -124,6 +124,27 @@ public class ReportTests : ApiTestBase
     }
 
     [Fact]
+    public async Task A_name_that_looks_like_a_formula_is_exported_as_text()
+    {
+        using var admin = await CreateAdminClientAsync();
+        (await admin.PostAsJsonAsync("/api/Period", new
+        {
+            name = "=1+1",
+            startDate = new DateTime(2097, 1, 1),
+            endDate = new DateTime(2097, 3, 31),
+            isCurrent = false
+        })).EnsureSuccessStatusCode();
+
+        var periods = await ReadAsync<List<JsonElement>>(await admin.GetAsync("/api/Period")) ?? [];
+        var id = periods.Single(p => p.GetProperty("name").GetString() == "=1+1").GetProperty("id").GetInt32();
+
+        var csv = await admin.GetStringAsync($"/api/Report/period/{id}/export");
+
+        Assert.Contains("\n'=1+1;", csv);
+        Assert.DoesNotContain("\n=1+1;", csv);
+    }
+
+    [Fact]
     public async Task Cancelled_objectives_are_counted_apart_and_completed_ones_count_as_done()
     {
         using var admin = await CreateAdminClientAsync();

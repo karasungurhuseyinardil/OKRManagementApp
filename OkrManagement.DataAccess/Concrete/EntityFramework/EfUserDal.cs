@@ -84,7 +84,7 @@ namespace OkrManagement.DataAccess.Concrete.EntityFramework
 
         public async Task<HashSet<string>> GetTakenEmailsAsync(IEnumerable<string> emails)
         {
-            var wanted = emails.Select(e => e.Trim().ToLower()).Distinct().ToList();
+            var wanted = emails.Select(e => e.Trim().ToLowerInvariant()).Distinct().ToList();
 
             var taken = await _context.Users
                 .IgnoreQueryFilters()

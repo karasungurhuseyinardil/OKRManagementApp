@@ -72,6 +72,8 @@ namespace OkrManagement.Business.Constants
         public const string InviteEmailSubject = "InviteEmailSubject";
         public const string InviteEmailBody = "InviteEmailBody";
         public const string TooManyRequests = "TooManyRequests";
+        public const string TooManySignInAttempts = "TooManySignInAttempts";
+        public const string DatabaseUnavailable = "DatabaseUnavailable";
         public const string ManagerInvalid = "ManagerInvalid";
         public const string DepartmentInvalid = "DepartmentInvalid";
 
@@ -176,6 +178,8 @@ namespace OkrManagement.Business.Constants
         public const string KeyResultSuccessUpdated = "KeyResultSuccessUpdated";
         public const string KeyResultFailedUpdated = "KeyResultFailedUpdated";
         public const string KeyResultNotFound = "KeyResultNotFound";
+        public const string KeyResultProgressDerived = "KeyResultProgressDerived";
+        public const string KeyResultProgressMoved = "KeyResultProgressMoved";
 
         public const string ObjectiveAddedRole = "ObjectiveAddedRole";
         public const string ObjectiveAddedSuccess = "ObjectiveAddedSuccess";

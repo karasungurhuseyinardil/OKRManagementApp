@@ -35,6 +35,7 @@ namespace OkrManagement.Business.Extensions
             services.AddScoped<IUserService, UserManager>();
             services.AddScoped<IUserImportService, UserImportManager>();
             services.AddSingleton<IInviteSignal, InviteSignal>();
+            services.AddSingleton<ILoginAttemptLimiter, LoginAttemptLimiter>();
             services.AddScoped<IInviteService, InviteManager>();
             services.AddScoped<IRoleService, RoleManager>();
             services.AddScoped<IDepartmentService, DepartmentManager>();

@@ -17,7 +17,7 @@ namespace OkrManagement.Business.Validators.KeyResultTransaction
                 .MaximumLength(1000).WithMessage(ValidationMessages.ContentMax1000);
 
             RuleFor(x => x.EndingRate)
-                .NotEmpty().WithMessage(ValidationMessages.TargetRateRequired)
+                // No NotEmpty: it refuses 0, and going back to zero is a real check-in.
                 .InclusiveBetween(0, 100).WithMessage(ValidationMessages.TargetRateRange);
 
             RuleFor(x => x.UpdatedByUserId)

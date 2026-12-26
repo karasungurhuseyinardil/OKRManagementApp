@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Cryptography.KeyDerivation;
-using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
+﻿using Microsoft.EntityFrameworkCore;
 using OkrManagement.Common.Security;
 using OkrManagement.Core.Utilities;
 using OkrManagement.DataAccess.Concrete.Context;
@@ -88,7 +86,7 @@ namespace OkrManagement.DataAccess.Seed
                         "(user-secrets or environment variable Seed__Password); no accounts were created.");
                 }
 
-                var passwordHash = HashPassword(password);
+                var passwordHash = PasswordHasher.Hash(password);
 
                 var users = new List<User>
                 {
@@ -532,19 +530,5 @@ namespace OkrManagement.DataAccess.Seed
             CreatedDate = DateTime.UtcNow,
             UpdatedDate = DateTime.UtcNow
         };
-
-        private static string HashPassword(string password)
-        {
-            byte[] salt = RandomNumberGenerator.GetBytes(16);
-
-            string hashed = Convert.ToBase64String(KeyDerivation.Pbkdf2(
-                password: password,
-                salt: salt,
-                prf: KeyDerivationPrf.HMACSHA256,
-                iterationCount: 10000,
-                numBytesRequested: 32));
-
-            return $"{Convert.ToBase64String(salt)}:{hashed}";
-        }
     }
 }

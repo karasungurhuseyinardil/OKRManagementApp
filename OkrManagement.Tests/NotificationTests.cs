@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using OkrManagement.DataAccess.Concrete.Context;
 
 namespace OkrManagement.Tests;
 
@@ -226,6 +229,47 @@ public class NotificationTests : ApiTestBase
         var notifications = await ReadAsync<List<JsonElement>>(await owner.GetAsync("/api/Notification"));
         Assert.NotNull(notifications);
         Assert.DoesNotContain(notifications, n => n.GetProperty("message").GetString()!.Contains("Finished and due"));
+    }
+
+    [Theory]
+    [InlineData("deleted")]
+    [InlineData("cancelled")]
+    public async Task An_objective_that_is_over_has_nothing_due(string how)
+    {
+        using var admin = await CreateAdminClientAsync();
+        using var owner = await CreateUserClientAsync();
+        var title = $"Due under a {how} one";
+
+        (await owner.PostAsJsonAsync("/api/OkrObjective/create",
+            new { title = $"A {how} objective", weight = 10, createdByUserId = RegularUserId })).EnsureSuccessStatusCode();
+
+        var objectives = await ReadAsync<List<JsonElement>>(await owner.GetAsync($"/api/OkrObjective/{RegularUserId}")) ?? [];
+        var objectiveId = objectives.Single(o => o.GetProperty("title").GetString() == $"A {how} objective")
+            .GetProperty("id").GetInt32();
+
+        var created = await owner.PostAsJsonAsync("/api/KeyResult/create", new
+        {
+            title,
+            targetDate = DateTime.UtcNow.AddDays(3),
+            createdByUserId = RegularUserId,
+            okrObjectiveId = objectiveId
+        });
+        created.EnsureSuccessStatusCode();
+        var keyResultId = (await ReadAsync<JsonElement>(created)).GetProperty("data").GetInt32();
+
+        (how == "deleted"
+            ? await owner.DeleteAsync($"/api/OkrObjective/{objectiveId}")
+            : await owner.PutAsJsonAsync($"/api/OkrObjective/{objectiveId}", new { statusId = 3 })).EnsureSuccessStatusCode();
+
+        await ScanDueAsync(admin);
+
+        var notifications = await ReadAsync<List<JsonElement>>(await owner.GetAsync("/api/Notification")) ?? [];
+        Assert.DoesNotContain(notifications, n => n.GetProperty("message").GetString()!.Contains(title));
+
+        using var scope = Factory.Services.CreateScope();
+        var keyResult = await scope.ServiceProvider.GetRequiredService<OkrManagementContext>()
+            .KeyResults.SingleAsync(kr => kr.Id == keyResultId);
+        Assert.Equal(how != "deleted", keyResult.IsActive);
     }
 
     [Fact]

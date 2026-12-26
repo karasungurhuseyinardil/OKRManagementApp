@@ -14,6 +14,7 @@ namespace OkrManagement.Business.Constants
         public const string CreatedUserIdPositive = "CreatedUserIdPositive";
         public const string CurrentPasswordRequired = "CurrentPasswordRequired";
         public const string EmailInvalid = "EmailInvalid";
+        public const string EmailMaxLength = "EmailMaxLength";
         public const string EmailRequired = "EmailRequired";
         public const string EndDateAfterStart = "EndDateAfterStart";
         public const string EndDateRequired = "EndDateRequired";
@@ -24,8 +25,11 @@ namespace OkrManagement.Business.Constants
         public const string NewPasswordMustDiffer = "NewPasswordMustDiffer";
         public const string NewPasswordRequired = "NewPasswordRequired";
         public const string ObjectiveIdPositive = "ObjectiveIdPositive";
+        public const string PasswordMinLength = "PasswordMinLength";
         public const string PasswordRequired = "PasswordRequired";
         public const string PeriodNameMaxLength = "PeriodNameMaxLength";
+        public const string PersonNameMaxLength = "PersonNameMaxLength";
+        public const string PersonNameRequired = "PersonNameRequired";
         public const string PeriodNameRequired = "PeriodNameRequired";
         public const string PeriodsMustDiffer = "PeriodsMustDiffer";
         public const string ResetTokenRequired = "ResetTokenRequired";
@@ -44,7 +48,7 @@ namespace OkrManagement.Business.Constants
         public const string TargetRateRange = "TargetRateRange";
         public const string TargetRateRequired = "TargetRateRequired";
         public const string TitleLengthFrom3 = "TitleLengthFrom3";
-        public const string TitleLengthTo100 = "TitleLengthTo100";
+        public const string TitleMaxLength = "TitleMaxLength";
         public const string TitleRequired = "TitleRequired";
         public const string UpdatedUserIdRequired = "UpdatedUserIdRequired";
         public const string WeightAtMost100 = "WeightAtMost100";

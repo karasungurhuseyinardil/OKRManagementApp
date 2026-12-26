@@ -12,16 +12,22 @@ namespace OkrManagement.Api.Services
         private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
 
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly DatabaseInitializer _database;
         private readonly ILogger<DueKeyResultNotifier> _logger;
 
-        public DueKeyResultNotifier(IServiceScopeFactory scopeFactory, ILogger<DueKeyResultNotifier> logger)
+        public DueKeyResultNotifier(IServiceScopeFactory scopeFactory, DatabaseInitializer database,
+            ILogger<DueKeyResultNotifier> logger)
         {
+            _database = database;
             _scopeFactory = scopeFactory;
             _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            // A first run against a missing database would cost a whole day.
+            await _database.WaitUntilReadyAsync(stoppingToken);
+
             using var timer = new PeriodicTimer(Interval);
 
             do

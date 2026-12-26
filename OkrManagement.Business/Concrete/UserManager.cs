@@ -36,6 +36,7 @@ namespace OkrManagement.Business.Concrete
         private readonly ILogger<UserManager> _logger;
         private readonly IDepartmentDal _departmentDal;
         private readonly ICompanyScope _companyScope;
+        private readonly ILoginAttemptLimiter _loginAttempts;
 
         public UserManager(
             IUserDal userDal, 
@@ -53,8 +54,10 @@ namespace OkrManagement.Business.Concrete
             ICurrentUserService currentUser,
             ILogger<UserManager> logger,
             IDepartmentDal departmentDal,
-            ICompanyScope companyScope)
+            ICompanyScope companyScope,
+            ILoginAttemptLimiter loginAttempts)
         {
+            _loginAttempts = loginAttempts;
             _departmentDal = departmentDal;
             _companyScope = companyScope;
             _currentUser = currentUser;
@@ -166,10 +169,10 @@ namespace OkrManagement.Business.Concrete
 
                 var user = new User
                 {
-                    FirstName = userViewModel.FirstName,
-                    LastName = userViewModel.LastName,
-                    EmailAddress = userViewModel.EmailAddress,
-                    PasswordHash = SimpleAuthenticationManager.HashPassword(userViewModel.Password),
+                    FirstName = userViewModel.FirstName.Trim(),
+                    LastName = userViewModel.LastName.Trim(),
+                    EmailAddress = userViewModel.EmailAddress.Trim(),
+                    PasswordHash = PasswordHasher.Hash(userViewModel.Password),
                     DepartmentID = userViewModel.DepartmentID is > 0 ? userViewModel.DepartmentID : null,
                     ManagerID = userViewModel.ManagerID is > 0 ? userViewModel.ManagerID : null,
                     CompanyId = companyId,
@@ -227,16 +230,19 @@ namespace OkrManagement.Business.Concrete
                     user.LastName = userViewModel.LastName;
                 if (!string.IsNullOrWhiteSpace(userViewModel.EmailAddress))
                 {
-                    // Check for email uniqueness if email is being changed
-                    if (user.EmailAddress != userViewModel.EmailAddress)
+                    var emailAddress = userViewModel.EmailAddress.Trim();
+
+                    // A change of case alone is still this person's own address.
+                    if (user.EmailAddress != emailAddress)
                     {
-                        if ((await _userDal.GetTakenEmailsAsync([userViewModel.EmailAddress])).Count > 0)
+                        if (!string.Equals(user.EmailAddress, emailAddress, StringComparison.OrdinalIgnoreCase) &&
+                            (await _userDal.GetTakenEmailsAsync([emailAddress])).Count > 0)
                         {
                             await _unitOfWork.RollbackTransactionAsync();
                             return new ErrorResult(
                                 Messages.EmailTakenByAnotherUser, (int)HttpStatusCode.BadRequest);
                         }
-                        user.EmailAddress = userViewModel.EmailAddress;
+                        user.EmailAddress = emailAddress;
                     }
                 }
                 if (userViewModel.DepartmentID.HasValue)
@@ -371,7 +377,7 @@ namespace OkrManagement.Business.Concrete
 
                 var temporaryPassword = GenerateTemporaryPassword();
 
-                user.PasswordHash = SimpleAuthenticationManager.HashPassword(temporaryPassword);
+                user.PasswordHash = PasswordHasher.Hash(temporaryPassword);
                 user.MustChangePassword = true;
                 user.UpdatedDate = DateTime.UtcNow;
 
@@ -380,6 +386,9 @@ namespace OkrManagement.Business.Concrete
 
                 await _userDal.UpdateAsync(user);
                 await _refreshTokenDal.RevokeAllForUserAsync(user.Id);
+
+                // The temporary password must work now, even if the old one was tried too often.
+                _loginAttempts.Reset(user.EmailAddress);
 
                 await _auditLog.RecordAsync(AuditAction.PasswordReset, nameof(User), user.Id,
                     AuditMessages.SummaryPasswordReset, [user.EmailAddress]);

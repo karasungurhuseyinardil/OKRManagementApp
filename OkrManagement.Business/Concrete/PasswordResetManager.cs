@@ -12,6 +12,7 @@ using OkrManagement.Core.Utilities.Results;
 using OkrManagement.DataAccess.Abstract;
 using OkrManagement.Entity.Concrete;
 using OkrManagement.ViewModel.Authentication;
+using OkrManagement.Common.Security;
 
 namespace OkrManagement.Business.Concrete
 {
@@ -24,6 +25,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IMessageLocalizer _localizer;
         private readonly IAuditLogService _auditLog;
         private readonly PasswordResetOptions _options;
+        private readonly ILoginAttemptLimiter _attempts;
         private readonly ILogger<PasswordResetManager> _logger;
 
         public PasswordResetManager(
@@ -34,6 +36,7 @@ namespace OkrManagement.Business.Concrete
             IMessageLocalizer localizer,
             IAuditLogService auditLog,
             IOptions<PasswordResetOptions> options,
+            ILoginAttemptLimiter attempts,
             ILogger<PasswordResetManager> logger)
         {
             _userDal = userDal;
@@ -43,6 +46,7 @@ namespace OkrManagement.Business.Concrete
             _localizer = localizer;
             _auditLog = auditLog;
             _options = options.Value;
+            _attempts = attempts;
             _logger = logger;
         }
 
@@ -122,7 +126,7 @@ namespace OkrManagement.Business.Concrete
                 await _resetTokenDal.UpdateAsync(stored);
                 await _resetTokenDal.InvalidateAllForUserAsync(user.Id);
 
-                user.PasswordHash = SimpleAuthenticationManager.HashPassword(model.NewPassword);
+                user.PasswordHash = PasswordHasher.Hash(model.NewPassword);
                 user.MustChangePassword = false;
                 user.UpdatedDate = DateTime.UtcNow;
 
@@ -131,6 +135,9 @@ namespace OkrManagement.Business.Concrete
 
                 await _userDal.UpdateAsync(user);
                 await _refreshTokenDal.RevokeAllForUserAsync(user.Id);
+
+                // The new password must work now, even if the old one was tried too often.
+                _attempts.Reset(user.EmailAddress);
 
                 await _auditLog.RecordAsync(AuditAction.PasswordResetByEmail, nameof(User), user.Id,
                     AuditMessages.SummaryPasswordResetByEmail, [user.EmailAddress]);
