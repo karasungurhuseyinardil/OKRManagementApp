@@ -7,7 +7,7 @@ departman ve bireysel hedeflere inen bir hiyerarşi, key result takibi, ilerleme
 geçmişi, öneri akışı, bildirimler, raporlama ve rol/izin tabanlı yetkilendirme
 içerir. Web ve mobil istemciler aynı API'yi kullanır.
 
-**Canlı demo:** https://okr-web.onrender.com adresinde şifresiz demo girişi var:
+**Canlı demo:** https://okr-web-s2h3.onrender.com adresinde şifresiz demo girişi var:
 "Yönetici olarak" ya da "Çalışan olarak". Ücretsiz sunucu boşta uyuduğu için ilk
 açılış yaklaşık bir dakika sürebilir; demo düğmeleri sunucu uyanınca görünür.
 
@@ -148,8 +148,8 @@ CI, API testlerini SQLite ve PostgreSQL üzerinde ayrı ayrı çalıştırır.
 
 | Bileşen | Adres / servis |
 |---|---|
-| Web | https://okr-web.onrender.com |
-| API | https://okr-api.onrender.com (`/health`) |
+| Web | https://okr-web-s2h3.onrender.com |
+| API | https://okr-api-83lt.onrender.com (`/health`) |
 | Veritabanı | Supabase Postgres (eu-central-1, session pooler) |
 | E-posta | Brevo transactional API |
 
@@ -162,7 +162,7 @@ kullanılmazsa devre dışı kalır.
 Mobil uygulamayı canlı API'ye bağlamak için:
 
 ```bash
-cd okr_mobile && flutter run --dart-define=API_BASE_URL=https://okr-api.onrender.com/api/
+cd okr_mobile && flutter run --dart-define=API_BASE_URL=https://okr-api-83lt.onrender.com/api/
 ```
 
 ## Demo verisi
