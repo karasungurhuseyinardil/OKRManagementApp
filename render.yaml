@@ -2,6 +2,9 @@
 # The database is Supabase PostgreSQL, so it is not declared here.
 # Render asks for every `sync: false` value when the Blueprint is first applied.
 # See "Deployment" in README.md.
+#
+# A service's name decides its onrender.com address when it is first created.
+# Renaming one here creates a second service at a new address.
 
 services:
   - type: web
