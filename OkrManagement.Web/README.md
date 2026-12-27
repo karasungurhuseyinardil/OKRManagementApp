@@ -18,7 +18,7 @@ npm test         # Vitest
 Backend'in `http://localhost:5180` adresinde çalışıyor olması gerekir.
 
 API adresi derleme sırasında `VITE_API_BASE_URL` ile değiştirilir
-(örneğin `https://okr-api.onrender.com/api`).
+(örneğin `https://okr-api-83lt.onrender.com/api`).
 
 ## Yapı
 

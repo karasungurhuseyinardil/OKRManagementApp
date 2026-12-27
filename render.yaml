@@ -30,7 +30,7 @@ services:
         sync: false
       - key: JWTAuth__SecretKey
         generateValue: true
-      # This service's own URL, e.g. https://okr-api.onrender.com
+      # This service's own URL, e.g. https://okr-api-83lt.onrender.com
       - key: JWTAuth__ValidIssuerURL
         sync: false
       # The web client's URL, e.g. https://okrmanagementsystem.onrender.com
@@ -96,6 +96,6 @@ services:
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
     envVars:
-      # The API's URL with /api, e.g. https://okr-api.onrender.com/api
+      # The API's URL with /api, e.g. https://okr-api-83lt.onrender.com/api
       - key: VITE_API_BASE_URL
         sync: false

@@ -11,7 +11,7 @@
 export const MOCK_MODE = false;  // Set to false when API is running
 
 // Base URL for the ASP.NET Core API. A deployed build is pointed at its API at
-// build time: VITE_API_BASE_URL=https://okr-api.onrender.com/api npm run build
+// build time: VITE_API_BASE_URL=https://okr-api-83lt.onrender.com/api npm run build
 // Without it, the local development API.
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5180/api').replace(/\/+$/, '');
 
