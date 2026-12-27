@@ -7,7 +7,7 @@ departman ve bireysel hedeflere inen bir hiyerarşi, key result takibi, ilerleme
 geçmişi, öneri akışı, bildirimler, raporlama ve rol/izin tabanlı yetkilendirme
 içerir. Web ve mobil istemciler aynı API'yi kullanır.
 
-**Canlı demo:** https://okr-web-s2h3.onrender.com adresinde şifresiz demo girişi var:
+**Canlı demo:** https://okrmanagementsystem.onrender.com adresinde şifresiz demo girişi var:
 "Yönetici olarak" ya da "Çalışan olarak". Ücretsiz sunucu boşta uyuduğu için ilk
 açılış yaklaşık bir dakika sürebilir; demo düğmeleri sunucu uyanınca görünür.
 
@@ -148,7 +148,7 @@ CI, API testlerini SQLite ve PostgreSQL üzerinde ayrı ayrı çalıştırır.
 
 | Bileşen | Adres / servis |
 |---|---|
-| Web | https://okr-web-s2h3.onrender.com |
+| Web | https://okrmanagementsystem.onrender.com |
 | API | https://okr-api-83lt.onrender.com (`/health`) |
 | Veritabanı | Supabase Postgres (eu-central-1, session pooler) |
 | E-posta | Brevo transactional API |

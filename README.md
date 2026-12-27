@@ -8,7 +8,7 @@ into department and personal ones, key results are measured in their own units, 
 progress rolls up on its own. One ASP.NET Core API serves a React web app and a
 Flutter mobile app, in English and Turkish.
 
-**Live demo:** https://okr-web-s2h3.onrender.com. Pick "As a manager" or "As a team
+**Live demo:** https://okrmanagementsystem.onrender.com. Pick "As a manager" or "As a team
 member" on the sign-in page; no password is needed. The free server sleeps when
 idle, so the first visit can take about a minute, and the demo buttons appear once
 it is awake.
