@@ -7,7 +7,7 @@ namespace OkrManagement.Business.Options
 
         /// <summary>
         /// The web page that takes the token, e.g.
-        /// <c>https://okr-web.onrender.com/reset-password</c>. The link in the
+        /// <c>https://okrmanagementsystem.onrender.com/reset-password</c>. The link in the
         /// e-mail is this with <c>?token=...</c> appended. Without it no e-mail
         /// can point anywhere, so none is sent.
         /// </summary>

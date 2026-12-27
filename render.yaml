@@ -33,7 +33,7 @@ services:
       # This service's own URL, e.g. https://okr-api.onrender.com
       - key: JWTAuth__ValidIssuerURL
         sync: false
-      # The web client's URL, e.g. https://okr-web.onrender.com
+      # The web client's URL, e.g. https://okrmanagementsystem.onrender.com
       - key: JWTAuth__ValidAudienceURL
         sync: false
       - key: Cors__AllowedOrigins__0
@@ -54,7 +54,7 @@ services:
       # "Forgot password" e-mails. The free plan blocks SMTP ports, so use an
       # HTTPS API: Brevo (https://brevo.com, a verified sender address is enough)
       # or Resend (needs a verified domain). Leave Email__Provider empty to send nothing.
-      # The web client's reset page, e.g. https://okr-web.onrender.com/reset-password
+      # The web client's reset page, e.g. https://okrmanagementsystem.onrender.com/reset-password
       - key: PasswordReset__ResetUrl
         sync: false
       # "Brevo" once the two values below are set. Until then nothing is sent.
@@ -70,7 +70,7 @@ services:
         value: "250"
 
   - type: web
-    name: okr-web
+    name: okrmanagementsystem
     runtime: static
     rootDir: OkrManagement.Web
     buildCommand: npm ci && npm run build
