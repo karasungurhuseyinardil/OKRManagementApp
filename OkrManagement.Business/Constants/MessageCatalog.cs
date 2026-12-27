@@ -125,8 +125,8 @@ namespace OkrManagement.Business.Constants
             // Dashboards
             [Messages.DashboardGenerated] = new("Pano verisi hazırlandı.", "Dashboard ready."),
             [Messages.DashboardFailed] = new("Pano verisi hazırlanırken bir hata oluştu.", "Something went wrong while preparing the dashboard."),
-            [Messages.DashboardScopeInvalid] = new("Geçersiz görünüm. me, team, department veya company olmalıdır.", "Unknown view. Use me, team, department or company."),
-            [Messages.DashboardBreakdownInvalid] = new("Geçersiz kırılım. department veya user olmalıdır.", "Unknown breakdown. Use department or user."),
+            [Messages.DashboardScopeInvalid] = new("Bu görünüm açılamıyor.", "This view cannot be opened."),
+            [Messages.DashboardBreakdownInvalid] = new("Bu karşılaştırma açılamıyor.", "This comparison cannot be opened."),
             [Messages.DashboardDepartmentRequired] = new("Bir departman seçilmelidir.", "Choose a department."),
             [Messages.DashboardUnassignedDepartment] = new("Departmansız", "No department"),
 
@@ -158,7 +158,7 @@ namespace OkrManagement.Business.Constants
             [Messages.DepartmentManagerInvalid] = new(
                 "Yönetici, bu şirketin aktif bir kullanıcısı olmalıdır.",
                 "The manager must be an active user of this company."),
-            [Messages.DepartmentIdFetched] = new("Departman ID başarıyla alındı.", "Department id retrieved."),
+            [Messages.DepartmentIdFetched] = new("Departman bilgisi alındı.", "Department loaded."),
             [Messages.DepartmentHasActiveUsers] = new(
                 "Bu departmanda {0} aktif kullanıcı var. Önce kullanıcıları başka departmana taşıyın.",
                 "This department still has {0} active user(s). Move them to another department first."),
@@ -352,8 +352,8 @@ namespace OkrManagement.Business.Constants
             [AuditMessages.SummaryUserDeactivated] = new("Kullanıcı pasife alındı: {0}", "User deactivated: {0}"),
             [AuditMessages.SummaryUserReactivated] = new("Kullanıcı aktifleştirildi: {0}", "User reactivated: {0}"),
             [AuditMessages.SummaryUserDeleted] = new("Kullanıcı silindi: {0} ({1})", "User deleted: {0} ({1})"),
-            [AuditMessages.SummaryRoleAssigned] = new("{0} kullanıcısına {1} numaralı rol atandı.", "Role {1} assigned to {0}."),
-            [AuditMessages.SummaryRoleRemoved] = new("{0} numaralı kullanıcıdan {1} numaralı rol kaldırıldı.", "Role {1} removed from user {0}."),
+            [AuditMessages.SummaryRoleAssigned] = new("{0} kullanıcısına {1} rolü verildi.", "{0} was given the {1} role."),
+            [AuditMessages.SummaryRoleRemoved] = new("{0} kullanıcısının {1} rolü kaldırıldı.", "The {1} role was removed from {0}."),
             [AuditMessages.SummaryRoleCreated] = new("Rol oluşturuldu: {0}", "Role created: {0}"),
             [AuditMessages.SummaryRoleUpdated] = new("Rol güncellendi: {0}", "Role updated: {0}"),
             [AuditMessages.SummaryObjectiveDeleted] = new("Hedef silindi: {0}", "Objective deleted: {0}"),
@@ -391,8 +391,8 @@ namespace OkrManagement.Business.Constants
 
             // What a refused field says
             [ValidationMessages.CompanyObjectiveIdPositive] = new(
-                "Şirket hedefi ID'si 0'dan büyük olmalıdır.",
-                "The company objective id has to be greater than 0."),
+                "Geçerli bir şirket hedefi seçin.",
+                "Choose a valid company objective."),
             [ValidationMessages.ContentMax1000] = new(
                 "İçerik en fazla 1000 karakter olabilir.",
                 "The note can be at most 1000 characters."),
@@ -403,8 +403,8 @@ namespace OkrManagement.Business.Constants
                 "İçerik zorunludur.",
                 "The note is required."),
             [ValidationMessages.CreatedUserIdPositive] = new(
-                "Oluşturan kullanıcı ID'si 0'dan büyük olmalıdır.",
-                "The id of the creating user has to be greater than 0."),
+                "Kaydı oluşturan kişi belirlenemedi.",
+                "The person creating this could not be identified."),
             [ValidationMessages.CurrentPasswordRequired] = new(
                 "Mevcut şifre boş girilemez.",
                 "Your current password cannot be empty."),
@@ -421,8 +421,8 @@ namespace OkrManagement.Business.Constants
                 "Bitiş tarihi boş girilemez.",
                 "The end date cannot be empty."),
             [ValidationMessages.KeyResultIdRequired] = new(
-                "Key result ID'si 0'dan büyük olmalıdır.",
-                "The key result id has to be greater than 0."),
+                "Geçerli bir key result seçin.",
+                "Choose a valid key result."),
             [ValidationMessages.NameLength] = new(
                 "Ad, 2 ile 100 karakter arasında olmalıdır.",
                 "Name has to be between 2 and 100 characters."),
@@ -454,8 +454,8 @@ namespace OkrManagement.Business.Constants
                 "Yeni şifre boş girilemez.",
                 "The new password cannot be empty."),
             [ValidationMessages.ObjectiveIdPositive] = new(
-                "Hedef ID'si 0'dan büyük olmalıdır.",
-                "The objective id has to be greater than 0."),
+                "Geçerli bir hedef seçin.",
+                "Choose a valid objective."),
             [ValidationMessages.PasswordRequired] = new(
                 "Şifre boş girilemez.",
                 "The password cannot be empty."),
@@ -484,17 +484,17 @@ namespace OkrManagement.Business.Constants
                 "İlerleme 0 ile 100 arasında olmalıdır.",
                 "Progress has to be between 0 and 100."),
             [ValidationMessages.ReceiverIdsPositive] = new(
-                "Her alıcı ID'si 0'dan büyük olmalıdır.",
-                "Every receiver id has to be greater than 0."),
+                "Alıcı listesinde geçersiz bir kişi var.",
+                "The list of receivers has someone who is not valid."),
             [ValidationMessages.ReceiversRequired] = new(
                 "Alıcı listesi boş olamaz.",
                 "The list of receivers cannot be empty."),
             [ValidationMessages.RoleIdPositive] = new(
-                "Rol ID'si 0'dan büyük olmalıdır.",
-                "The role id has to be greater than 0."),
+                "Geçerli bir rol seçin.",
+                "Choose a valid role."),
             [ValidationMessages.SenderIdPositive] = new(
-                "Gönderen ID'si 0'dan büyük olmalıdır.",
-                "The sender id has to be greater than 0."),
+                "Gönderen kişi belirlenemedi.",
+                "The sender could not be identified."),
             [ValidationMessages.SourcePeriodRequired] = new(
                 "Kaynak dönem seçilmelidir.",
                 "A source period has to be chosen."),
@@ -502,8 +502,8 @@ namespace OkrManagement.Business.Constants
                 "Başlangıç tarihi boş girilemez.",
                 "The start date cannot be empty."),
             [ValidationMessages.StatusIdPositive] = new(
-                "Durum ID'si 0'dan büyük olmalıdır.",
-                "The status id has to be greater than 0."),
+                "Geçerli bir durum seçin.",
+                "Choose a valid status."),
             [ValidationMessages.StatusInvalid] = new(
                 "Geçersiz durum.",
                 "That status is not valid."),
@@ -532,8 +532,8 @@ namespace OkrManagement.Business.Constants
                 "Başlık boş olamaz.",
                 "Title cannot be empty."),
             [ValidationMessages.UpdatedUserIdRequired] = new(
-                "Güncellenen kullanıcı kimliği zorunludur.",
-                "The id of the user being updated is required."),
+                "Güncellenecek kullanıcıyı seçin.",
+                "Choose the user to update."),
             [ValidationMessages.WeightAtMost100] = new(
                 "Ağırlık 100'den küçük veya eşit olmalıdır.",
                 "Weight has to be 100 or less."),

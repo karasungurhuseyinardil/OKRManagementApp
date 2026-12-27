@@ -17,6 +17,9 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Responses do not say which server software sends them.
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 const string CorsPolicyName = "FrontendOrigins";
 
 var allowedOrigins = builder.Configuration

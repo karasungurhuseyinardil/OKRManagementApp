@@ -223,10 +223,6 @@ const Login = () => {
                                 <p className="login-demo-note">{t('login.demoNote')}</p>
                             </div>
                         )}
-
-                        <div className="login-footer">
-                            <p className="text-muted">{t('login.footer')}</p>
-                        </div>
                     </div>
                 </div>
             </div>

@@ -24,6 +24,7 @@ namespace OkrManagement.Business.Concrete
         private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IUserRoleDal _roleDal;
+        private readonly IRoleDal _roles;
         private readonly IOkrObjectiveUserDal _okrObjectiveUserDal;
         private readonly IKeyResultDal _keyResultDal;
         private readonly ISuggestionDal _suggestionDal;
@@ -43,6 +44,7 @@ namespace OkrManagement.Business.Concrete
             IMapper mapper, 
             IUnitOfWork unitOfWork, 
             IUserRoleDal roleDal,
+            IRoleDal roles,
             IOkrObjectiveUserDal okrObjectiveUserDal,
             IKeyResultDal keyResultDal,
             ISuggestionDal suggestionDal,
@@ -65,6 +67,7 @@ namespace OkrManagement.Business.Concrete
             _mapper = mapper;
             _unitOfWork = unitOfWork;
             _roleDal = roleDal;
+            _roles = roles;
             _okrObjectiveUserDal = okrObjectiveUserDal;
             _keyResultDal = keyResultDal;
             _suggestionDal = suggestionDal;
@@ -503,6 +506,9 @@ namespace OkrManagement.Business.Concrete
             }
         }
 
+        private async Task<string> RoleNameAsync(int roleId) =>
+            (await _roles.GetAsync(r => r.Id == roleId))?.Name ?? string.Empty;
+
         public async Task<IResult> AssignRoleAsync(int userId, int roleId)
         {
             try
@@ -534,7 +540,7 @@ namespace OkrManagement.Business.Concrete
                 await _userDal.UpdateAsync(user);
 
                 await _auditLog.RecordAsync(AuditAction.RoleAssigned, nameof(UserRole), userId,
-                    AuditMessages.SummaryRoleAssigned, [user.EmailAddress, roleId]);
+                    AuditMessages.SummaryRoleAssigned, [user.EmailAddress, await RoleNameAsync(roleId)]);
 
                 return new SuccessResult(Messages.RoleAssigned);
             }
@@ -566,7 +572,7 @@ namespace OkrManagement.Business.Concrete
                 }
 
                 await _auditLog.RecordAsync(AuditAction.RoleRemoved, nameof(UserRole), userId,
-                    AuditMessages.SummaryRoleRemoved, [userId, roleId]);
+                    AuditMessages.SummaryRoleRemoved, [user?.EmailAddress ?? string.Empty, await RoleNameAsync(roleId)]);
 
                 return new SuccessResult(Messages.RoleRemoved);
             }

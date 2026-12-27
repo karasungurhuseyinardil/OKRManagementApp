@@ -1027,7 +1027,6 @@ const AdminPanel = () => {
                         <table className="users-table">
                             <thead>
                                 <tr>
-                                    <th>{t('admin.colId')}</th>
                                     <th>{t('admin.colFullName')}</th>
                                     <th>{t('admin.colEmail')}</th>
                                     {isAdmin && <th>{t('admin.colCompany')}</th>}
@@ -1040,7 +1039,6 @@ const AdminPanel = () => {
                             <tbody>
                                 {users.map((user) => (
                                     <tr key={user.id} className={!user.isActive ? 'user-inactive-row' : ''}>
-                                        <td>{user.id}</td>
                                         <td>{user.firstName} {user.lastName}</td>
                                         <td>{user.emailAddress}</td>
                                         {isAdmin && <td>{user.companyName || '-'}</td>}
@@ -1260,7 +1258,6 @@ const AdminPanel = () => {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>{t('admin.colId')}</th>
                                     <th>{t('admin.colName')}</th>
                                     <th>{t('admin.colDepartmentManager')}</th>
                                     <th>{t('admin.colActions')}</th>
@@ -1269,7 +1266,6 @@ const AdminPanel = () => {
                             <tbody>
                                 {departments.map((dept) => (
                                     <tr key={dept.id}>
-                                        <td>{dept.id}</td>
                                         <td><strong>{dept.name}</strong></td>
                                         <td>{dept.departmentManagerName || <span className="muted">{t('admin.departmentManagerNone')}</span>}</td>
                                         <td>

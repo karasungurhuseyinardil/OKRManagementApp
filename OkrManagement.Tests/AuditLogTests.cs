@@ -72,6 +72,8 @@ public class AuditLogTests : ApiTestBase
         Assert.True(page.GetProperty("totalCount").GetInt32() > 0);
         Assert.Contains(page.GetProperty("items").EnumerateArray(),
             e => e.GetProperty("summary").GetString()!.Contains("user@example.com"));
+        Assert.All(page.GetProperty("items").EnumerateArray(),
+            e => Assert.DoesNotContain(" 2 ", e.GetProperty("summary").GetString()));
     }
 
     [Fact]
